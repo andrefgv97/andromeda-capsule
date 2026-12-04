@@ -22,7 +22,8 @@ concurrency:
 jobs:
   compilar:
     name: Compilar Andromeda Capsule
-    runs-on: macos-latest
+    # Los Mac con Apple Silicon de GitHub tienen filas largas; el Intel compila igual las dos arquitecturas.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
