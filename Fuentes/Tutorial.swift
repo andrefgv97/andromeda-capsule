@@ -1,0 +1,153 @@
+import SwiftUI
+import AppKit
+
+/// Manual de vuelo: de la ISO a una cápsula en órbita.
+struct VistaTutorial: View {
+    @EnvironmentObject var ajustes: Ajustes
+    @Environment(\.dismiss) private var cerrar
+
+    struct Paso {
+        let titulo: String
+        let texto: String
+        let comando: String?
+    }
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 16) {
+                Bip(tamano: 110)
+                VStack(alignment: .leading, spacing: 4) {
+                    Rotulo(texto: a.t("Manual de vuelo", "Flight manual"))
+                    Text(a.t("Primeros pasos", "Getting started"))
+                        .font(tema.titulo(44))
+                        .foregroundStyle(tema.texto)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(pasos.enumerated()), id: \.offset) { indice, paso in
+                        PasoTutorial(numero: indice + 1, paso: paso)
+                    }
+                }
+                .padding(24)
+            }
+            HStack {
+                Spacer()
+                Button(a.t("Listo", "Done")) { cerrar() }
+                    .buttonStyle(EstiloBotonConsola(tono: .principal))
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(20)
+        }
+        .frame(width: 700, height: 740)
+        .background(
+            ZStack {
+                tema.fondo
+                tema.panel.opacity(0.92)
+                TexturaGrano(opacidad: 0.08)
+            }
+        )
+        .preferredColorScheme(tema.oscuro ? .dark : .light)
+    }
+
+    private var pasos: [Paso] {
+        let a = ajustes
+        return [
+            Paso(titulo: a.t("Consigue la imagen del sistema", "Get the system image"),
+                 texto: a.t("Descarga la ISO de la distribución que quieras. En un Mac con Apple Silicon tiene que ser ARM64 (aarch64); en un Mac con Intel, x86_64 (amd64). Ubuntu Desktop y Fedora Workstation funcionan bien.",
+                            "Download the ISO of the distribution you want. On an Apple Silicon Mac it must be ARM64 (aarch64); on an Intel Mac, x86_64 (amd64). Ubuntu Desktop and Fedora Workstation work well."),
+                 comando: nil),
+            Paso(titulo: a.t("Prepara la cápsula", "Prepare the capsule"),
+                 texto: a.t("Pulsa Nueva cápsula: ponle nombre, elige procesadores, RAM y disco, y conecta la ISO. El disco crece conforme lo llenas: 64 GB no ocupan 64 GB desde el primer día.",
+                            "Press New capsule: give it a name, choose processors, RAM and disk, and attach the ISO. The disk grows as you fill it: 64 GB don't take 64 GB on day one."),
+                 comando: nil),
+            Paso(titulo: a.t("Lanza e instala", "Launch and install"),
+                 texto: a.t("Pulsa Lanzar. El instalador aparece en la pantalla de la cápsula; instala Linux como en cualquier PC. Haz clic dentro de la pantalla para escribir en ella.",
+                            "Press Launch. The installer shows up on the capsule's screen; install Linux as on any PC. Click inside the screen to type into it."),
+                 comando: nil),
+            Paso(titulo: a.t("Quita la ISO", "Remove the ISO"),
+                 texto: a.t("Al terminar la instalación, apaga la cápsula y pulsa Quitar ISO en la lista de prevuelo para que arranque desde su disco.",
+                            "When the installation is done, shut the capsule down and press Remove ISO in the pre-flight checklist so it boots from its disk."),
+                 comando: nil),
+            Paso(titulo: a.t("Comparte una carpeta", "Share a folder"),
+                 texto: a.t("Elige una carpeta de tu Mac en la lista de prevuelo. Dentro de Linux, móntala con este comando:",
+                            "Choose a folder from your Mac in the pre-flight checklist. Inside Linux, mount it with this command:"),
+                 comando: ComandoMontaje.comando),
+            Paso(titulo: a.t("Copia y pega entre los dos", "Copy and paste between both"),
+                 texto: a.t("El portapapeles compartido usa spice-vdagent. Ubuntu Desktop ya lo trae; en Fedora instálalo con:",
+                            "The shared clipboard uses spice-vdagent. Ubuntu Desktop already includes it; on Fedora install it with:"),
+                 comando: "sudo dnf install spice-vdagent"),
+            Paso(titulo: a.t("Oxígeno: la RAM que prestas", "Oxygen: the RAM you lend"),
+                 texto: a.t("La aguja marca cuánta RAM usa la cápsula como máximo. Con la válvula automática, cuando a tu Mac le falta memoria la cápsula devuelve una cuarta parte, y la mitad si la falta es crítica; nunca baja de 1 GB. Necesita el controlador virtio_balloon, que ya viene en Ubuntu y Fedora.",
+                            "The needle shows the most RAM the capsule can use. With the automatic valve, when your Mac runs short of memory the capsule gives back a quarter, and half if it's critical; it never drops below 1 GB. It needs the virtio_balloon driver, already included in Ubuntu and Fedora."),
+                 comando: nil),
+            Paso(titulo: a.t("Suspende y continúa", "Suspend and continue"),
+                 texto: a.t("Suspender guarda la memoria de la cápsula y la apaga; al lanzarla otra vez continúa donde estaba. No está disponible con la ISO conectada.",
+                            "Suspend saves the capsule's memory and powers it off; launch it again to continue where it was. It's not available while the ISO is attached."),
+                 comando: nil),
+            Paso(titulo: a.t("Toma instantáneas", "Take snapshots"),
+                 texto: a.t("Con la cápsula apagada, toma una instantánea antes de experimentar. Si algo se rompe, vuelves a ella en segundos y sin ocupar espacio extra hasta que algo cambia.",
+                            "With the capsule shut down, take a snapshot before experimenting. If something breaks, you go back to it in seconds, using no extra space until something changes."),
+                 comando: nil),
+            Paso(titulo: a.t("Si algo se traba", "If something gets stuck"),
+                 texto: a.t("Apagar le pide a Linux que se apague solo. Si Linux no responde, levanta la tapa de ABORTAR y púlsalo: corta la corriente de la cápsula.",
+                            "Shut down asks Linux to power itself off. If Linux doesn't respond, lift the ABORT cover and press it: it cuts the capsule's power."),
+                 comando: nil)
+        ]
+    }
+}
+
+struct PasoTutorial: View {
+    @EnvironmentObject var ajustes: Ajustes
+    let numero: Int
+    let paso: VistaTutorial.Paso
+    @State private var copiado = false
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        HStack(alignment: .top, spacing: 14) {
+            Text("\(numero)")
+                .font(.system(size: 14, weight: .bold, design: .monospaced))
+                .foregroundStyle(tema.textoSobreAcento)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(tema.acento))
+                .overlay(Circle().strokeBorder(Color.black.opacity(0.4), lineWidth: 1))
+                .shadow(color: tema.acento.opacity(0.5), radius: 4)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(paso.titulo)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tema.texto)
+                Text(paso.texto)
+                    .font(.system(size: 14))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let comando = paso.comando {
+                    HStack(alignment: .top, spacing: 8) {
+                        Text(comando)
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(tema.lectura)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Button(copiado ? a.t("Copiado", "Copied") : a.t("Copiar", "Copy")) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(comando, forType: .string)
+                            copiado = true
+                        }
+                        .buttonStyle(EstiloBotonConsola(tono: .normal))
+                    }
+                    .padding(8)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.4)))
+                }
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.15)))
+    }
+}

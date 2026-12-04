@@ -1,0 +1,410 @@
+import Foundation
+import Virtualization
+
+/// Cómo está la memoria del Mac según macOS.
+enum PresionMemoria {
+    case normal, aviso, critica
+}
+
+/// Controla una cápsula: arma la máquina virtual, la lanza, la pausa, la suspende
+/// y maneja el globo de memoria que le devuelve RAM al Mac.
+final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDelegate {
+    static let etiquetaCompartida = "compartida"
+
+    @Published var config: ConfigCapsula
+    @Published private(set) var estado: VZVirtualMachine.State = .stopped
+    @Published private(set) var maquina: VZVirtualMachine?
+    @Published private(set) var objetivoMB: Int
+    @Published var modoAutomatico = true {
+        didSet {
+            if modoAutomatico { aplicarModoAutomatico() }
+        }
+    }
+    @Published private(set) var presion: PresionMemoria = .normal
+    @Published private(set) var inicioMision: Date?
+    @Published private(set) var momentoLanzamiento: Date?
+    @Published private(set) var admiteSuspender = false
+    @Published var aviso: String?
+
+    /// La biblioteca se entera cuando la cápsula se enciende o se apaga.
+    var alCambiarActividad: ((UUID, Bool) -> Void)?
+
+    private var observacion: NSKeyValueObservation?
+    private var fuentePresion: DispatchSourceMemoryPressure?
+
+    init(config: ConfigCapsula) {
+        self.config = config
+        self.objetivoMB = config.memoriaMB
+        super.init()
+    }
+
+    deinit {
+        fuentePresion?.cancel()
+        observacion?.invalidate()
+    }
+
+    // MARK: - Estado
+
+    var estaActiva: Bool {
+        switch estado {
+        case .stopped, .error:
+            return false
+        default:
+            return true
+        }
+    }
+
+    var tieneEstadoGuardado: Bool {
+        FileManager.default.fileExists(atPath: Rutas.estado(config.id).path)
+    }
+
+    /// La válvula nunca deja a la cápsula con menos de 1 GB ni con menos de una cuarta parte de su RAM.
+    var minimoMB: Int {
+        max(1024, (config.memoriaMB / 4) / 256 * 256)
+    }
+
+    // MARK: - Configuración de la máquina virtual
+
+    static func construirConfiguracion(_ c: ConfigCapsula) throws -> VZVirtualMachineConfiguration {
+        let ajustes = Ajustes.compartidos
+        let configuracion = VZVirtualMachineConfiguration()
+
+        configuracion.cpuCount = min(
+            max(c.cpus, VZVirtualMachineConfiguration.minimumAllowedCPUCount),
+            VZVirtualMachineConfiguration.maximumAllowedCPUCount
+        )
+        let memoriaPedida = UInt64(c.memoriaMB) * 1_048_576
+        configuracion.memorySize = min(
+            max(memoriaPedida, VZVirtualMachineConfiguration.minimumAllowedMemorySize),
+            VZVirtualMachineConfiguration.maximumAllowedMemorySize
+        )
+
+        let plataforma = VZGenericPlatformConfiguration()
+        if let identificador = VZGenericMachineIdentifier(dataRepresentation: c.identificadorMaquina) {
+            plataforma.machineIdentifier = identificador
+        }
+        configuracion.platform = plataforma
+
+        let arranque = VZEFIBootLoader()
+        let rutaNVRAM = Rutas.nvram(c.id)
+        if FileManager.default.fileExists(atPath: rutaNVRAM.path) {
+            arranque.variableStore = VZEFIVariableStore(url: rutaNVRAM)
+        } else {
+            arranque.variableStore = try VZEFIVariableStore(creatingVariableStoreAt: rutaNVRAM)
+        }
+        configuracion.bootLoader = arranque
+
+        var almacenamiento: [VZStorageDeviceConfiguration] = []
+        if let iso = c.rutaISO, !iso.isEmpty {
+            guard FileManager.default.fileExists(atPath: iso) else {
+                throw ErrorCapsula.mensaje(ajustes.t(
+                    "No encuentro la ISO en \(iso). Elige otra o quítala en la lista de prevuelo.",
+                    "Can't find the ISO at \(iso). Pick another one or remove it in the pre-flight checklist."))
+            }
+            let adjuntoISO = try VZDiskImageStorageDeviceAttachment(url: URL(fileURLWithPath: iso), readOnly: true)
+            almacenamiento.append(VZUSBMassStorageDeviceConfiguration(attachment: adjuntoISO))
+        }
+        let adjuntoDisco = try VZDiskImageStorageDeviceAttachment(
+            url: Rutas.disco(c.id),
+            readOnly: false,
+            cachingMode: .cached,
+            synchronizationMode: .full
+        )
+        almacenamiento.append(VZVirtioBlockDeviceConfiguration(attachment: adjuntoDisco))
+        configuracion.storageDevices = almacenamiento
+
+        let red = VZVirtioNetworkDeviceConfiguration()
+        red.attachment = VZNATNetworkDeviceAttachment()
+        if let mac = VZMACAddress(string: c.direccionMAC) {
+            red.macAddress = mac
+        }
+        configuracion.networkDevices = [red]
+
+        let grafica = VZVirtioGraphicsDeviceConfiguration()
+        grafica.scanouts = [
+            VZVirtioGraphicsScanoutConfiguration(widthInPixels: c.anchoPantalla, heightInPixels: c.altoPantalla)
+        ]
+        configuracion.graphicsDevices = [grafica]
+
+        configuracion.keyboards = [VZUSBKeyboardConfiguration()]
+        configuracion.pointingDevices = [VZUSBScreenCoordinatePointingDeviceConfiguration()]
+        configuracion.entropyDevices = [VZVirtioEntropyDeviceConfiguration()]
+        configuracion.memoryBalloonDevices = [VZVirtioTraditionalMemoryBalloonDeviceConfiguration()]
+
+        if c.audio {
+            let sonido = VZVirtioSoundDeviceConfiguration()
+            let salida = VZVirtioSoundDeviceOutputStreamConfiguration()
+            salida.sink = VZHostAudioOutputStreamSink()
+            sonido.streams = [salida]
+            configuracion.audioDevices = [sonido]
+        }
+
+        if c.portapapeles {
+            let consola = VZVirtioConsoleDeviceConfiguration()
+            let puerto = VZVirtioConsolePortConfiguration()
+            puerto.name = VZSpiceAgentPortAttachment.spiceAgentPortName
+            let agente = VZSpiceAgentPortAttachment()
+            agente.sharesClipboard = true
+            puerto.attachment = agente
+            consola.ports[0] = puerto
+            configuracion.consoleDevices = [consola]
+        }
+
+        if let ruta = c.rutaCompartida, !ruta.isEmpty {
+            var esCarpeta: ObjCBool = false
+            if FileManager.default.fileExists(atPath: ruta, isDirectory: &esCarpeta), esCarpeta.boolValue {
+                let carpeta = VZSharedDirectory(url: URL(fileURLWithPath: ruta, isDirectory: true), readOnly: c.compartidaSoloLectura)
+                let dispositivo = VZVirtioFileSystemDeviceConfiguration(tag: etiquetaCompartida)
+                dispositivo.share = VZSingleDirectoryShare(directory: carpeta)
+                configuracion.directorySharingDevices = [dispositivo]
+            }
+        }
+
+        try configuracion.validate()
+        return configuracion
+    }
+
+    // MARK: - Lanzar
+
+    func lanzar(conservarAviso: Bool = false) {
+        guard !estaActiva else { return }
+        if !conservarAviso { aviso = nil }
+
+        let configuracion: VZVirtualMachineConfiguration
+        do {
+            configuracion = try ControladorCapsula.construirConfiguracion(config)
+        } catch {
+            aviso = error.localizedDescription
+            return
+        }
+        admiteSuspender = (try? configuracion.validateSaveRestoreSupport()) != nil
+
+        let vm = VZVirtualMachine(configuration: configuracion)
+        vm.delegate = self
+        observacion?.invalidate()
+        observacion = vm.observe(\.state, options: [.new]) { [weak self] observada, _ in
+            let nuevo = observada.state
+            DispatchQueue.main.async {
+                self?.actualizarEstado(nuevo)
+            }
+        }
+        maquina = vm
+        objetivoMB = config.memoriaMB
+        momentoLanzamiento = Date()
+        Sonidos.reproducir(.quindarInicio)
+
+        let archivoEstado = Rutas.estado(config.id)
+        if FileManager.default.fileExists(atPath: archivoEstado.path) {
+            vm.restoreMachineStateFrom(url: archivoEstado) { [weak self] falla in
+                guard let self = self else { return }
+                if let falla = falla {
+                    // El estado guardado ya no sirve: se borra y se lanza una máquina nueva desde cero.
+                    try? FileManager.default.removeItem(at: archivoEstado)
+                    self.aviso = Ajustes.compartidos.t(
+                        "No pude continuar donde se quedó (\(falla.localizedDescription)). Arranqué desde cero.",
+                        "Couldn't resume where it left off (\(falla.localizedDescription)). Started fresh.")
+                    DispatchQueue.main.async { [weak self] in
+                        self?.lanzar(conservarAviso: true)
+                    }
+                    return
+                }
+                vm.resume { [weak self] resultado in
+                    try? FileManager.default.removeItem(at: archivoEstado)
+                    if case .failure(let falla) = resultado {
+                        self?.aviso = falla.localizedDescription
+                    }
+                }
+            }
+        } else {
+            arrancar(vm)
+        }
+    }
+
+    private func arrancar(_ vm: VZVirtualMachine) {
+        vm.start { [weak self] resultado in
+            if case .failure(let falla) = resultado {
+                self?.aviso = Ajustes.compartidos.t("No pude lanzar la cápsula: ", "Couldn't launch the capsule: ")
+                    + falla.localizedDescription
+            }
+        }
+    }
+
+    private func actualizarEstado(_ nuevo: VZVirtualMachine.State) {
+        let estabaActiva = estaActiva
+        estado = nuevo
+        switch nuevo {
+        case .running:
+            if inicioMision == nil { inicioMision = Date() }
+            vigilarPresion()
+            aplicarModoAutomatico()
+        case .stopped, .error:
+            dejarDeVigilarPresion()
+            inicioMision = nil
+            objetivoMB = config.memoriaMB
+            if estabaActiva {
+                observacion?.invalidate()
+                observacion = nil
+                maquina = nil
+                Sonidos.reproducir(.quindarFin)
+            }
+        default:
+            break
+        }
+        if estabaActiva != estaActiva {
+            alCambiarActividad?(config.id, estaActiva)
+        }
+    }
+
+    // MARK: - Mandos
+
+    func pausar() {
+        maquina?.pause { [weak self] resultado in
+            if case .failure(let falla) = resultado { self?.aviso = falla.localizedDescription }
+        }
+    }
+
+    func reanudar() {
+        maquina?.resume { [weak self] resultado in
+            if case .failure(let falla) = resultado { self?.aviso = falla.localizedDescription }
+        }
+    }
+
+    /// Como el botón de encendido de una PC: Linux se apaga ordenadamente.
+    func pedirApagado() {
+        guard let vm = maquina else { return }
+        guard vm.canRequestStop else {
+            aviso = Ajustes.compartidos.t(
+                "El sistema de la cápsula no aceptó la orden de apagado. Apágalo desde dentro o usa ABORTAR.",
+                "The capsule's system didn't accept the shutdown request. Shut it down from inside or use ABORT.")
+            return
+        }
+        do {
+            try vm.requestStop()
+        } catch {
+            aviso = error.localizedDescription
+        }
+    }
+
+    /// Corta la corriente. Solo para cuando el sistema de la cápsula ya no responde.
+    func abortar() {
+        maquina?.stop { [weak self] falla in
+            if let falla = falla { self?.aviso = falla.localizedDescription }
+        }
+    }
+
+    /// Guarda toda la memoria de la cápsula en disco y la apaga. Al lanzarla, continúa donde estaba.
+    func suspender() {
+        guard let vm = maquina, admiteSuspender else { return }
+        let archivo = Rutas.estado(config.id)
+        let guardar: () -> Void = { [weak self] in
+            vm.saveMachineStateTo(url: archivo) { falla in
+                if let falla = falla {
+                    self?.aviso = Ajustes.compartidos.t("No pude guardar el estado: ", "Couldn't save the state: ")
+                        + falla.localizedDescription
+                    try? FileManager.default.removeItem(at: archivo)
+                    vm.resume { _ in }
+                    return
+                }
+                vm.stop { _ in }
+            }
+        }
+        if vm.state == .paused {
+            guardar()
+        } else {
+            vm.pause { [weak self] resultado in
+                if case .failure(let falla) = resultado {
+                    self?.aviso = falla.localizedDescription
+                    return
+                }
+                guardar()
+            }
+        }
+    }
+
+    // MARK: - Globo de memoria
+
+    func fijarObjetivo(_ mb: Int) {
+        let limitado = min(config.memoriaMB, max(minimoMB, mb))
+        objetivoMB = limitado
+        guard let globo = maquina?.memoryBalloonDevices.first as? VZVirtioTraditionalMemoryBalloonDevice else { return }
+        globo.targetVirtualMachineMemorySize = UInt64(limitado) * 1_048_576
+    }
+
+    private func aplicarModoAutomatico() {
+        guard modoAutomatico, estado == .running else { return }
+        switch presion {
+        case .normal:
+            fijarObjetivo(config.memoriaMB)
+        case .aviso:
+            fijarObjetivo(config.memoriaMB * 3 / 4)
+        case .critica:
+            fijarObjetivo(config.memoriaMB / 2)
+        }
+    }
+
+    private func vigilarPresion() {
+        guard fuentePresion == nil else { return }
+        let fuente = DispatchSource.makeMemoryPressureSource(eventMask: [.normal, .warning, .critical], queue: .main)
+        fuente.setEventHandler { [weak self] in
+            guard let self = self, let evento = self.fuentePresion?.data else { return }
+            if evento.contains(.critical) {
+                self.presion = .critica
+            } else if evento.contains(.warning) {
+                self.presion = .aviso
+            } else {
+                self.presion = .normal
+            }
+            self.aplicarModoAutomatico()
+        }
+        fuentePresion = fuente
+        fuente.resume()
+    }
+
+    private func dejarDeVigilarPresion() {
+        fuentePresion?.cancel()
+        fuentePresion = nil
+        presion = .normal
+    }
+
+    // MARK: - VZVirtualMachineDelegate
+
+    func guestDidStop(_ virtualMachine: VZVirtualMachine) {
+        // El estado se actualiza por observación; aquí no hace falta nada más.
+    }
+
+    func virtualMachine(_ virtualMachine: VZVirtualMachine, didStopWithError error: Error) {
+        DispatchQueue.main.async { [weak self] in
+            self?.aviso = Ajustes.compartidos.t("La cápsula se detuvo por una falla: ", "The capsule stopped because of a fault: ")
+                + error.localizedDescription
+        }
+    }
+}
+
+extension ControladorCapsula {
+    func textoEstado(_ a: Ajustes) -> String {
+        switch estado {
+        case .stopped:
+            return tieneEstadoGuardado ? a.t("Suspendida", "Suspended") : a.t("En tierra", "On the pad")
+        case .starting:
+            return a.t("Cuenta regresiva", "Countdown")
+        case .running:
+            return a.t("En órbita", "In orbit")
+        case .paused:
+            return a.t("En pausa", "On hold")
+        case .pausing:
+            return a.t("Pausando…", "Holding…")
+        case .resuming:
+            return a.t("Reanudando…", "Resuming…")
+        case .stopping:
+            return a.t("Reingresando…", "Re-entering…")
+        case .saving:
+            return a.t("Guardando estado…", "Saving state…")
+        case .restoring:
+            return a.t("Restaurando estado…", "Restoring state…")
+        case .error:
+            return a.t("Falla", "Fault")
+        @unknown default:
+            return "—"
+        }
+    }
+}

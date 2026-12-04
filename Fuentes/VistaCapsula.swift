@@ -1,0 +1,601 @@
+import SwiftUI
+import AppKit
+import Virtualization
+
+/// La consola de una cápsula: en tierra muestra la lista de prevuelo; en órbita, su pantalla y el medidor de oxígeno.
+struct VistaCapsula: View {
+    @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject var control: ControladorCapsula
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Cabecera(control: control)
+            if control.estaActiva, let maquina = control.maquina {
+                HStack(alignment: .top, spacing: 14) {
+                    ZStack {
+                        MarcoMonitor {
+                            PantallaVM(maquina: maquina, capturarAtajos: control.config.atajosDelSistema)
+                        }
+                        if let momento = control.momentoLanzamiento, Date().timeIntervalSince(momento) < 4 {
+                            CuentaRegresiva(inicio: momento)
+                                .id(momento)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ColumnaOxigeno(control: control)
+                        .frame(width: 290)
+                }
+            } else {
+                HStack(alignment: .top, spacing: 14) {
+                    ListaPrevuelo(control: control)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ColumnaTierra(control: control)
+                        .frame(width: 310)
+                }
+            }
+            BarraMandos(control: control)
+        }
+    }
+}
+
+// MARK: - Cabecera
+
+struct Cabecera: View {
+    @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject var control: ControladorCapsula
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        HStack(alignment: .center, spacing: 16) {
+            ParcheMision(nombre: control.config.nombre, tamano: 74)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(control.config.nombre)
+                    .font(tema.titulo(30))
+                    .foregroundStyle(tema.texto)
+                    .lineLimit(1)
+                Text(control.config.resumen)
+                    .font(.system(size: 14))
+                    .foregroundStyle(tema.textoSuave)
+                if let aviso = control.aviso {
+                    Text(aviso)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(tema.peligro)
+                        .lineLimit(2)
+                        .onTapGesture { control.aviso = nil }
+                        .help(a.t("Clic para ocultar", "Click to dismiss"))
+                }
+            }
+            Spacer(minLength: 12)
+            VStack(alignment: .trailing, spacing: 8) {
+                if control.estaActiva {
+                    TiempoMision(inicio: control.inicioMision)
+                } else {
+                    Text(control.textoEstado(a))
+                        .textCase(.uppercase)
+                        .font(tema.rotulo(14))
+                        .tracking(2)
+                        .foregroundStyle(tema.textoSuave)
+                }
+                PanelAnunciadores(control: control)
+            }
+        }
+        .panelConsola()
+    }
+}
+
+struct PanelAnunciadores: View {
+    @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject var control: ControladorCapsula
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        let transiciones: [VZVirtualMachine.State] = [.starting, .pausing, .resuming, .stopping, .saving, .restoring]
+        let enTransicion = transiciones.contains(control.estado)
+        let globoInflado = control.estaActiva && control.objetivoMB < control.config.memoriaMB
+        let alerta = control.aviso != nil || control.estado == .error || control.presion == .critica
+        HStack(spacing: 6) {
+            Anunciador(texto: a.t("Energía", "Power"), activo: control.estaActiva, color: tema.exito)
+            Anunciador(texto: a.t("Órbita", "Orbit"), activo: control.estado == .running, color: tema.exito)
+            Anunciador(texto: a.t("Pausa", "Hold"), activo: control.estado == .paused || enTransicion,
+                       color: tema.acento, parpadea: enTransicion)
+            Anunciador(texto: a.t("Globo", "Balloon"), activo: globoInflado, color: tema.lectura)
+            Anunciador(texto: a.t("Alerta", "Caution"), activo: alerta, color: tema.peligro, parpadea: true)
+        }
+    }
+}
+
+// MARK: - Barra de mandos
+
+struct BarraMandos: View {
+    @EnvironmentObject var biblioteca: Biblioteca
+    @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject var control: ControladorCapsula
+
+    var body: some View {
+        let a = ajustes
+        HStack(spacing: 10) {
+            if control.estaActiva {
+                if control.estado == .paused {
+                    Button(a.t("Reanudar", "Resume")) { control.reanudar() }
+                        .buttonStyle(EstiloBotonConsola(tono: .principal))
+                } else {
+                    Button(a.t("Pausa", "Hold")) { control.pausar() }
+                        .buttonStyle(EstiloBotonConsola(tono: .normal))
+                        .disabled(control.estado != .running)
+                }
+                Button(a.t("Apagar", "Shut down")) { control.pedirApagado() }
+                    .buttonStyle(EstiloBotonConsola(tono: .normal))
+                    .disabled(control.estado != .running)
+                    .help(a.t("Le pide a Linux que se apague solo, como el botón de encendido de una PC.",
+                              "Asks Linux to shut itself down, like a PC's power button."))
+                Button(a.t("Suspender", "Suspend")) { control.suspender() }
+                    .buttonStyle(EstiloBotonConsola(tono: .normal))
+                    .disabled(!control.admiteSuspender || !(control.estado == .running || control.estado == .paused))
+                    .help(control.admiteSuspender
+                          ? a.t("Guarda la memoria de la cápsula y la apaga. Al lanzarla, continúa donde estaba.",
+                                "Saves the capsule's memory and powers it off. Launch it again to continue where it was.")
+                          : a.t("Con la ISO conectada o con esta configuración, macOS no permite guardar el estado.",
+                                "With the ISO attached or with this configuration, macOS can't save the state."))
+                Button(a.t("Pantalla completa", "Full screen")) {
+                    NSApp.keyWindow?.toggleFullScreen(nil)
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal))
+                Spacer(minLength: 10)
+                BotonAbortar(titulo: a.t("Abortar", "Abort")) {
+                    control.abortar()
+                }
+            } else {
+                Button(control.tieneEstadoGuardado ? a.t("Continuar misión", "Continue mission") : a.t("Lanzar", "Launch")) {
+                    control.lanzar()
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .principal, ancho: 180))
+                .disabled(biblioteca.trabajando != nil)
+                .keyboardShortcut(.return, modifiers: .command)
+                Text(a.t("⌘↩ también lanza", "⌘↩ also launches"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(ajustes.tema.textoSuave)
+                Spacer(minLength: 10)
+            }
+        }
+        .panelConsola(relleno: 12)
+    }
+}
+
+// MARK: - En órbita: oxígeno (RAM)
+
+struct ColumnaOxigeno: View {
+    @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject var control: ControladorCapsula
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        let asignada = control.config.memoriaMB
+        let minimo = Double(min(control.minimoMB, asignada - 256))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Rotulo(texto: a.t("Oxígeno · RAM", "Oxygen · RAM"))
+                MedidorOxigeno(
+                    fraccion: Double(control.objetivoMB) / Double(max(asignada, 1)),
+                    valor: Formato.memoria(control.objetivoMB),
+                    detalle: a.t("de \(Formato.memoria(asignada))", "of \(Formato.memoria(asignada))"))
+                    .frame(maxWidth: .infinity)
+                Text(a.t("La aguja marca cuánta RAM le prestas a la cápsula. Lo que baje, regresa a tu Mac.",
+                         "The needle shows how much RAM you lend the capsule. Whatever it drops goes back to your Mac."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+                Toggle(a.t("Válvula automática", "Automatic valve"), isOn: $control.modoAutomatico)
+                    .toggleStyle(EstiloPalanca())
+                Text(textoPresion)
+                    .font(.system(size: 12))
+                    .foregroundStyle(control.presion == .normal ? tema.textoSuave : tema.peligro)
+                    .fixedSize(horizontal: false, vertical: true)
+                Slider(value: objetivo, in: minimo...Double(asignada), step: 256)
+                    .disabled(control.modoAutomatico || control.estado != .running)
+                HStack {
+                    Text(Formato.memoria(Int(minimo)))
+                    Spacer()
+                    Text(Formato.memoria(asignada))
+                }
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(tema.textoSuave)
+                if let ruta = control.config.rutaCompartida, !ruta.isEmpty {
+                    ComandoMontaje()
+                        .padding(.top, 6)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .panelConsola()
+    }
+
+    private var objetivo: Binding<Double> {
+        Binding(
+            get: { Double(control.objetivoMB) },
+            set: { valor in control.fijarObjetivo(Int(valor)) })
+    }
+
+    private var textoPresion: String {
+        let a = ajustes
+        switch control.presion {
+        case .normal:
+            return a.t("Memoria del Mac: tranquila.", "Mac memory: calm.")
+        case .aviso:
+            return control.modoAutomatico
+                ? a.t("Memoria del Mac: presión alta. La válvula devuelve una cuarta parte.", "Mac memory: high pressure. The valve returns a quarter.")
+                : a.t("Memoria del Mac: presión alta.", "Mac memory: high pressure.")
+        case .critica:
+            return control.modoAutomatico
+                ? a.t("Memoria del Mac: presión crítica. La válvula devuelve la mitad.", "Mac memory: critical pressure. The valve returns half.")
+                : a.t("Memoria del Mac: presión crítica.", "Mac memory: critical pressure.")
+        }
+    }
+}
+
+struct ComandoMontaje: View {
+    @EnvironmentObject var ajustes: Ajustes
+    @State private var copiado = false
+
+    static let comando = "sudo mkdir -p /mnt/compartida && sudo mount -t virtiofs \(ControladorCapsula.etiquetaCompartida) /mnt/compartida"
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        VStack(alignment: .leading, spacing: 6) {
+            Rotulo(texto: a.t("Carpeta compartida", "Shared folder"))
+            Text(a.t("Dentro de Linux, en la Terminal:", "Inside Linux, in the Terminal:"))
+                .font(.system(size: 12))
+                .foregroundStyle(tema.textoSuave)
+            Text(ComandoMontaje.comando)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(tema.lectura)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.45)))
+            Button(copiado ? a.t("Copiado", "Copied") : a.t("Copiar comando", "Copy command")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(ComandoMontaje.comando, forType: .string)
+                copiado = true
+            }
+            .buttonStyle(EstiloBotonConsola(tono: .normal, expandir: true))
+        }
+    }
+}
+
+// MARK: - En tierra: lista de prevuelo
+
+struct ListaPrevuelo: View {
+    @EnvironmentObject var biblioteca: Biblioteca
+    @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject var control: ControladorCapsula
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        let c = control.config
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Rotulo(texto: a.t("Lista de prevuelo", "Pre-flight checklist"))
+                if control.tieneEstadoGuardado {
+                    TarjetaSuspendida(control: control)
+                }
+                SeccionPrevuelo(titulo: a.t("Medio de instalación", "Installation media"), listo: c.rutaISO != nil) {
+                    if let iso = c.rutaISO {
+                        Text(URL(fileURLWithPath: iso).lastPathComponent)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(tema.texto)
+                        Text(iso)
+                            .font(.system(size: 11))
+                            .foregroundStyle(tema.textoSuave)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Text(a.t("Cuando termines de instalar Linux, quita la ISO para que la cápsula arranque desde su disco.",
+                                 "Once Linux is installed, remove the ISO so the capsule boots from its own disk."))
+                            .font(.system(size: 12))
+                            .foregroundStyle(tema.textoSuave)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 8) {
+                            Button(a.t("Cambiar ISO…", "Change ISO…")) {
+                                if let ruta = Elegir.iso(a) { cambiar { $0.rutaISO = ruta } }
+                            }
+                            .buttonStyle(EstiloBotonConsola(tono: .normal))
+                            Button(a.t("Quitar ISO", "Remove ISO")) {
+                                cambiar { $0.rutaISO = nil }
+                            }
+                            .buttonStyle(EstiloBotonConsola(tono: .normal))
+                        }
+                    } else {
+                        Text(a.t("Sin ISO: la cápsula arranca desde su propio disco.", "No ISO: the capsule boots from its own disk."))
+                            .font(.system(size: 13))
+                            .foregroundStyle(tema.textoSuave)
+                        Button(a.t("Conectar ISO…", "Attach ISO…")) {
+                            if let ruta = Elegir.iso(a) { cambiar { $0.rutaISO = ruta } }
+                        }
+                        .buttonStyle(EstiloBotonConsola(tono: .normal))
+                    }
+                }
+                SeccionPrevuelo(titulo: a.t("Carpeta compartida", "Shared folder"), listo: c.rutaCompartida != nil) {
+                    if let ruta = c.rutaCompartida {
+                        Text(ruta)
+                            .font(.system(size: 13))
+                            .foregroundStyle(tema.texto)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Toggle(a.t("Solo lectura para Linux", "Read-only for Linux"), isOn: enlace(\.compartidaSoloLectura))
+                            .toggleStyle(EstiloPalanca())
+                        HStack(spacing: 8) {
+                            Button(a.t("Cambiar carpeta…", "Change folder…")) {
+                                if let nueva = Elegir.carpeta(a) { cambiar { $0.rutaCompartida = nueva } }
+                            }
+                            .buttonStyle(EstiloBotonConsola(tono: .normal))
+                            Button(a.t("Dejar de compartir", "Stop sharing")) {
+                                cambiar { $0.rutaCompartida = nil }
+                            }
+                            .buttonStyle(EstiloBotonConsola(tono: .normal))
+                        }
+                    } else {
+                        Text(a.t("Ninguna carpeta de tu Mac está a la vista de Linux.", "No folder from your Mac is visible to Linux."))
+                            .font(.system(size: 13))
+                            .foregroundStyle(tema.textoSuave)
+                        Button(a.t("Compartir una carpeta…", "Share a folder…")) {
+                            if let nueva = Elegir.carpeta(a) { cambiar { $0.rutaCompartida = nueva } }
+                        }
+                        .buttonStyle(EstiloBotonConsola(tono: .normal))
+                    }
+                }
+                SeccionPrevuelo(titulo: a.t("Integración", "Integration"), listo: true) {
+                    Toggle(a.t("Sonido de Linux en las bocinas del Mac", "Linux sound on the Mac's speakers"), isOn: enlace(\.audio))
+                        .toggleStyle(EstiloPalanca())
+                    Toggle(a.t("Copiar y pegar entre Mac y Linux", "Copy and paste between Mac and Linux"), isOn: enlace(\.portapapeles))
+                        .toggleStyle(EstiloPalanca())
+                    Toggle(a.t("Mandar a Linux los atajos del sistema (⌘Tab y similares)", "Send system shortcuts to Linux (⌘Tab and similar)"),
+                           isOn: enlace(\.atajosDelSistema))
+                        .toggleStyle(EstiloPalanca())
+                }
+                HStack(spacing: 10) {
+                    Lectura(etiqueta: a.t("Procesadores", "Processors"), valor: "\(c.cpus)")
+                    Lectura(etiqueta: "RAM", valor: Formato.memoria(c.memoriaMB))
+                    Lectura(etiqueta: a.t("Disco usado", "Disk used"), valor: usoDisco)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .panelConsola()
+    }
+
+    private func cambiar(_ cambio: (inout ConfigCapsula) -> Void) {
+        var nueva = control.config
+        cambio(&nueva)
+        biblioteca.actualizar(nueva)
+    }
+
+    private func enlace(_ ruta: WritableKeyPath<ConfigCapsula, Bool>) -> Binding<Bool> {
+        Binding(
+            get: { control.config[keyPath: ruta] },
+            set: { valor in
+                var nueva = control.config
+                nueva[keyPath: ruta] = valor
+                biblioteca.actualizar(nueva)
+            })
+    }
+
+    private var usoDisco: String {
+        let valores = try? Rutas.disco(control.config.id).resourceValues(forKeys: [.totalFileAllocatedSizeKey])
+        let bytes = valores?.totalFileAllocatedSize ?? 0
+        return String(format: "%.1f / %d GB", Double(bytes) / 1_073_741_824, control.config.discoGB)
+    }
+}
+
+/// Un punto de la lista de prevuelo con su luz de listo.
+struct SeccionPrevuelo<Contenido: View>: View {
+    @EnvironmentObject var ajustes: Ajustes
+    let titulo: String
+    let listo: Bool
+    let contenido: Contenido
+
+    init(titulo: String, listo: Bool, @ViewBuilder contenido: () -> Contenido) {
+        self.titulo = titulo
+        self.listo = listo
+        self.contenido = contenido()
+    }
+
+    var body: some View {
+        let tema = ajustes.tema
+        HStack(alignment: .top, spacing: 12) {
+            Circle()
+                .fill(listo ? tema.exito : Color(hex: 0x3A4245))
+                .frame(width: 10, height: 10)
+                .overlay(Circle().strokeBorder(Color.black.opacity(0.5), lineWidth: 1))
+                .shadow(color: listo ? tema.exito.opacity(0.8) : Color.clear, radius: 4)
+                .padding(.top, 4)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(titulo)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tema.texto)
+                contenido
+            }
+        }
+    }
+}
+
+struct TarjetaSuspendida: View {
+    @EnvironmentObject var biblioteca: Biblioteca
+    @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject var control: ControladorCapsula
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        HStack(alignment: .top, spacing: 12) {
+            Anunciador(texto: a.t("Suspendida", "Suspended"), activo: true, color: tema.lectura)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(a.t("La cápsula guardó su memoria al suspenderse. Al lanzarla, continúa donde se quedó. Si cambias su hardware (CPU, RAM, ISO, carpeta, sonido o portapapeles), ese estado se descarta.",
+                         "The capsule saved its memory when suspended. Launch it to continue where it left off. Changing its hardware (CPU, RAM, ISO, folder, sound or clipboard) discards that state."))
+                    .font(.system(size: 13))
+                    .foregroundStyle(tema.texto)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(a.t("Descartar estado guardado", "Discard saved state")) {
+                    biblioteca.descartarEstado(control.config.id)
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal))
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.black.opacity(0.25)))
+    }
+}
+
+// MARK: - En tierra: instantáneas y hangar
+
+struct ColumnaTierra: View {
+    @EnvironmentObject var biblioteca: Biblioteca
+    @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject var control: ControladorCapsula
+    @State private var porRestaurar: Instantanea?
+    @State private var porBorrar: Instantanea?
+    @State private var confirmarEliminar = false
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        let id = control.config.id
+        let lista = biblioteca.instantaneas[id] ?? []
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 10) {
+                Rotulo(texto: a.t("Instantáneas", "Snapshots"))
+                if lista.isEmpty {
+                    Text(a.t("Toma una antes de experimentar: si algo se rompe, vuelves a ella en segundos.",
+                             "Take one before experimenting: if something breaks, you can go back to it in seconds."))
+                        .font(.system(size: 12))
+                        .foregroundStyle(tema.textoSuave)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 6) {
+                            ForEach(lista) { instantanea in
+                                FilaInstantanea(instantanea: instantanea,
+                                                alRestaurar: { porRestaurar = instantanea },
+                                                alBorrar: { porBorrar = instantanea })
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 230)
+                }
+                Button(a.t("Tomar instantánea", "Take snapshot")) {
+                    biblioteca.tomarInstantanea(id, nombre: nombreNuevo())
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal, expandir: true))
+                .disabled(biblioteca.trabajando != nil || control.tieneEstadoGuardado)
+                .help(control.tieneEstadoGuardado
+                      ? a.t("Descarta o continúa la misión suspendida antes de tomar una instantánea.",
+                            "Discard or continue the suspended mission before taking a snapshot.")
+                      : a.t("Guarda el disco tal como está ahora.", "Saves the disk as it is right now."))
+                .confirmationDialog(a.t("¿Borrar esta instantánea?", "Delete this snapshot?"),
+                                    isPresented: hayPorBorrar, presenting: porBorrar) { instantanea in
+                    Button(a.t("Borrar «\(instantanea.nombre)»", "Delete “\(instantanea.nombre)”"), role: .destructive) {
+                        biblioteca.borrarInstantanea(id, instantanea)
+                    }
+                    Button(a.t("Cancelar", "Cancel"), role: .cancel) { }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panelConsola()
+            .confirmationDialog(a.t("¿Volver a esta instantánea?", "Restore this snapshot?"),
+                                isPresented: hayPorRestaurar, presenting: porRestaurar) { instantanea in
+                Button(a.t("Volver a «\(instantanea.nombre)»", "Restore “\(instantanea.nombre)”"), role: .destructive) {
+                    biblioteca.restaurarInstantanea(id, instantanea)
+                }
+                Button(a.t("Cancelar", "Cancel"), role: .cancel) { }
+            } message: { _ in
+                Text(a.t("El disco de la cápsula regresa a como estaba en ese momento. Lo que hiciste después se pierde.",
+                         "The capsule's disk goes back to how it was at that moment. Anything you did afterwards is lost."))
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Rotulo(texto: a.t("Hangar", "Hangar"))
+                Button(a.t("Editar ajustes", "Edit settings")) {
+                    biblioteca.capsulaEnEdicion = control.config
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal, expandir: true))
+                Button(a.t("Exportar copia…", "Export a copy…")) {
+                    biblioteca.exportar(id)
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal, expandir: true))
+                .disabled(biblioteca.trabajando != nil)
+                Button(a.t("Mostrar en Finder", "Show in Finder")) {
+                    biblioteca.mostrarEnFinder(id)
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal, expandir: true))
+                Button(a.t("Mandar a la Papelera", "Move to Trash")) {
+                    confirmarEliminar = true
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .peligro, expandir: true))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panelConsola()
+            .confirmationDialog(a.t("¿Mandar «\(control.config.nombre)» a la Papelera?", "Move “\(control.config.nombre)” to the Trash?"),
+                                isPresented: $confirmarEliminar) {
+                Button(a.t("Mandar a la Papelera", "Move to Trash"), role: .destructive) {
+                    biblioteca.eliminar(id)
+                }
+                Button(a.t("Cancelar", "Cancel"), role: .cancel) { }
+            } message: {
+                Text(a.t("Se va con su disco y sus instantáneas. Mientras no vacíes la Papelera, la puedes recuperar.",
+                         "It goes with its disk and snapshots. Until you empty the Trash, you can get it back."))
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var hayPorRestaurar: Binding<Bool> {
+        Binding(get: { porRestaurar != nil }, set: { visible in if !visible { porRestaurar = nil } })
+    }
+
+    private var hayPorBorrar: Binding<Bool> {
+        Binding(get: { porBorrar != nil }, set: { visible in if !visible { porBorrar = nil } })
+    }
+
+    private func nombreNuevo() -> String {
+        let formato = DateFormatter()
+        formato.locale = Locale(identifier: ajustes.idioma == .es ? "es_MX" : "en_US")
+        formato.dateFormat = "d MMM, HH:mm"
+        return ajustes.t("Instantánea del ", "Snapshot of ") + formato.string(from: Date())
+    }
+}
+
+struct FilaInstantanea: View {
+    @EnvironmentObject var ajustes: Ajustes
+    let instantanea: Instantanea
+    let alRestaurar: () -> Void
+    let alBorrar: () -> Void
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(instantanea.nombre)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(tema.texto)
+                    .lineLimit(1)
+                Text(instantanea.fecha.formatted(date: .abbreviated, time: .shortened))
+                    .font(.system(size: 11))
+                    .foregroundStyle(tema.textoSuave)
+            }
+            Spacer(minLength: 4)
+            Button(a.t("Volver", "Restore"), action: alRestaurar)
+                .buttonStyle(EstiloBotonConsola(tono: .normal))
+            Button(a.t("Borrar", "Delete"), action: alBorrar)
+                .buttonStyle(.plain)
+                .font(.system(size: 12))
+                .foregroundStyle(tema.peligro)
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.22)))
+    }
+}

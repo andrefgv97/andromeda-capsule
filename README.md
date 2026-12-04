@@ -1,0 +1,73 @@
+<p align="center"><img src="herramientas/icono-1024.png" width="180" alt="Ícono de Andromeda Capsule: parche bordado con una cápsula espacial sobre una placa de consola"></p>
+
+# Andromeda Capsule
+
+Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
+
+**Versión 1.0** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+
+## Lo que trae la v1
+
+- **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
+- **Medidor de oxígeno (RAM):** usa el globo de memoria de virtio. La aguja marca cuánta RAM le prestas a la cápsula; lo que baje regresa a tu Mac.
+- **Válvula automática:** cuando macOS reporta presión de memoria, la cápsula devuelve una cuarta parte de su RAM (presión alta) o la mitad (presión crítica). Nunca baja de 1 GB.
+- **Suspender y continuar:** guarda la memoria de la cápsula en disco y la apaga; al lanzarla, sigue donde estaba.
+- **Instantáneas:** copias del disco con la cápsula apagada. En APFS son clones: instantáneas y sin espacio extra hasta que algo cambia.
+- **Exportar e importar** cápsulas como carpetas `.capsula`.
+- **Consola de mando:** panel de anunciadores, tiempo de misión (T+), cuenta regresiva al lanzar, palancas, y ABORTAR bajo una tapa protectora para no cortar la corriente por accidente.
+- **Siete temas** con fondo animado que se puede apagar y paneles con transparencia ajustable: Sala de control 1969, Nebulosa Andromeda, Lluvia de código, Steampunk, Sakura, Kintsugi y Vaporwave.
+- **Español e inglés**, tonos Quindar (los pitidos de las transmisiones del Apollo) y Bip, el satélite de la tripulación.
+
+## Compilar (sin Xcode)
+
+Solo necesitas las herramientas de línea de comandos de Apple:
+
+```bash
+xcode-select --install          # si aún no las tienes
+cd andromeda-capsule
+./construir.sh --instalar       # compila, firma, copia a Aplicaciones y abre la app
+```
+
+Otras opciones:
+
+- `./construir.sh`: compila y deja la app en `build/` sin instalarla.
+- `./construir.sh --universal`: una sola app que corre en Mac con Apple Silicon y con Intel.
+
+El script firma la app en tu Mac con el permiso `com.apple.security.virtualization`. No hace falta cuenta de desarrollador para usarla en tu propio Mac.
+
+## Primer vuelo
+
+1. **Consigue una ISO.** En Mac con Apple Silicon, ARM64 (aarch64). En Mac con Intel, x86_64 (amd64). Ubuntu Desktop y Fedora Workstation funcionan bien.
+2. **Nueva cápsula:** nombre, procesadores, RAM, disco e ISO.
+3. **Lanzar:** instala Linux como en cualquier PC. Haz clic dentro de la pantalla para escribir en ella.
+4. **Quita la ISO** cuando termine la instalación, para que arranque desde su disco.
+5. **Carpeta compartida** (opcional). Dentro de Linux:
+   ```bash
+   sudo mkdir -p /mnt/compartida && sudo mount -t virtiofs compartida /mnt/compartida
+   ```
+6. **Portapapeles:** necesita `spice-vdagent`. Ubuntu Desktop ya lo trae; en Fedora: `sudo dnf install spice-vdagent`.
+
+## Dónde se guardan las cápsulas
+
+`~/Library/Application Support/Andromeda Capsule/Capsulas/<id>.capsula/`
+
+Cada paquete tiene `config.json`, `disco.img`, `nvram.bin`, el estado suspendido (si hay) y la carpeta `instantaneas/`.
+
+## Límites de la v1
+
+- Solo Linux. Windows llegará en una versión siguiente, con QEMU.
+- Gráficos 2D: el escritorio va fluido, pero no hay aceleración 3D para juegos.
+- Suspender no está disponible con la ISO conectada ni con configuraciones que macOS no puede guardar.
+- Una cápsula de Apple Silicon no arranca en un Mac Intel, y al revés.
+
+## Recursos
+
+`herramientas/generar_recursos.py` vuelve a crear el ícono y los sonidos (necesita Pillow y numpy). Las letras del parche del ícono son de Anton (licencia SIL Open Font). Los tonos Quindar y el clic de las palancas se sintetizan en el script.
+
+---
+
+## English
+
+Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
+
+Highlights: EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume, APFS-clone snapshots, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
