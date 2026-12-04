@@ -18,7 +18,13 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 - **Siete temas** con fondo animado que se puede apagar y paneles con transparencia ajustable: Sala de control 1969, Nebulosa Andromeda, Lluvia de código, Steampunk, Sakura, Kintsugi y Vaporwave.
 - **Español e inglés**, tonos Quindar (los pitidos de las transmisiones del Apollo) y Bip, el satélite de la tripulación.
 
-## Compilar (sin Xcode)
+## Descargar la app ya compilada
+
+En **Releases** está `Andromeda-Capsule-mac.zip`, compilada en un Mac de GitHub para Apple Silicon e Intel. Como no está notarizada por Apple, la primera vez macOS pide permiso: **Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos**.
+
+Cada cambio en `main` se compila solo con GitHub Actions (`.github/workflows/compilar-mac.yml`) y el registro de la última compilación queda en la rama `registro-compilacion`. Para publicar una versión nueva, crea una etiqueta como `v1.1`.
+
+## Compilar en tu Mac (sin Xcode)
 
 Solo necesitas las herramientas de línea de comandos de Apple:
 
