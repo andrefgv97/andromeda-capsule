@@ -10,8 +10,8 @@ También puedes quitar el aviso desde la Terminal:
 xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 ```
 
-Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
+Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon.
 
 ## Novedades
 
-Primera versión: cápsulas Linux con el hipervisor de Apple, medidor de oxígeno (RAM) con válvula automática, suspender y continuar, instantáneas, exportar e importar, siete temas y español e inglés. Los detalles están en el README.
+Primera versión: cápsulas Linux con el hipervisor de Apple, medidor de oxígeno (RAM) con válvula automática, suspender y continuar (Apple Silicon), instantáneas, exportar e importar, siete temas y español e inglés. Los detalles están en el README.

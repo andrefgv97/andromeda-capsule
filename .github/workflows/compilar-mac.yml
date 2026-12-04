@@ -1,7 +1,9 @@
 # Compila Andromeda Capsule en un Mac de GitHub (con Xcode) y deja la app lista para descargar.
 #
 # - Cada push a main: compila y sube la app como artefacto de la ejecución.
-# - Cada etiqueta v* (por ejemplo v1.0): además publica una versión en Releases.
+# - Si el número de versión de Recursos/Info.plist (CFBundleShortVersionString) aún no está en
+#   Releases, la publica ahí con su etiqueta (v1.0, v1.1…). Una etiqueta v* creada desde GitHub
+#   también publica o actualiza su versión.
 # - El registro de la última compilación queda en la rama registro-compilacion.
 name: Compilar app para Mac
 
@@ -26,7 +28,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Versiones de macOS, Xcode y Swift
         run: |
@@ -67,17 +69,29 @@ jobs:
         run: ditto -c -k --keepParent "build/Andromeda Capsule.app" "Andromeda-Capsule-mac.zip"
 
       - name: Subir la app como artefacto
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Andromeda-Capsule-mac
           path: Andromeda-Capsule-mac.zip
           retention-days: 30
 
       - name: Publicar la versión en Releases
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" Andromeda-Capsule-mac.zip \
-            --title "Andromeda Capsule ${GITHUB_REF_NAME#v}" \
-            --notes-file .github/notas-version.md
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Recursos/Info.plist)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ETIQUETA="$GITHUB_REF_NAME"; else ETIQUETA="v$VERSION"; fi
+          if gh release view "$ETIQUETA" > /dev/null 2>&1; then
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              gh release upload "$ETIQUETA" Andromeda-Capsule-mac.zip --clobber
+            else
+              echo "La versión $ETIQUETA ya está en Releases. Para publicar otra, sube CFBundleShortVersionString en Recursos/Info.plist."
+            fi
+          else
+            gh release create "$ETIQUETA" Andromeda-Capsule-mac.zip \
+              --target "$GITHUB_SHA" \
+              --title "Andromeda Capsule ${ETIQUETA#v}" \
+              --notes-file .github/notas-version.md
+          fi

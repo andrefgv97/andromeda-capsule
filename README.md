@@ -22,7 +22,7 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 
 En **Releases** está `Andromeda-Capsule-mac.zip`, compilada en un Mac de GitHub para Apple Silicon e Intel. Como no está notarizada por Apple, la primera vez macOS pide permiso: **Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos**.
 
-Cada cambio en `main` se compila solo con GitHub Actions (`.github/workflows/compilar-mac.yml`) y el registro de la última compilación queda en la rama `registro-compilacion`. Para publicar una versión nueva, crea una etiqueta como `v1.1`.
+Cada cambio en `main` se compila solo con GitHub Actions (`.github/workflows/compilar-mac.yml`) y el registro de la última compilación queda en la rama `registro-compilacion`. Para publicar una versión nueva, sube el número de `CFBundleShortVersionString` en `Recursos/Info.plist` (por ejemplo, a 1.1): al compilar `main`, la app se publica sola en Releases.
 
 ## Compilar en tu Mac (sin Xcode)
 
