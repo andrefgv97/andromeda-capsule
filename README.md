@@ -11,7 +11,7 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Medidor de oxígeno (RAM):** usa el globo de memoria de virtio. La aguja marca cuánta RAM le prestas a la cápsula; lo que baje regresa a tu Mac.
 - **Válvula automática:** cuando macOS reporta presión de memoria, la cápsula devuelve una cuarta parte de su RAM (presión alta) o la mitad (presión crítica). Nunca baja de 1 GB.
-- **Suspender y continuar:** guarda la memoria de la cápsula en disco y la apaga; al lanzarla, sigue donde estaba.
+- **Suspender y continuar** (Mac con Apple Silicon): guarda la memoria de la cápsula en disco y la apaga; al lanzarla, sigue donde estaba.
 - **Instantáneas:** copias del disco con la cápsula apagada. En APFS son clones: instantáneas y sin espacio extra hasta que algo cambia.
 - **Exportar e importar** cápsulas como carpetas `.capsula`.
 - **Consola de mando:** panel de anunciadores, tiempo de misión (T+), cuenta regresiva al lanzar, palancas, y ABORTAR bajo una tapa protectora para no cortar la corriente por accidente.
@@ -63,7 +63,7 @@ Cada paquete tiene `config.json`, `disco.img`, `nvram.bin`, el estado suspendido
 
 - Solo Linux. Windows llegará en una versión siguiente, con QEMU.
 - Gráficos 2D: el escritorio va fluido, pero no hay aceleración 3D para juegos.
-- Suspender no está disponible con la ISO conectada ni con configuraciones que macOS no puede guardar.
+- Suspender solo existe en Mac con Apple Silicon: macOS no permite guardar el estado de una máquina virtual en Mac con Intel. Tampoco está disponible con la ISO conectada.
 - Una cápsula de Apple Silicon no arranca en un Mac Intel, y al revés.
 
 ## Recursos
@@ -76,4 +76,4 @@ Cada paquete tiene `config.json`, `disco.img`, `nvram.bin`, el estado suspendido
 
 Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
 
-Highlights: EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume, APFS-clone snapshots, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+Highlights: EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.

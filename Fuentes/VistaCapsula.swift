@@ -130,14 +130,17 @@ struct BarraMandos: View {
                     .disabled(control.estado != .running)
                     .help(a.t("Le pide a Linux que se apague solo, como el botón de encendido de una PC.",
                               "Asks Linux to shut itself down, like a PC's power button."))
-                Button(a.t("Suspender", "Suspend")) { control.suspender() }
-                    .buttonStyle(EstiloBotonConsola(tono: .normal))
-                    .disabled(!control.admiteSuspender || !(control.estado == .running || control.estado == .paused))
-                    .help(control.admiteSuspender
-                          ? a.t("Guarda la memoria de la cápsula y la apaga. Al lanzarla, continúa donde estaba.",
-                                "Saves the capsule's memory and powers it off. Launch it again to continue where it was.")
-                          : a.t("Con la ISO conectada o con esta configuración, macOS no permite guardar el estado.",
-                                "With the ISO attached or with this configuration, macOS can't save the state."))
+                // macOS solo permite guardar el estado de una máquina virtual en Mac con Apple Silicon.
+                if ControladorCapsula.suspenderDisponible {
+                    Button(a.t("Suspender", "Suspend")) { control.suspender() }
+                        .buttonStyle(EstiloBotonConsola(tono: .normal))
+                        .disabled(!control.admiteSuspender || !(control.estado == .running || control.estado == .paused))
+                        .help(control.admiteSuspender
+                              ? a.t("Guarda la memoria de la cápsula y la apaga. Al lanzarla, continúa donde estaba.",
+                                    "Saves the capsule's memory and powers it off. Launch it again to continue where it was.")
+                              : a.t("Con la ISO conectada o con esta configuración, macOS no permite guardar el estado.",
+                                    "With the ISO attached or with this configuration, macOS can't save the state."))
+                }
                 Button(a.t("Pantalla completa", "Full screen")) {
                     NSApp.keyWindow?.toggleFullScreen(nil)
                 }

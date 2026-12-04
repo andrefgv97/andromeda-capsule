@@ -177,7 +177,11 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
             aviso = error.localizedDescription
             return
         }
+        #if arch(arm64)
         admiteSuspender = (try? configuracion.validateSaveRestoreSupport()) != nil
+        #else
+        admiteSuspender = false
+        #endif
 
         let vm = VZVirtualMachine(configuration: configuracion)
         vm.delegate = self
@@ -193,6 +197,7 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
         momentoLanzamiento = Date()
         Sonidos.reproducir(.quindarInicio)
 
+        #if arch(arm64)
         let archivoEstado = Rutas.estado(config.id)
         if FileManager.default.fileExists(atPath: archivoEstado.path) {
             vm.restoreMachineStateFrom(url: archivoEstado) { [weak self] falla in
@@ -215,9 +220,29 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
                     }
                 }
             }
-        } else {
-            arrancar(vm)
+            return
         }
+        #else
+        // En Mac con Intel no se puede restaurar una memoria guardada. Si llegó una (por ejemplo, al migrar
+        // desde una Mac con Apple Silicon), se borra: el disco va a cambiar y ese estado ya no le correspondería.
+        let archivoEstado = Rutas.estado(config.id)
+        if FileManager.default.fileExists(atPath: archivoEstado.path) {
+            try? FileManager.default.removeItem(at: archivoEstado)
+            aviso = Ajustes.compartidos.t(
+                "Esta cápsula se suspendió en una Mac con Apple Silicon y en esta Mac no puede continuar donde se quedó. Arrancó desde cero.",
+                "This capsule was suspended on an Apple silicon Mac and can't resume on this Mac. It started fresh.")
+        }
+        #endif
+        arrancar(vm)
+    }
+
+    /// Apple solo permite guardar y restaurar el estado de una máquina virtual en Mac con Apple Silicon.
+    static var suspenderDisponible: Bool {
+        #if arch(arm64)
+        return true
+        #else
+        return false
+        #endif
     }
 
     private func arrancar(_ vm: VZVirtualMachine) {
@@ -294,6 +319,7 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
 
     /// Guarda toda la memoria de la cápsula en disco y la apaga. Al lanzarla, continúa donde estaba.
     func suspender() {
+        #if arch(arm64)
         guard let vm = maquina, admiteSuspender else { return }
         let archivo = Rutas.estado(config.id)
         let guardar: () -> Void = { [weak self] in
@@ -319,6 +345,7 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
                 guardar()
             }
         }
+        #endif
     }
 
     // MARK: - Globo de memoria
