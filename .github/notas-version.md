@@ -12,6 +12,10 @@ xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 
 Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon.
 
-## Novedades
+## Novedades de la 1.1
 
-Primera versión: cápsulas Linux con el hipervisor de Apple, medidor de oxígeno (RAM) con válvula automática, suspender y continuar (Apple Silicon), instantáneas, exportar e importar, siete temas y español e inglés. Los detalles están en el README.
+- **Cápsulas en discos externos.** Al crear una cápsula, en «Dónde se guarda» eliges un disco externo (o cualquier carpeta) y corre desde ahí sin ocupar espacio en tu Mac. La app revisa el disco antes de crearla: avisa si no es APFS y no deja usar discos de solo lectura ni FAT32.
+- **Disco desconectado.** Si el disco no está conectado, la cápsula sigue en la lista con «Pérdida de señal» y vuelve sola al conectarlo, aunque el disco haya cambiado de nombre.
+- **Importar cápsula…** ahora pregunta si quieres usarla desde donde está o copiarla a tu Mac.
+
+La 1.0 trajo las cápsulas Linux con el hipervisor de Apple, el medidor de oxígeno (RAM) con válvula automática, suspender y continuar (Apple Silicon), instantáneas, exportar e importar, siete temas y español e inglés. Los detalles están en el README.

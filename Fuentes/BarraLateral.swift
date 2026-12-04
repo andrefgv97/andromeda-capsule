@@ -120,6 +120,7 @@ struct LuzEstado: View {
         case .error:
             return tema.peligro
         case .stopped:
+            if control.desconectada { return tema.peligro.opacity(0.55) }
             return control.tieneEstadoGuardado ? tema.lectura.opacity(0.7) : Color(hex: 0x3A4245)
         default:
             return tema.acento

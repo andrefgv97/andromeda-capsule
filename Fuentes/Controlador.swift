@@ -25,6 +25,8 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
     @Published private(set) var momentoLanzamiento: Date?
     @Published private(set) var admiteSuspender = false
     @Published var aviso: String?
+    /// La cápsula vive en un disco que ahora no está conectado.
+    @Published var desconectada = false
 
     /// La biblioteca se entera cuando la cápsula se enciende o se apaga.
     var alCambiarActividad: ((UUID, Bool) -> Void)?
@@ -169,6 +171,10 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
     func lanzar(conservarAviso: Bool = false) {
         guard !estaActiva else { return }
         if !conservarAviso { aviso = nil }
+        if desconectada {
+            aviso = Ajustes.compartidos.t("Conecta el disco de esta cápsula para lanzarla.", "Connect this capsule's disk to launch it.")
+            return
+        }
 
         let configuracion: VZVirtualMachineConfiguration
         do {
@@ -411,6 +417,7 @@ extension ControladorCapsula {
     func textoEstado(_ a: Ajustes) -> String {
         switch estado {
         case .stopped:
+            if desconectada { return a.t("Disco desconectado", "Disk disconnected") }
             return tieneEstadoGuardado ? a.t("Suspendida", "Suspended") : a.t("En tierra", "On the pad")
         case .starting:
             return a.t("Cuenta regresiva", "Countdown")

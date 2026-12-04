@@ -3,7 +3,7 @@ import AppKit
 import Virtualization
 import UniformTypeIdentifiers
 
-/// El hangar: todas las cápsulas guardadas en este Mac, sus controladores y sus instantáneas.
+/// El hangar: todas las cápsulas (en este Mac o en otros discos), sus controladores y sus instantáneas.
 final class Biblioteca: ObservableObject {
     static let compartida = Biblioteca()
 
@@ -17,8 +17,11 @@ final class Biblioteca: ObservableObject {
     @Published var mensajeError: String?
     @Published private(set) var trabajando: String?
 
+    private var observadoresDiscos: [NSObjectProtocol] = []
+
     private init() {
         cargar()
+        vigilarDiscos()
     }
 
     var capsulasActivas: [ControladorCapsula] {
@@ -35,6 +38,25 @@ final class Biblioteca: ObservableObject {
 
     private var a: Ajustes { Ajustes.compartidos }
 
+    /// La cápsula vive en un disco que ahora no está conectado.
+    func estaDesconectada(_ id: UUID) -> Bool {
+        controles[id]?.desconectada ?? false
+    }
+
+    /// Dónde se guarda una cápsula, para mostrarlo.
+    func descripcionLugar(_ id: UUID, _ a: Ajustes) -> String {
+        guard let paquete = Rutas.externo(id) else {
+            return a.t("En esta Mac", "On this Mac")
+        }
+        let disco = Discos.nombre(de: paquete)
+        return a.t("En «\(disco)»", "On “\(disco)”")
+    }
+
+    private func textoDesconectada(_ id: UUID) -> String {
+        let disco = Discos.nombre(de: Rutas.paquete(id))
+        return a.t("Conecta el disco «\(disco)» para usar esta cápsula.", "Connect the “\(disco)” disk to use this capsule.")
+    }
+
     // MARK: - Cargar y guardar
 
     func cargar() {
@@ -46,11 +68,34 @@ final class Biblioteca: ObservableObject {
         }
         let urls = (try? fm.contentsOfDirectory(at: Rutas.raiz, includingPropertiesForKeys: nil)) ?? []
         var lista: [ConfigCapsula] = []
+        var sinDisco: Set<UUID> = []
         for url in urls where url.pathExtension == "capsula" {
-            guard let datos = try? Data(contentsOf: url.appendingPathComponent("config.json")),
-                  let config = try? CodificacionJSON.decodificador.decode(ConfigCapsula.self, from: datos),
+            guard let config = Discos.leerConfig(en: url),
                   url.lastPathComponent == "\(config.id.uuidString).capsula" else { continue }
             lista.append(config)
+        }
+        // Las cápsulas guardadas en otros discos se encuentran por su enlace.
+        for url in urls where url.pathExtension == "enlace" {
+            guard let datos = try? Data(contentsOf: url),
+                  var enlace = try? CodificacionJSON.decodificador.decode(EnlaceCapsula.self, from: datos),
+                  url.deletingPathExtension().lastPathComponent == enlace.config.id.uuidString,
+                  !lista.contains(where: { $0.id == enlace.config.id }) else { continue }
+            let id = enlace.config.id
+            if let paquete = Discos.resolver(enlace), let config = Discos.leerConfig(en: paquete), config.id == id {
+                Rutas.fijarExterno(id, paquete)
+                if paquete.path != enlace.ruta || config != enlace.config {
+                    // El disco cambió de nombre o la configuración cambió: el enlace se pone al día.
+                    enlace.ruta = paquete.path
+                    enlace.marcador = Discos.marcador(de: paquete) ?? enlace.marcador
+                    enlace.config = config
+                    try? Discos.escribirEnlace(enlace)
+                }
+                lista.append(config)
+            } else {
+                Rutas.fijarExterno(id, URL(fileURLWithPath: enlace.ruta, isDirectory: true))
+                sinDisco.insert(id)
+                lista.append(enlace.config)
+            }
         }
         lista.sort { $0.creada < $1.creada }
         capsulas = lista
@@ -59,6 +104,9 @@ final class Biblioteca: ObservableObject {
                 if !existente.estaActiva { existente.config = config }
             } else {
                 registrarControl(config)
+            }
+            if let control = controles[config.id] {
+                control.desconectada = sinDisco.contains(config.id)
             }
             recargarInstantaneas(config.id)
         }
@@ -80,36 +128,66 @@ final class Biblioteca: ObservableObject {
         controles[config.id] = control
     }
 
-    private func escribir(_ config: ConfigCapsula) throws {
+    /// Escribe la configuración de la cápsula y, si vive en otro disco, pone al día su enlace.
+    static func escribir(_ config: ConfigCapsula) throws {
         let datos = try CodificacionJSON.codificador.encode(config)
         try datos.write(to: Rutas.config(config.id), options: .atomic)
+        if let paquete = Rutas.externo(config.id) {
+            try Discos.escribirEnlace(EnlaceCapsula(ruta: paquete.path, marcador: Discos.marcador(de: paquete), config: config))
+        }
     }
 
     // MARK: - Crear, cambiar y borrar
 
-    func crear(_ borrador: ConfigCapsula) {
-        var config = borrador
-        config.creada = Date()
-        let carpeta = Rutas.paquete(config.id)
-        do {
-            try FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
-            try crearDisco(Rutas.disco(config.id), gb: config.discoGB)
-            try escribir(config)
-        } catch {
-            try? FileManager.default.removeItem(at: carpeta)
-            mensajeError = a.t("No pude crear la cápsula: ", "Couldn't create the capsule: ") + error.localizedDescription
+    /// Crea la cápsula en la carpeta de la app o, si se elige `destino`, en esa carpeta (por ejemplo, un disco externo).
+    func crear(_ borrador: ConfigCapsula, en destino: URL? = nil) {
+        guard trabajando == nil else {
+            mensajeError = a.t("Espera a que termine lo que está en curso.", "Wait for the current task to finish.")
             return
         }
-        capsulas.append(config)
-        registrarControl(config)
-        instantaneas[config.id] = []
-        seleccion = config.id
+        var config = borrador
+        config.creada = Date()
+        let id = config.id
+        if let destino = destino {
+            if let error = RevisionDestino(carpeta: destino, gb: config.discoGB, externo: true, a: a).error {
+                mensajeError = error
+                return
+            }
+        }
+        let paquete = destino.map { Discos.paqueteLibre(para: config.nombre, en: $0) } ?? Rutas.interno(id)
+        if destino != nil {
+            Rutas.fijarExterno(id, paquete)
+        }
+        let creada = config
+        let fallaDisco = a.t("No pude crear el disco virtual.", "Couldn't create the virtual disk.")
+        let prefijo = a.t("No pude crear la cápsula: ", "Couldn't create the capsule: ")
+        enSegundoPlano(a.t("Preparando la cápsula…", "Preparing the capsule…")) {
+            do {
+                try FileManager.default.createDirectory(at: paquete, withIntermediateDirectories: true)
+                try Biblioteca.crearDisco(Rutas.disco(id), gb: creada.discoGB, falla: fallaDisco)
+                try Biblioteca.escribir(creada)
+            } catch {
+                try? FileManager.default.removeItem(at: paquete)
+                try? FileManager.default.removeItem(at: Rutas.enlace(id))
+                throw ErrorCapsula.mensaje(prefijo + error.localizedDescription)
+            }
+        } alTerminar: { [weak self] in
+            guard let self = self else { return }
+            guard FileManager.default.fileExists(atPath: Rutas.config(id).path) else {
+                Rutas.fijarExterno(id, nil)
+                return
+            }
+            self.capsulas.append(creada)
+            self.registrarControl(creada)
+            self.instantaneas[id] = []
+            self.seleccion = id
+        }
     }
 
-    /// El disco es un archivo disperso: ocupa espacio solo conforme Linux lo va llenando.
-    private func crearDisco(_ url: URL, gb: Int) throws {
+    /// El disco es un archivo disperso: en APFS ocupa espacio solo conforme Linux lo va llenando.
+    private static func crearDisco(_ url: URL, gb: Int, falla: String) throws {
         guard FileManager.default.createFile(atPath: url.path, contents: nil) else {
-            throw ErrorCapsula.mensaje(a.t("No pude crear el disco virtual.", "Couldn't create the virtual disk."))
+            throw ErrorCapsula.mensaje(falla)
         }
         let manejador = try FileHandle(forWritingTo: url)
         defer { try? manejador.close() }
@@ -121,9 +199,13 @@ final class Biblioteca: ObservableObject {
             mensajeError = a.t("Apaga la cápsula antes de cambiar sus ajustes.", "Shut the capsule down before changing its settings.")
             return
         }
+        if estaDesconectada(config.id) {
+            mensajeError = textoDesconectada(config.id)
+            return
+        }
         let anterior = capsulas.first { $0.id == config.id }
         do {
-            try escribir(config)
+            try Biblioteca.escribir(config)
         } catch {
             mensajeError = error.localizedDescription
             return
@@ -138,13 +220,21 @@ final class Biblioteca: ObservableObject {
         controles[config.id]?.config = config
     }
 
+    /// Manda la cápsula a la Papelera. Si su disco no está conectado, solo la quita de la lista.
     func eliminar(_ id: UUID) {
         if let control = controles[id], control.estaActiva { return }
-        do {
-            try FileManager.default.trashItem(at: Rutas.paquete(id), resultingItemURL: nil)
-        } catch {
-            mensajeError = error.localizedDescription
-            return
+        let externa = Rutas.externo(id) != nil
+        if !estaDesconectada(id) {
+            do {
+                try FileManager.default.trashItem(at: Rutas.paquete(id), resultingItemURL: nil)
+            } catch {
+                mensajeError = error.localizedDescription
+                return
+            }
+        }
+        if externa {
+            try? FileManager.default.removeItem(at: Rutas.enlace(id))
+            Rutas.fijarExterno(id, nil)
         }
         capsulas.removeAll { $0.id == id }
         controles[id] = nil
@@ -234,8 +324,7 @@ final class Biblioteca: ObservableObject {
         panel.prompt = a.t("Exportar aquí", "Export here")
         panel.message = a.t("Elige la carpeta donde se guardará una copia de la cápsula.", "Choose the folder where a copy of the capsule will be saved.")
         guard panel.runModal() == .OK, let carpeta = panel.url else { return }
-        let nombre = config.nombre.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-        let destino = carpeta.appendingPathComponent("\(nombre).capsula", isDirectory: true)
+        let destino = carpeta.appendingPathComponent("\(Discos.nombreDeArchivo(config.nombre)).capsula", isDirectory: true)
         let yaExiste = a.t("Ya existe \(destino.lastPathComponent) en esa carpeta.", "\(destino.lastPathComponent) already exists in that folder.")
         enSegundoPlano(a.t("Exportando cápsula…", "Exporting capsule…")) {
             if FileManager.default.fileExists(atPath: destino.path) {
@@ -257,19 +346,82 @@ final class Biblioteca: ObservableObject {
         panel.prompt = a.t("Importar", "Import")
         panel.message = a.t("Elige una carpeta .capsula exportada con Andromeda Capsule.", "Choose a .capsula folder exported with Andromeda Capsule.")
         guard panel.runModal() == .OK, let origen = panel.url else { return }
-        guard let datos = try? Data(contentsOf: origen.appendingPathComponent("config.json")),
-              var config = try? CodificacionJSON.decodificador.decode(ConfigCapsula.self, from: datos) else {
+        guard let config = Discos.leerConfig(en: origen) else {
             mensajeError = a.t("Esa carpeta no es una cápsula: le falta config.json.", "That folder isn't a capsule: config.json is missing.")
             return
         }
+        let rutaOrigen = origen.standardizedFileURL.path
+        if let existente = capsulas.first(where: { Rutas.paquete($0.id).standardizedFileURL.path == rutaOrigen }) {
+            seleccion = existente.id
+            mensajeError = a.t("Esa cápsula ya está en tu lista.", "That capsule is already on your list.")
+            return
+        }
+        if estaDesconectada(config.id) {
+            // Es una cápsula de la lista cuyo disco no se encontraba (o que se movió): se vuelve a enlazar.
+            enlazar(origen, config)
+            return
+        }
+        let alerta = NSAlert()
+        alerta.messageText = a.t("¿Cómo agrego «\(config.nombre)»?", "How should I add “\(config.nombre)”?")
+        alerta.informativeText = a.t(
+            "Puedes usarla desde donde está, por ejemplo desde tu disco externo, o copiarla a esta Mac.",
+            "You can use it where it is, for example from your external disk, or copy it to this Mac.")
+        alerta.addButton(withTitle: a.t("Usarla desde ahí", "Use it from there"))
+        alerta.addButton(withTitle: a.t("Copiarla a esta Mac", "Copy it to this Mac"))
+        alerta.addButton(withTitle: a.t("Cancelar", "Cancel"))
+        switch alerta.runModal() {
+        case .alertFirstButtonReturn:
+            enlazar(origen, config)
+        case .alertSecondButtonReturn:
+            copiarAdentro(origen, config)
+        default:
+            break
+        }
+    }
+
+    /// Usa la cápsula desde donde está: la app solo guarda un enlace a ella.
+    private func enlazar(_ origen: URL, _ original: ConfigCapsula) {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: origen.appendingPathComponent("disco.img").path) else {
+            mensajeError = a.t("A esa cápsula le falta su disco (disco.img).", "That capsule is missing its disk (disco.img).")
+            return
+        }
+        guard fm.isWritableFile(atPath: origen.path) else {
+            mensajeError = a.t("Esa cápsula está en un disco de solo lectura. Cópiala a esta Mac o formatea el disco como APFS.",
+                               "That capsule is on a read-only disk. Copy it to this Mac or format the disk as APFS.")
+            return
+        }
+        var config = original
+        if capsulas.contains(where: { $0.id == config.id }) && !estaDesconectada(config.id) {
+            // Es una copia de una cápsula que ya tienes: necesita su propia identidad.
+            config = Biblioteca.nuevaIdentidad(config, a)
+            do {
+                let datos = try CodificacionJSON.codificador.encode(config)
+                try datos.write(to: origen.appendingPathComponent("config.json"), options: .atomic)
+            } catch {
+                mensajeError = error.localizedDescription
+                return
+            }
+            try? fm.removeItem(at: origen.appendingPathComponent("estado.vzvmsave"))
+        }
+        do {
+            try Discos.escribirEnlace(EnlaceCapsula(ruta: origen.path, marcador: Discos.marcador(de: origen), config: config))
+        } catch {
+            mensajeError = error.localizedDescription
+            return
+        }
+        cargar()
+        seleccion = config.id
+    }
+
+    /// Copia la cápsula a la carpeta de la app.
+    private func copiarAdentro(_ origen: URL, _ original: ConfigCapsula) {
+        var config = original
         if capsulas.contains(where: { $0.id == config.id }) {
-            config.id = UUID()
-            config.direccionMAC = VZMACAddress.randomLocallyAdministered().string
-            config.identificadorMaquina = VZGenericMachineIdentifier().dataRepresentation
-            config.nombre += a.t(" (copia)", " (copy)")
+            config = Biblioteca.nuevaIdentidad(config, a)
         }
         let importada = config
-        let destino = Rutas.paquete(importada.id)
+        let destino = Rutas.interno(importada.id)
         enSegundoPlano(a.t("Importando cápsula…", "Importing capsule…")) {
             try FileManager.default.copyItem(at: origen, to: destino)
             let nuevos = try CodificacionJSON.codificador.encode(importada)
@@ -282,9 +434,51 @@ final class Biblioteca: ObservableObject {
         }
     }
 
+    /// Una copia necesita su propia identidad: id, dirección de red e identificador de máquina.
+    private static func nuevaIdentidad(_ config: ConfigCapsula, _ a: Ajustes) -> ConfigCapsula {
+        var nueva = config
+        nueva.id = UUID()
+        nueva.direccionMAC = VZMACAddress.randomLocallyAdministered().string
+        nueva.identificadorMaquina = VZGenericMachineIdentifier().dataRepresentation
+        nueva.nombre += a.t(" (copia)", " (copy)")
+        return nueva
+    }
+
+    // MARK: - Discos que se conectan y desconectan
+
+    private func vigilarDiscos() {
+        let centro = NSWorkspace.shared.notificationCenter
+        let avisos = [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification]
+        for nombre in avisos {
+            let observador = centro.addObserver(forName: nombre, object: nil, queue: .main) { [weak self] aviso in
+                self?.discoCambio(aviso)
+            }
+            observadoresDiscos.append(observador)
+        }
+    }
+
+    private func discoCambio(_ aviso: Notification) {
+        if aviso.name == NSWorkspace.didUnmountNotification,
+           let volumen = aviso.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL {
+            // Si una cápsula en órbita perdió su disco, se detiene: ya no puede leer ni escribir.
+            let prefijo = volumen.standardizedFileURL.path
+            for (id, control) in controles where control.estaActiva {
+                guard let paquete = Rutas.externo(id), paquete.standardizedFileURL.path.hasPrefix(prefijo + "/") else { continue }
+                control.abortar()
+                control.aviso = a.t("Se desconectó el disco «\(Discos.nombre(de: paquete))» y la cápsula se detuvo.",
+                                    "The “\(Discos.nombre(de: paquete))” disk was disconnected and the capsule stopped.")
+            }
+        }
+        cargar()
+    }
+
     // MARK: - Ayudantes
 
     private func puedeOperarEnTierra(_ id: UUID) -> Bool {
+        if estaDesconectada(id) {
+            mensajeError = textoDesconectada(id)
+            return false
+        }
         if let control = controles[id], control.estaActiva {
             mensajeError = a.t("Apaga la cápsula primero.", "Shut the capsule down first.")
             return false
@@ -336,6 +530,21 @@ enum Elegir {
         panel.message = a.t("Elige la imagen ISO del sistema que vas a instalar.", "Choose the ISO image of the system you're going to install.")
         guard panel.runModal() == .OK else { return nil }
         return panel.url?.path
+    }
+
+    /// Dónde guardar una cápsula nueva: un disco externo o cualquier carpeta.
+    static func destino(_ a: Ajustes) -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = URL(fileURLWithPath: "/Volumes", isDirectory: true)
+        panel.prompt = a.t("Guardarla aquí", "Store it here")
+        panel.message = a.t("Elige un disco externo o una carpeta. Ahí se creará la cápsula.",
+                            "Choose an external disk or a folder. The capsule will be created there.")
+        guard panel.runModal() == .OK else { return nil }
+        return panel.url
     }
 
     static func carpeta(_ a: Ajustes) -> String? {

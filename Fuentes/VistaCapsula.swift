@@ -25,6 +25,9 @@ struct VistaCapsula: View {
                     ColumnaOxigeno(control: control)
                         .frame(width: 290)
                 }
+            } else if control.desconectada {
+                TarjetaDesconectada(control: control)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 HStack(alignment: .top, spacing: 14) {
                     ListaPrevuelo(control: control)
@@ -154,7 +157,7 @@ struct BarraMandos: View {
                     control.lanzar()
                 }
                 .buttonStyle(EstiloBotonConsola(tono: .principal, ancho: 180))
-                .disabled(biblioteca.trabajando != nil)
+                .disabled(biblioteca.trabajando != nil || control.desconectada)
                 .keyboardShortcut(.return, modifiers: .command)
                 Text(a.t("⌘↩ también lanza", "⌘↩ also launches"))
                     .font(.system(size: 12))
@@ -205,6 +208,13 @@ struct ColumnaOxigeno: View {
                 }
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(tema.textoSuave)
+                if let paquete = Rutas.externo(control.config.id) {
+                    Text(a.t("Corre desde «\(Discos.nombre(de: paquete))»: no lo desconectes mientras la cápsula esté en órbita.",
+                             "Running from “\(Discos.nombre(de: paquete))”: don't disconnect it while the capsule is in orbit."))
+                        .font(.system(size: 12))
+                        .foregroundStyle(tema.textoSuave)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let ruta = control.config.rutaCompartida, !ruta.isEmpty {
                     ComandoMontaje()
                         .padding(.top, 6)
@@ -453,6 +463,74 @@ struct TarjetaSuspendida: View {
     }
 }
 
+// MARK: - Sin disco: pérdida de señal
+
+/// La cápsula vive en un disco que no está conectado.
+struct TarjetaDesconectada: View {
+    @EnvironmentObject var biblioteca: Biblioteca
+    @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject var control: ControladorCapsula
+    @State private var confirmarQuitar = false
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        let id = control.config.id
+        let paquete = Rutas.paquete(id)
+        let disco = Discos.nombre(de: paquete)
+        HStack(alignment: .center, spacing: 32) {
+            Bip(tamano: 170)
+            VStack(alignment: .leading, spacing: 12) {
+                Anunciador(texto: a.t("Sin señal", "No signal"), activo: true, color: tema.peligro, parpadea: true)
+                Text(a.t("Pérdida de señal", "Loss of signal"))
+                    .font(tema.titulo(40))
+                    .foregroundStyle(tema.texto)
+                Text(a.t("Esta cápsula vive en el disco «\(disco)», que no está conectado. Conéctalo y aparecerá sola.",
+                         "This capsule lives on the “\(disco)” disk, which isn't connected. Plug it in and it will show up on its own."))
+                    .font(.system(size: 14))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(paquete.path)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(tema.textoSuave)
+                    .textSelection(.enabled)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                Text(a.t("Si la moviste a otra carpeta, búscala con Importar cápsula… Si el disco sí está conectado, revisa que Andromeda Capsule tenga permiso en Ajustes del Sistema → Privacidad y seguridad → Archivos y carpetas.",
+                         "If you moved it to another folder, find it with Import capsule… If the disk is connected, check that Andromeda Capsule has access in System Settings → Privacy & Security → Files and Folders."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button(a.t("Buscar de nuevo", "Look again")) {
+                        biblioteca.cargar()
+                    }
+                    .buttonStyle(EstiloBotonConsola(tono: .normal))
+                    Button(a.t("Quitar de la lista", "Remove from list")) {
+                        confirmarQuitar = true
+                    }
+                    .buttonStyle(EstiloBotonConsola(tono: .peligro))
+                }
+                .padding(.top, 4)
+            }
+            .frame(maxWidth: 520, alignment: .leading)
+        }
+        .padding(30)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .panelConsola()
+        .confirmationDialog(a.t("¿Quitar «\(control.config.nombre)» de la lista?", "Remove “\(control.config.nombre)” from the list?"),
+                            isPresented: $confirmarQuitar) {
+            Button(a.t("Quitar de la lista", "Remove from list"), role: .destructive) {
+                biblioteca.eliminar(id)
+            }
+            Button(a.t("Cancelar", "Cancel"), role: .cancel) { }
+        } message: {
+            Text(a.t("La cápsula se queda en su disco. Para volver a usarla, conecta el disco y búscala con Importar cápsula…",
+                     "The capsule stays on its disk. To use it again, connect the disk and find it with Import capsule…"))
+        }
+    }
+}
+
 // MARK: - En tierra: instantáneas y hangar
 
 struct ColumnaTierra: View {
@@ -521,6 +599,11 @@ struct ColumnaTierra: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Rotulo(texto: a.t("Hangar", "Hangar"))
+                Text(biblioteca.descripcionLugar(id, a))
+                    .font(.system(size: 12))
+                    .foregroundStyle(tema.textoSuave)
+                    .lineLimit(1)
+                    .help(Rutas.paquete(id).path)
                 Button(a.t("Editar ajustes", "Edit settings")) {
                     biblioteca.capsulaEnEdicion = control.config
                 }
@@ -548,8 +631,13 @@ struct ColumnaTierra: View {
                 }
                 Button(a.t("Cancelar", "Cancel"), role: .cancel) { }
             } message: {
-                Text(a.t("Se va con su disco y sus instantáneas. Mientras no vacíes la Papelera, la puedes recuperar.",
-                         "It goes with its disk and snapshots. Until you empty the Trash, you can get it back."))
+                if let paquete = Rutas.externo(id) {
+                    Text(a.t("Se va con su disco virtual y sus instantáneas a la Papelera de «\(Discos.nombre(de: paquete))». Mientras no la vacíes, la puedes recuperar.",
+                             "It goes with its virtual disk and snapshots to the Trash on “\(Discos.nombre(de: paquete))”. Until you empty it, you can get it back."))
+                } else {
+                    Text(a.t("Se va con su disco y sus instantáneas. Mientras no vacíes la Papelera, la puedes recuperar.",
+                             "It goes with its disk and snapshots. Until you empty the Trash, you can get it back."))
+                }
             }
             Spacer(minLength: 0)
         }

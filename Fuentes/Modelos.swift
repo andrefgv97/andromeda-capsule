@@ -80,7 +80,8 @@ enum ErrorCapsula: LocalizedError {
     }
 }
 
-/// Dónde vive cada cápsula: ~/Library/Application Support/Andromeda Capsule/Capsulas/<id>.capsula
+/// Dónde vive cada cápsula. Las de la app: ~/Library/Application Support/Andromeda Capsule/Capsulas/<id>.capsula.
+/// Las que guardas en otro disco viven en la carpeta que elijas, y la app guarda un enlace <id>.enlace en su carpeta.
 enum Rutas {
     static let raiz: URL = {
         let soporte = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -90,8 +91,33 @@ enum Rutas {
             .appendingPathComponent("Capsulas", isDirectory: true)
     }()
 
-    static func paquete(_ id: UUID) -> URL {
+    private static let candado = NSLock()
+    private static var externos: [UUID: URL] = [:]
+
+    /// Fija (o quita, con nil) la ubicación de una cápsula guardada fuera de la carpeta de la app.
+    static func fijarExterno(_ id: UUID, _ url: URL?) {
+        candado.lock()
+        defer { candado.unlock() }
+        externos[id] = url
+    }
+
+    /// Dónde está una cápsula guardada fuera de la carpeta de la app; nil si vive en ella.
+    static func externo(_ id: UUID) -> URL? {
+        candado.lock()
+        defer { candado.unlock() }
+        return externos[id]
+    }
+
+    static func interno(_ id: UUID) -> URL {
         raiz.appendingPathComponent("\(id.uuidString).capsula", isDirectory: true)
+    }
+
+    static func enlace(_ id: UUID) -> URL {
+        raiz.appendingPathComponent("\(id.uuidString).enlace")
+    }
+
+    static func paquete(_ id: UUID) -> URL {
+        externo(id) ?? interno(id)
     }
 
     static func config(_ id: UUID) -> URL { paquete(id).appendingPathComponent("config.json") }

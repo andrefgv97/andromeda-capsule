@@ -7,6 +7,8 @@ struct FormularioCapsula: View {
     @Environment(\.dismiss) private var cerrar
     let original: ConfigCapsula?
     @State private var borrador: ConfigCapsula
+    /// Dónde se guardará la cápsula nueva; nil es la carpeta de la app, en esta Mac.
+    @State private var destino: URL? = nil
 
     static let resoluciones = ["1280×800", "1440×900", "1920×1080", "1920×1200", "2560×1440", "2560×1600"]
     static let discos = [32, 64, 128, 256, 512]
@@ -83,6 +85,16 @@ struct FormularioCapsula: View {
                     } else {
                         Text(a.t("\(borrador.discoGB) GB (se fija al crearla)", "\(borrador.discoGB) GB (fixed at creation)"))
                             .foregroundStyle(tema.textoSuave)
+                    }
+                }
+                GridRow {
+                    etiqueta(a.t("Dónde se guarda", "Stored on"))
+                    if esNueva {
+                        filaDestino
+                    } else {
+                        Text(biblioteca.descripcionLugar(borrador.id, a))
+                            .foregroundStyle(tema.textoSuave)
+                            .lineLimit(1)
                     }
                 }
                 GridRow {
@@ -170,7 +182,7 @@ struct FormularioCapsula: View {
                 }
                 .buttonStyle(EstiloBotonConsola(tono: .principal))
                 .keyboardShortcut(.defaultAction)
-                .disabled(!nombreValido)
+                .disabled(!nombreValido || (esNueva && revisionDestino.error != nil))
             }
         }
         .padding(26)
@@ -191,6 +203,64 @@ struct FormularioCapsula: View {
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(ajustes.tema.textoSuave)
             .gridColumnAlignment(.trailing)
+    }
+
+    /// Revisa si la cápsula cabe y funciona bien donde se va a guardar.
+    private var revisionDestino: RevisionDestino {
+        RevisionDestino(carpeta: destino ?? Rutas.raiz, gb: borrador.discoGB, externo: destino != nil, a: ajustes)
+    }
+
+    private var filaDestino: some View {
+        let a = ajustes
+        let tema = a.tema
+        let revision = revisionDestino
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tituloDestino(revision))
+                        .foregroundStyle(tema.texto)
+                        .lineLimit(1)
+                    if let destino = destino {
+                        Text(destino.path)
+                            .font(.system(size: 11))
+                            .foregroundStyle(tema.textoSuave)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
+                Spacer(minLength: 8)
+                Button(a.t("Elegir disco…", "Choose disk…")) {
+                    if let url = Elegir.destino(a) { destino = url }
+                }
+                if destino != nil {
+                    Button(a.t("En esta Mac", "On this Mac")) { destino = nil }
+                }
+            }
+            ForEach(revision.avisos, id: \.self) { aviso in
+                Text(aviso)
+                    .font(.system(size: 12))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let error = revision.error {
+                Text(error)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(tema.peligro)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func tituloDestino(_ revision: RevisionDestino) -> String {
+        let a = ajustes
+        let nombre: String
+        if destino == nil {
+            nombre = a.t("Esta Mac", "This Mac")
+        } else {
+            nombre = revision.volumen?.nombre ?? destino?.lastPathComponent ?? ""
+        }
+        guard let libres = revision.volumen?.libres else { return nombre }
+        return nombre + " · " + a.t("\(Formato.bytes(libres)) libres", "\(Formato.bytes(libres)) free")
     }
 
     private var nombreISO: String {
@@ -233,7 +303,7 @@ struct FormularioCapsula: View {
         config.nombre = config.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !config.nombre.isEmpty else { return }
         if esNueva {
-            biblioteca.crear(config)
+            biblioteca.crear(config, en: destino)
         } else {
             biblioteca.actualizar(config)
         }
