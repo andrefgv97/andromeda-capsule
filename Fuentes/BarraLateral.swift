@@ -36,6 +36,7 @@ struct BarraLateral: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
             .panelConsola()
+            PlacaArranqueSeguro()
             PlacaActualizacion()
             PanelAjustes(mostrarTutorial: $mostrarTutorial)
         }
@@ -273,6 +274,33 @@ struct CampoLlave: View {
                     }
                 }
             }
+        }
+    }
+}
+
+// MARK: - Arranque seguro
+
+/// Aviso de que la app abrió en arranque seguro porque la vez anterior se cerró sola al abrir.
+struct PlacaArranqueSeguro: View {
+    @EnvironmentObject var ajustes: Ajustes
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        if a.arranqueSeguro {
+            VStack(alignment: .leading, spacing: 8) {
+                Anunciador(texto: a.t("Arranque seguro", "Safe start"), activo: true, color: tema.acento)
+                Text(a.t("La vez pasada la app se cerró sola al abrir. Para que pudieras entrar, volví al tema Sala de control y dejé el fondo sin dibujo.",
+                         "Last time the app closed by itself while opening. So you could get in, I went back to the Control Room theme and left the background blank."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(a.t("Volver a la normalidad", "Back to normal")) {
+                    a.arranqueSeguro = false
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal, expandir: true))
+            }
+            .panelConsola(relleno: 14)
         }
     }
 }

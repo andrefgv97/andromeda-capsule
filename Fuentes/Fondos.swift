@@ -142,9 +142,12 @@ struct FondoTema: View {
         let tema = ajustes.tema
         ZStack {
             tema.fondo
-            if ajustes.fondoAnimado && !enReposo {
+            if ajustes.arranqueSeguro {
+                // Arranque seguro: sin dibujo de fondo hasta que la persona vuelva a la normalidad.
+                EmptyView()
+            } else if ajustes.fondoAnimado && !enReposo {
                 TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { contexto in
-                    LienzoFondo(tema: tema.id, tiempo: contexto.date.timeIntervalSince(FondoTema.inicio))
+                    LienzoFondo(tema: tema.id, tiempo: max(0, contexto.date.timeIntervalSince(FondoTema.inicio)))
                 }
             } else {
                 LienzoFondo(tema: tema.id, tiempo: 40)
@@ -170,21 +173,6 @@ struct LienzoFondo: View {
             case .sakura: Fondos.sakura(&contexto, tamano, tiempo)
             case .kintsugi: Fondos.kintsugi(&contexto, tamano, tiempo)
             case .vaporwave: Fondos.vaporwave(&contexto, tamano, tiempo)
-            }
-        } symbols: {
-            if tema == .codigo {
-                ForEach(0..<DatosFondo.glifos.count, id: \.self) { indice in
-                    Text(DatosFondo.glifos[indice])
-                        .font(.custom("Menlo", size: 15))
-                        .foregroundColor(Color(hex: 0x3DFF7E))
-                        .tag(indice)
-                }
-                ForEach(0..<DatosFondo.glifos.count, id: \.self) { indice in
-                    Text(DatosFondo.glifos[indice])
-                        .font(.custom("Menlo-Bold", size: 15))
-                        .foregroundColor(Color(hex: 0xE2FFEA))
-                        .tag(1000 + indice)
-                }
             }
         }
     }
@@ -358,10 +346,20 @@ enum Fondos {
         let w = tam.width
         let h = tam.height
         ctx.fill(Path(CGRect(origin: .zero, size: tam)), with: .color(Color(hex: 0x020A04)))
+        guard w.isFinite, h.isFinite, w > 0, h > 0, t.isFinite else { return }
         let paso: CGFloat = 18
         let separacion: CGFloat = 21
         let numeroColumnas = min(Int(w / separacion) + 1, DatosFondo.columnas.count)
         let total = DatosFondo.glifos.count
+        // Cada glifo se prepara una vez por cuadro: verde para la estela y casi blanco para la cabeza.
+        // (Antes eran vistas del lienzo con identificadores repetidos, y eso cerraba la app.)
+        var estela: [GraphicsContext.ResolvedText] = []
+        var cabezas: [GraphicsContext.ResolvedText] = []
+        for glifo in DatosFondo.glifos {
+            estela.append(ctx.resolve(Text(glifo).font(.custom("Menlo", size: 15)).foregroundColor(Color(hex: 0x3DFF7E))))
+            cabezas.append(ctx.resolve(Text(glifo).font(.custom("Menlo-Bold", size: 15)).foregroundColor(Color(hex: 0xE2FFEA))))
+        }
+        let avance = Int(max(0, t) * 7)
         for i in 0..<numeroColumnas {
             let columna = DatosFondo.columnas[i]
             let recorrido = Double(h + CGFloat(columna.largo) * paso + 40)
@@ -370,11 +368,9 @@ enum Fondos {
             for k in 0..<columna.largo {
                 let y = cabeza - CGFloat(k) * paso
                 if y < -paso || y > h + paso { continue }
-                let indice = (columna.semilla + k * 7 + Int(t * 7) + i) % total
-                let simbolo = k == 0 ? ctx.resolveSymbol(id: 1000 + indice) : ctx.resolveSymbol(id: indice)
-                guard let glifo = simbolo else { continue }
+                let indice = (columna.semilla + k * 7 + avance + i) % total
                 ctx.opacity = k == 0 ? 1 : 0.85 * (1 - Double(k) / Double(columna.largo))
-                ctx.draw(glifo, at: CGPoint(x: x, y: y))
+                ctx.draw(k == 0 ? cabezas[indice] : estela[indice], at: CGPoint(x: x, y: y))
             }
         }
         ctx.opacity = 1

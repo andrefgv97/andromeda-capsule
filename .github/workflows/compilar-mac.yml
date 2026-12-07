@@ -4,8 +4,10 @@
 # - Si el número de versión de Recursos/Info.plist (CFBundleShortVersionString) aún no está en
 #   Releases, la publica ahí con su etiqueta (v1.0, v1.1…). Una etiqueta v* creada desde GitHub
 #   también publica o actualiza su versión.
-# - Antes de publicar, abre la app y la hace recorrer todos los temas: si se cierra sola, no se publica.
-# - El registro de la última compilación y las capturas de esa prueba quedan en la rama registro-compilacion.
+# - En paralelo, el trabajo «Probar la app» la abre en un Mac con Apple Silicon y la hace recorrer todos los
+#   temas. Si la app se cierra sola, la versión nueva no se publica.
+# - El registro de la última compilación queda en la rama registro-compilacion; el de la prueba, con una
+#   captura de cada pantalla, en la rama registro-prueba.
 name: Compilar app para Mac
 
 on:
@@ -17,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: compilar-${{ github.ref }}
@@ -49,31 +52,16 @@ jobs:
           grep -E "\.swift:[0-9]+:[0-9]+: error:" compilacion.log | sort -u | head -50 | \
             sed -E "s#^${GITHUB_WORKSPACE}/##; s#^([^:]+):([0-9]+):([0-9]+): error: (.*)#::error file=\1,line=\2,col=\3::\4#" || true
 
-      # Abre la app recién compilada, la hace recorrer todos los temas y le toma una captura a cada pantalla.
-      # Si la app se cierra sola, este paso falla y la versión no se publica.
-      - name: Probar que la app abre con todos los temas
-        id: probar
-        run: |
-          set -o pipefail
-          herramientas/prueba-temas.sh /tmp/prueba 2>&1 | tee prueba.log
-
       - name: Guardar el registro en la rama registro-compilacion
         if: always()
         env:
           TOKEN: ${{ github.token }}
           RESULTADO: ${{ steps.compilar.outcome }}
-          PRUEBA: ${{ steps.probar.outcome }}
         run: |
           REGISTRO=/tmp/registro
           mkdir -p "$REGISTRO"
           if [ -f compilacion.log ]; then cp compilacion.log "$REGISTRO/"; else echo "Sin registro" > "$REGISTRO/compilacion.log"; fi
-          if [ -f prueba.log ]; then cp prueba.log "$REGISTRO/"; fi
-          if [ -d /tmp/prueba ]; then
-            mkdir -p "$REGISTRO/prueba"
-            cp -R /tmp/prueba/capturas "$REGISTRO/prueba/" 2>/dev/null || true
-            cp /tmp/prueba/*.log /tmp/prueba/*.txt /tmp/prueba/*.ips "$REGISTRO/prueba/" 2>/dev/null || true
-          fi
-          printf "resultado: %s\nprueba: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$PRUEBA" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
+          printf "resultado: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
           cd "$REGISTRO"
           git init -q -b registro-compilacion
           git add -A
@@ -109,8 +97,73 @@ jobs:
               echo "La versión $ETIQUETA ya está en Releases. Para publicar otra, sube CFBundleShortVersionString en Recursos/Info.plist."
             fi
           else
+            # Versión nueva: antes de publicarla espera el resultado del trabajo «Probar la app».
+            # Si no hay un Mac libre para la prueba en 3 minutos, publica sin ella y lo avisa.
+            PRUEBA=""
+            for intento in $(seq 1 32); do
+              PRUEBA=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" \
+                --jq '.jobs[] | select(.name == "Probar la app") | "\(.status)|\(.conclusion)"' 2>/dev/null || true)
+              case "$PRUEBA" in
+                completed*) break ;;
+                in_progress*) ;;
+                *) if [ "$intento" -ge 12 ]; then break; fi ;;
+              esac
+              sleep 15
+            done
+            case "$PRUEBA" in
+              "completed|success")
+                echo "La prueba de arranque pasó." ;;
+              completed*)
+                echo "::error title=No se publica la versión::La prueba de arranque falló ($PRUEBA). El detalle está en la rama registro-prueba."
+                exit 1 ;;
+              *)
+                echo "::warning title=Publicada sin prueba de arranque::La prueba no terminó a tiempo ($PRUEBA)." ;;
+            esac
             gh release create "$ETIQUETA" Andromeda-Capsule-mac.zip \
               --target "$GITHUB_SHA" \
               --title "Andromeda Capsule ${ETIQUETA#v}" \
               --notes-file .github/notas-version.md
           fi
+
+  probar:
+    name: Probar la app
+    # La prueba necesita dibujar la interfaz de verdad, y de los Mac de GitHub solo los de Apple Silicon
+    # tienen gráficos para eso (en los Intel, macOS falla al preparar Metal).
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compilar para este Mac
+        run: |
+          set -o pipefail
+          ./construir.sh 2>&1 | tee compilacion-prueba.log
+
+      # Abre la app recién compilada, la hace recorrer todos los temas y le toma una captura a cada pantalla.
+      - name: Abrir la app y recorrer todos los temas
+        id: probar
+        run: |
+          set -o pipefail
+          herramientas/prueba-temas.sh /tmp/prueba 2>&1 | tee prueba.log
+
+      - name: Guardar el registro y las capturas en la rama registro-prueba
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          PRUEBA: ${{ steps.probar.outcome }}
+        run: |
+          REGISTRO=/tmp/registro-prueba
+          mkdir -p "$REGISTRO"
+          if [ -f prueba.log ]; then cp prueba.log "$REGISTRO/"; fi
+          if [ -f compilacion-prueba.log ]; then cp compilacion-prueba.log "$REGISTRO/"; fi
+          if [ -d /tmp/prueba ]; then
+            cp -R /tmp/prueba/capturas "$REGISTRO/" 2>/dev/null || true
+            cp /tmp/prueba/*.log /tmp/prueba/*.txt /tmp/prueba/*.ips "$REGISTRO/" 2>/dev/null || true
+          fi
+          printf "prueba: %s\ncommit: %s\nfecha: %s\n" "$PRUEBA" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
+          cd "$REGISTRO"
+          git init -q -b registro-prueba
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Prueba de arranque ${GITHUB_SHA::7}: $PRUEBA"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:registro-prueba

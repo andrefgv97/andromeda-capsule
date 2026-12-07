@@ -43,10 +43,15 @@ final class DelegadoApp: NSObject, NSApplicationDelegate {
         } else {
             Actualizador.compartido.arrancar()
         }
+        // Si la app sigue en pie a los pocos segundos, el arranque fue sano.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+            Ajustes.arranqueSano()
+        }
     }
 
     /// Si hay una versión nueva lista, se instala al cerrar la app.
     func applicationWillTerminate(_ notification: Notification) {
+        Ajustes.arranqueSano()
         Actualizador.compartido.instalarAlSalir()
     }
 

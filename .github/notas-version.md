@@ -12,12 +12,18 @@ xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 
 Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon.
 
+## Novedades de la 1.2.1
+
+- **Corregido: la app se cerraba con el tema Lluvia de código** y ya no volvía a abrir. El fondo de ese tema se dibujaba de una forma que macOS rechaza; ahora se dibuja de otra.
+- **Arranque seguro.** Si alguna vez la app se cierra sola al abrir, la siguiente vez arranca con el tema Sala de control y sin dibujo de fondo, y te lo avisa, para que nunca te quedes sin poder entrar.
+- Antes de publicar cada versión, GitHub abre la app y la hace recorrer todos los temas; si se cierra sola, la versión no se publica.
+
+Si tu app quedó sin abrir por ese tema, instala esta versión encima y vuelve a abrir.
+
 ## Novedades de la 1.2
 
 - **Se actualiza sola.** Busca versiones nuevas en GitHub al abrirla y cada seis horas, las descarga, comprueba que lleguen completas y con su firma intacta, y se instala cuando cierras la app. **Reiniciar y actualizar** la instala al momento. Se controla en **Cabina → Actualizar sola** y en **Andromeda Capsule → Buscar actualizaciones…**.
 - Si el repositorio es privado, pega en **Cabina** una llave de GitHub de solo lectura para recibir las versiones nuevas.
-
-Esta es la última versión que instalas a mano: las siguientes llegan solas.
 
 ## Novedades de la 1.1
 

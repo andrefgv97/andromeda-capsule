@@ -31,9 +31,25 @@ final class Ajustes: ObservableObject {
     @Published var actualizarSola: Bool {
         didSet { UserDefaults.standard.set(actualizarSola, forKey: "actualizarSola") }
     }
+    /// La app se cerró sola durante el arranque anterior: esta vez abre con el tema de fábrica y sin dibujo de fondo.
+    @Published var arranqueSeguro: Bool
+
+    private static let claveArranque = "arranqueEnCurso"
 
     private init() {
         let d = UserDefaults.standard
+        // Arranque seguro: la marca se pone al abrir y se quita cuando la app lleva unos segundos sana o se cierra
+        // con normalidad. Si sigue puesta, el arranque anterior terminó en un cierre inesperado (por ejemplo, por un
+        // tema que falla al dibujarse), así que esta vez se vuelve al tema de fábrica para que la app pueda abrir.
+        var seguro = false
+        if !ModoPrueba.activo {
+            if d.bool(forKey: Ajustes.claveArranque) {
+                seguro = true
+                d.set(TemaID.sala.rawValue, forKey: "tema")
+            }
+            d.set(true, forKey: Ajustes.claveArranque)
+            _ = d.synchronize()
+        }
         let idiomaDelSistema: Idioma = (Locale.preferredLanguages.first ?? "es").hasPrefix("es") ? .es : .en
         _idioma = Published(initialValue: Idioma(rawValue: d.string(forKey: "idioma") ?? "") ?? idiomaDelSistema)
         _temaID = Published(initialValue: TemaID(rawValue: d.string(forKey: "tema") ?? "") ?? .sala)
@@ -41,6 +57,13 @@ final class Ajustes: ObservableObject {
         _fondoAnimado = Published(initialValue: (d.object(forKey: "fondoAnimado") as? Bool) ?? true)
         _sonidos = Published(initialValue: (d.object(forKey: "sonidos") as? Bool) ?? true)
         _actualizarSola = Published(initialValue: (d.object(forKey: "actualizarSola") as? Bool) ?? true)
+        _arranqueSeguro = Published(initialValue: seguro)
+    }
+
+    /// La app ya arrancó bien (o se cierra con normalidad): la próxima vez abre como siempre.
+    static func arranqueSano() {
+        guard !ModoPrueba.activo else { return }
+        UserDefaults.standard.set(false, forKey: claveArranque)
     }
 
     var tema: Tema { Tema.de(temaID) }
