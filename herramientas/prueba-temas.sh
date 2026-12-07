@@ -42,13 +42,14 @@ capturar() {
 }
 
 # Abre la app y la acompaña hasta que termina.
+# (Las variables van con llaves: el bash de macOS toma una letra acentuada pegada al nombre como parte de él.)
 #   $1: nombre de la pasada   $2: tema guardado al abrir   $3: temas que recorre
 pasada() {
   local nombre="$1" tema="$2" temas="$3"
   local marcas="$SALIDA/marcas-$nombre"
   mkdir -p "$marcas"
   defaults write "$DOMINIO" tema "$tema"
-  echo "— Pasada «$nombre»: abre con el tema $tema y recorre: $temas"
+  echo "Pasada ${nombre}: abre con el tema ${tema} y recorre: ${temas}"
   CAPSULE_PRUEBA="$marcas" CAPSULE_PRUEBA_TEMAS="$temas" "$EJECUTABLE" > "$SALIDA/app-$nombre.log" 2>&1 &
   local pid=$!
   local limite=$((SECONDS + 180))
