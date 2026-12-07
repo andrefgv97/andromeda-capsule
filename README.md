@@ -4,7 +4,7 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.3** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.3.1** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
@@ -36,7 +36,7 @@ Desde la 1.2, la app se actualiza sola. Al abrirla y cada seis horas busca la ú
 - La app tiene que estar en una carpeta donde puedas escribir, como Aplicaciones. Si macOS no deja cambiarla, activa Andromeda Capsule en **Ajustes del Sistema → Privacidad y seguridad → Gestión de apps**.
 - Como la app no lleva una firma de Apple, macOS puede volver a pedir algunos permisos después de actualizarse, como el acceso a un disco externo.
 
-**Arranque seguro.** Si la app se cierra sola al abrir (por ejemplo, por un tema que falla al dibujarse), la siguiente vez arranca con el tema Sala de control y sin dibujo de fondo, y lo avisa en la barra lateral. Para forzarlo a mano desde la Terminal: `defaults write com.andromedaphantom.capsule tema sala`.
+**Arranque seguro.** Si la app se cierra sola al abrir o justo después de elegir un tema (por ejemplo, por un tema que falla al dibujarse), la siguiente vez arranca con el tema Sala de control y sin dibujo de fondo, y lo avisa en la barra lateral. Para forzarlo a mano desde la Terminal: `defaults write com.andromedaphantom.capsule tema sala`.
 
 ## Compilar en tu Mac (sin Xcode)
 

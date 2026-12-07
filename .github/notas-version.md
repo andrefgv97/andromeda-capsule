@@ -12,12 +12,18 @@ xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 
 Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon.
 
+## Novedades de la 1.3.1
+
+- La bandeja de la esclusa ordena los archivos por cuándo llegaron, lo más nuevo arriba.
+- El selector de tema ya se lee bien al pasar de un tema oscuro a Sakura y de regreso.
+- Arranque seguro más rápido: un tema recién elegido queda a prueba unos segundos, así que si llegara a cerrar la app, la siguiente vez abre de inmediato con el tema Sala de control.
+
 ## Novedades de la 1.3
 
 - **Esclusa de carga: arrastra archivos entre la Mac y Linux.** Suelta archivos o carpetas del Finder sobre la pantalla de la cápsula y aparecen en Linux, en la carpeta Esclusa. Lo que Linux guarde en esa carpeta llega a la bandeja **Esclusa de carga** de la app, y de ahí lo arrastras al Finder, al escritorio o a otra app.
 - **Una sola vez por cápsula**, pega dentro de Linux el comando que muestra la bandeja en «Conectarla en Linux». Desde entonces la esclusa queda conectada en cada arranque.
 - Se puede apagar por cápsula en **Lista de prevuelo → Integración**.
-- El nombre de la cápsula ya no se corta en la cabecera cuando la ventana es angosta, y el selector de tema se ve bien al pasar de un tema oscuro a Sakura.
+- El nombre de la cápsula ya no se corta en la cabecera cuando la ventana es angosta.
 
 Lo que no se puede: sacar un archivo arrastrándolo directo desde la ventana de Linux hasta el escritorio de la Mac. Para eso se usa la carpeta Esclusa.
 

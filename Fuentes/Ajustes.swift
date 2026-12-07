@@ -15,7 +15,11 @@ final class Ajustes: ObservableObject {
         didSet { UserDefaults.standard.set(idioma.rawValue, forKey: "idioma") }
     }
     @Published var temaID: TemaID {
-        didSet { UserDefaults.standard.set(temaID.rawValue, forKey: "tema") }
+        didSet {
+            UserDefaults.standard.set(temaID.rawValue, forKey: "tema")
+            // Un tema recién elegido queda a prueba unos segundos: si cierra la app, la siguiente vez abre segura.
+            Ajustes.ponerAPrueba()
+        }
     }
     /// 1 = paneles opacos; valores menores dejan ver el fondo.
     @Published var opacidadPaneles: Double {
@@ -58,6 +62,16 @@ final class Ajustes: ObservableObject {
         _sonidos = Published(initialValue: (d.object(forKey: "sonidos") as? Bool) ?? true)
         _actualizarSola = Published(initialValue: (d.object(forKey: "actualizarSola") as? Bool) ?? true)
         _arranqueSeguro = Published(initialValue: seguro)
+    }
+
+    /// Deja la marca de «a prueba» y la quita si la app sigue en pie a los 8 segundos.
+    static func ponerAPrueba() {
+        guard !ModoPrueba.activo else { return }
+        UserDefaults.standard.set(true, forKey: claveArranque)
+        _ = UserDefaults.standard.synchronize()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+            arranqueSano()
+        }
     }
 
     /// La app ya arrancó bien (o se cierra con normalidad): la próxima vez abre como siempre.

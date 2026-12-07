@@ -7,12 +7,15 @@ struct Carga: Identifiable, Equatable {
     let nombre: String
     let esCarpeta: Bool
     let bytes: Int64
+    /// Cuándo entró a la esclusa.
     let fecha: Date
+    /// La última vez que cambió su contenido.
+    let modificada: Date
 
     var id: String { url.path }
 
     /// Linux todavía lo está escribiendo: conviene esperar antes de llevárselo.
-    var llegando: Bool { Date().timeIntervalSince(fecha) < 2.5 }
+    var llegando: Bool { Date().timeIntervalSince(modificada) < 2.5 }
 }
 
 /// La esclusa de carga de una cápsula: una carpeta que la Mac y Linux ven al mismo tiempo.
@@ -72,18 +75,20 @@ final class Esclusa: ObservableObject {
 
     /// Lo que hay en la esclusa, lo más nuevo primero.
     private static func listar(_ id: UUID) -> [Carga] {
-        let claves: [URLResourceKey] = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
+        let claves: [URLResourceKey] = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey, .addedToDirectoryDateKey]
         let carpeta = ubicacion(id)
         let urls = (try? FileManager.default.contentsOfDirectory(
             at: carpeta, includingPropertiesForKeys: claves, options: [.skipsHiddenFiles])) ?? []
         let cargas: [Carga] = urls.map { url in
             let valores = try? url.resourceValues(forKeys: Set(claves))
+            let modificada = valores?.contentModificationDate ?? Date.distantPast
             return Carga(
                 url: url,
                 nombre: url.lastPathComponent,
                 esCarpeta: valores?.isDirectory ?? false,
                 bytes: Int64(valores?.fileSize ?? 0),
-                fecha: valores?.contentModificationDate ?? Date.distantPast)
+                fecha: valores?.addedToDirectoryDate ?? modificada,
+                modificada: modificada)
         }
         return cargas.sorted { una, otra in
             if una.fecha != otra.fecha { return una.fecha > otra.fecha }
