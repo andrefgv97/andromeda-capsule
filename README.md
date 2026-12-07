@@ -4,13 +4,14 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.2.1** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.3** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
 - **Se actualiza sola:** descarga, revisa e instala las versiones nuevas de Releases sin reinstalar a mano.
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
+- **Esclusa de carga:** arrastra archivos del Finder sobre la pantalla de la cápsula y aparecen dentro de Linux; lo que Linux guarda en su carpeta Esclusa llega a una bandeja de la app, lista para arrastrarla al Finder.
 - **Medidor de oxígeno (RAM):** usa el globo de memoria de virtio. La aguja marca cuánta RAM le prestas a la cápsula; lo que baje regresa a tu Mac.
 - **Válvula automática:** cuando macOS reporta presión de memoria, la cápsula devuelve una cuarta parte de su RAM (presión alta) o la mitad (presión crítica). Nunca baja de 1 GB.
 - **Suspender y continuar** (Mac con Apple Silicon): guarda la memoria de la cápsula en disco y la apaga; al lanzarla, sigue donde estaba.
@@ -65,6 +66,20 @@ El script firma la app en tu Mac con el permiso `com.apple.security.virtualizati
    sudo mkdir -p /mnt/compartida && sudo mount -t virtiofs compartida /mnt/compartida
    ```
 6. **Portapapeles:** necesita `spice-vdagent`. Ubuntu Desktop ya lo trae; en Fedora: `sudo dnf install spice-vdagent`.
+7. **Esclusa de carga** (arrastrar archivos). Una sola vez, dentro de Linux:
+   ```bash
+   sudo mkdir -p /mnt/esclusa; grep -q '^esclusa ' /etc/fstab || echo 'esclusa /mnt/esclusa virtiofs defaults,nofail 0 0' | sudo tee -a /etc/fstab; sudo mount /mnt/esclusa; ln -sfn /mnt/esclusa ~/Esclusa
+   ```
+   Desde entonces la carpeta **Esclusa** de tu carpeta personal de Linux queda conectada en cada arranque.
+
+## Esclusa de carga: arrastrar archivos entre la Mac y Linux
+
+Cada cápsula tiene una carpeta que ven los dos sistemas a la vez (va dentro de su paquete, en `esclusa/`).
+
+- **De la Mac a Linux:** suelta archivos o carpetas del Finder sobre la pantalla de la cápsula, o sobre la bandeja **Esclusa de carga**. La app los copia a la esclusa y aparecen en Linux, en la carpeta Esclusa.
+- **De Linux a la Mac:** en Linux, arrastra o guarda el archivo en la carpeta Esclusa. Aparece en la bandeja de la app; de ahí se arrastra al Finder, al escritorio o a otra app.
+- Lo que no se puede: sacar un archivo arrastrándolo directo desde la ventana de Linux hasta el escritorio de la Mac. Para eso haría falta un programa ayudante dentro de Linux, como el que instala Parallels; el motor de Apple no lo trae.
+- Se apaga por cápsula en **Lista de prevuelo → Integración**.
 
 ## Dónde se guardan las cápsulas
 
@@ -94,4 +109,4 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
 
-Highlights: EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+Highlights: EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.

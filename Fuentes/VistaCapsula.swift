@@ -14,7 +14,10 @@ struct VistaCapsula: View {
                 HStack(alignment: .top, spacing: 14) {
                     ZStack {
                         MarcoMonitor {
-                            PantallaVM(maquina: maquina, capturarAtajos: control.config.atajosDelSistema)
+                            PantallaVM(maquina: maquina,
+                                       capturarAtajos: control.config.atajosDelSistema,
+                                       aceptaArchivos: control.esclusaConectada,
+                                       alSoltar: { urls in control.esclusa.enviar(urls) })
                         }
                         if let momento = control.momentoLanzamiento, Date().timeIntervalSince(momento) < 4 {
                             CuentaRegresiva(inicio: momento)
@@ -22,8 +25,13 @@ struct VistaCapsula: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    ColumnaOxigeno(control: control)
-                        .frame(width: 290)
+                    VStack(spacing: 14) {
+                        ColumnaOxigeno(control: control)
+                        if control.esclusaConectada || control.config.usaEsclusa {
+                            PanelEsclusa(control: control)
+                        }
+                    }
+                    .frame(width: 290)
                 }
             } else if control.desconectada {
                 TarjetaDesconectada(control: control)
@@ -57,6 +65,7 @@ struct Cabecera: View {
                     .font(tema.titulo(30))
                     .foregroundStyle(tema.texto)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                 Text(control.config.resumen)
                     .font(.system(size: 14))
                     .foregroundStyle(tema.textoSuave)
@@ -361,10 +370,24 @@ struct ListaPrevuelo: View {
                         .buttonStyle(EstiloBotonConsola(tono: .normal))
                     }
                 }
+                SeccionPrevuelo(titulo: a.t("Esclusa de carga", "Cargo airlock"), listo: c.usaEsclusa) {
+                    if c.usaEsclusa {
+                        ContenidoEsclusa(control: control, conTitulo: false)
+                    } else {
+                        Text(a.t("Desconectada: no se pueden arrastrar archivos entre la Mac y Linux. Conéctala abajo, en Integración.",
+                                 "Disconnected: files can't be dragged between the Mac and Linux. Connect it below, under Integration."))
+                            .font(.system(size: 13))
+                            .foregroundStyle(tema.textoSuave)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 SeccionPrevuelo(titulo: a.t("Integración", "Integration"), listo: true) {
                     Toggle(a.t("Sonido de Linux en las bocinas del Mac", "Linux sound on the Mac's speakers"), isOn: enlace(\.audio))
                         .toggleStyle(EstiloPalanca())
                     Toggle(a.t("Copiar y pegar entre Mac y Linux", "Copy and paste between Mac and Linux"), isOn: enlace(\.portapapeles))
+                        .toggleStyle(EstiloPalanca())
+                    Toggle(a.t("Esclusa de carga: arrastrar archivos entre Mac y Linux", "Cargo airlock: drag files between Mac and Linux"),
+                           isOn: enlaceEsclusa)
                         .toggleStyle(EstiloPalanca())
                     Toggle(a.t("Mandar a Linux los atajos del sistema (⌘Tab y similares)", "Send system shortcuts to Linux (⌘Tab and similar)"),
                            isOn: enlace(\.atajosDelSistema))
@@ -393,6 +416,16 @@ struct ListaPrevuelo: View {
             set: { valor in
                 var nueva = control.config
                 nueva[keyPath: ruta] = valor
+                biblioteca.actualizar(nueva)
+            })
+    }
+
+    private var enlaceEsclusa: Binding<Bool> {
+        Binding(
+            get: { control.config.usaEsclusa },
+            set: { valor in
+                var nueva = control.config
+                nueva.esclusa = valor
                 biblioteca.actualizar(nueva)
             })
     }
@@ -447,8 +480,8 @@ struct TarjetaSuspendida: View {
         HStack(alignment: .top, spacing: 12) {
             Anunciador(texto: a.t("Suspendida", "Suspended"), activo: true, color: tema.lectura)
             VStack(alignment: .leading, spacing: 8) {
-                Text(a.t("La cápsula guardó su memoria al suspenderse. Al lanzarla, continúa donde se quedó. Si cambias su hardware (CPU, RAM, ISO, carpeta, sonido o portapapeles), ese estado se descarta.",
-                         "The capsule saved its memory when suspended. Launch it to continue where it left off. Changing its hardware (CPU, RAM, ISO, folder, sound or clipboard) discards that state."))
+                Text(a.t("La cápsula guardó su memoria al suspenderse. Al lanzarla, continúa donde se quedó. Si cambias su hardware (CPU, RAM, ISO, carpeta, sonido, portapapeles o esclusa), ese estado se descarta.",
+                         "The capsule saved its memory when suspended. Launch it to continue where it left off. Changing its hardware (CPU, RAM, ISO, folder, sound, clipboard or airlock) discards that state."))
                     .font(.system(size: 13))
                     .foregroundStyle(tema.texto)
                     .fixedSize(horizontal: false, vertical: true)

@@ -27,6 +27,11 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
     @Published var aviso: String?
     /// La cápsula vive en un disco que ahora no está conectado.
     @Published var desconectada = false
+    /// La cápsula en órbita tiene conectada la esclusa de carga.
+    @Published private(set) var esclusaConectada = false
+
+    /// La esclusa de carga de esta cápsula: la carpeta que comparten la Mac y Linux para pasarse archivos.
+    private(set) lazy var esclusa: Esclusa = Esclusa(idCapsula: config.id)
 
     /// La biblioteca se entera cuando la cápsula se enciende o se apaga.
     var alCambiarActividad: ((UUID, Bool) -> Void)?
@@ -67,7 +72,7 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
 
     // MARK: - Configuración de la máquina virtual
 
-    static func construirConfiguracion(_ c: ConfigCapsula) throws -> VZVirtualMachineConfiguration {
+    static func construirConfiguracion(_ c: ConfigCapsula, conEsclusa: Bool) throws -> VZVirtualMachineConfiguration {
         let ajustes = Ajustes.compartidos
         let configuracion = VZVirtualMachineConfiguration()
 
@@ -152,15 +157,23 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
             configuracion.consoleDevices = [consola]
         }
 
+        var compartidos: [VZDirectorySharingDeviceConfiguration] = []
         if let ruta = c.rutaCompartida, !ruta.isEmpty {
             var esCarpeta: ObjCBool = false
             if FileManager.default.fileExists(atPath: ruta, isDirectory: &esCarpeta), esCarpeta.boolValue {
                 let carpeta = VZSharedDirectory(url: URL(fileURLWithPath: ruta, isDirectory: true), readOnly: c.compartidaSoloLectura)
                 let dispositivo = VZVirtioFileSystemDeviceConfiguration(tag: etiquetaCompartida)
                 dispositivo.share = VZSingleDirectoryShare(directory: carpeta)
-                configuracion.directorySharingDevices = [dispositivo]
+                compartidos.append(dispositivo)
             }
         }
+        // La esclusa de carga: otra carpeta compartida, propia de la cápsula, para arrastrar archivos.
+        if conEsclusa, let carpeta = Esclusa.preparar(c.id) {
+            let dispositivo = VZVirtioFileSystemDeviceConfiguration(tag: Esclusa.etiqueta)
+            dispositivo.share = VZSingleDirectoryShare(directory: VZSharedDirectory(url: carpeta, readOnly: false))
+            compartidos.append(dispositivo)
+        }
+        configuracion.directorySharingDevices = compartidos
 
         try configuracion.validate()
         return configuracion
@@ -178,10 +191,13 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
 
         let configuracion: VZVirtualMachineConfiguration
         do {
-            configuracion = try ControladorCapsula.construirConfiguracion(config)
+            configuracion = try ControladorCapsula.construirConfiguracion(config, conEsclusa: tocaConectarEsclusa())
         } catch {
             aviso = error.localizedDescription
             return
+        }
+        esclusaConectada = configuracion.directorySharingDevices.contains { dispositivo in
+            (dispositivo as? VZVirtioFileSystemDeviceConfiguration)?.tag == Esclusa.etiqueta
         }
         #if arch(arm64)
         admiteSuspender = (try? configuracion.validateSaveRestoreSupport()) != nil
@@ -242,6 +258,17 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
         arrancar(vm)
     }
 
+    /// La esclusa se conecta si la cápsula la tiene encendida. Una misión suspendida continúa con el mismo
+    /// equipo con el que se guardó: si entonces no había esclusa, tampoco se conecta ahora.
+    private func tocaConectarEsclusa() -> Bool {
+        #if arch(arm64)
+        if FileManager.default.fileExists(atPath: Rutas.estado(config.id).path) {
+            return FileManager.default.fileExists(atPath: Rutas.estadoConEsclusa(config.id).path)
+        }
+        #endif
+        return config.usaEsclusa
+    }
+
     /// Apple solo permite guardar y restaurar el estado de una máquina virtual en Mac con Apple Silicon.
     static var suspenderDisponible: Bool {
         #if arch(arm64)
@@ -276,6 +303,7 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
                 observacion?.invalidate()
                 observacion = nil
                 maquina = nil
+                esclusaConectada = false
                 Sonidos.reproducir(.quindarFin)
             }
         default:
@@ -328,6 +356,13 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
         #if arch(arm64)
         guard let vm = maquina, admiteSuspender else { return }
         let archivo = Rutas.estado(config.id)
+        // Se anota si este estado lleva esclusa, para armar el mismo equipo al continuar.
+        let marcaEsclusa = Rutas.estadoConEsclusa(config.id)
+        if esclusaConectada {
+            _ = FileManager.default.createFile(atPath: marcaEsclusa.path, contents: nil)
+        } else {
+            try? FileManager.default.removeItem(at: marcaEsclusa)
+        }
         let guardar: () -> Void = { [weak self] in
             vm.saveMachineStateTo(url: archivo) { falla in
                 if let falla = falla {

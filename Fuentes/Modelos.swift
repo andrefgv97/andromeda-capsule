@@ -19,6 +19,10 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
     var direccionMAC: String
     var identificadorMaquina: Data
     var creada: Date
+    /// La esclusa de carga (arrastrar archivos entre la Mac y Linux). Si falta, cuenta como conectada.
+    var esclusa: Bool?
+
+    var usaEsclusa: Bool { esclusa ?? true }
 
     /// Una cápsula nueva con valores razonables para el Mac donde corre la app.
     static func borrador() -> ConfigCapsula {
@@ -59,6 +63,7 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
             && altoPantalla == otra.altoPantalla
             && audio == otra.audio
             && portapapeles == otra.portapapeles
+            && usaEsclusa == otra.usaEsclusa
     }
 }
 
@@ -124,6 +129,8 @@ enum Rutas {
     static func disco(_ id: UUID) -> URL { paquete(id).appendingPathComponent("disco.img") }
     static func nvram(_ id: UUID) -> URL { paquete(id).appendingPathComponent("nvram.bin") }
     static func estado(_ id: UUID) -> URL { paquete(id).appendingPathComponent("estado.vzvmsave") }
+    /// Marca de que el estado guardado se tomó con la esclusa conectada: al continuar se arma el mismo equipo.
+    static func estadoConEsclusa(_ id: UUID) -> URL { paquete(id).appendingPathComponent("estado.esclusa") }
     static func instantaneas(_ id: UUID) -> URL {
         paquete(id).appendingPathComponent("instantaneas", isDirectory: true)
     }

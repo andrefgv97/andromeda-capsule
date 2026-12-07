@@ -49,10 +49,11 @@ enum ModoPrueba {
             }
         }
         lista.append(.marca("2-cambios-rapidos"))
-        // 3. Cada tema con una cápsula de prueba en la lista.
-        lista += [.accion { crearCapsula() }, .esperar(2.0)]
+        // 3. Cada tema con una cápsula de prueba en la lista y un archivo de muestra en su esclusa.
+        //    Dos capturas por tema, para distinguir un defecto de la app de un dibujo incompleto de la Mac de prueba.
+        lista += [.accion { crearCapsula() }, .esperar(2.0), .accion { llenarEsclusa() }, .esperar(1.5)]
         for tema in temas {
-            lista += [.tema(tema), .esperar(1.6), .marca("3-\(tema.rawValue)")]
+            lista += [.tema(tema), .esperar(1.6), .marca("3-\(tema.rawValue)"), .esperar(0.9), .marca("3-\(tema.rawValue)-b")]
         }
         // 4. El formulario de cápsula nueva.
         lista += [
@@ -125,6 +126,14 @@ enum ModoPrueba {
         config.nombre = "Ubuntu de prueba"
         capsulaDePrueba = config.id
         Biblioteca.compartida.crear(config)
+    }
+
+    /// Deja un archivo de muestra en la esclusa de la cápsula de prueba, como si se hubiera soltado desde el Finder.
+    private static func llenarEsclusa() {
+        guard let carpeta = carpeta, let id = capsulaDePrueba, let control = Biblioteca.compartida.control(id) else { return }
+        let muestra = carpeta.appendingPathComponent("Carta de navegación.txt")
+        try? "Archivo de muestra de la prueba de arranque.\n".write(to: muestra, atomically: true, encoding: .utf8)
+        control.esclusa.enviar([muestra])
     }
 
     private static func borrarCapsula() {

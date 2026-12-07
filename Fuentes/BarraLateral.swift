@@ -146,6 +146,7 @@ struct PanelAjustes: View {
                 }
             }
             .pickerStyle(.menu)
+            .id(tema.oscuro)
             VStack(alignment: .leading, spacing: 4) {
                 Text(a.t("Transparencia de paneles", "Panel transparency"))
                     .font(.system(size: 12))
@@ -183,6 +184,7 @@ struct PanelAjustes: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(width: 92)
+                .id(tema.oscuro)
                 Spacer(minLength: 0)
                 Button(a.t("Manual", "Manual")) {
                     mostrarTutorial = true

@@ -191,7 +191,10 @@ struct FormularioCapsula: View {
             ZStack {
                 tema.fondo
                 tema.panel.opacity(0.92)
-                TexturaGrano(opacidad: 0.08)
+                LinearGradient(
+                    colors: [Color.white.opacity(tema.oscuro ? 0.07 : 0.30), Color.black.opacity(tema.oscuro ? 0.20 : 0.04)],
+                    startPoint: .top, endPoint: .bottom)
+                TexturaGrano(opacidad: tema.oscuro ? 0.14 : 0.08)
             }
         )
         .preferredColorScheme(tema.oscuro ? .dark : .light)

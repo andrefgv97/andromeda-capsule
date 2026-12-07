@@ -49,7 +49,10 @@ struct VistaTutorial: View {
             ZStack {
                 tema.fondo
                 tema.panel.opacity(0.92)
-                TexturaGrano(opacidad: 0.08)
+                LinearGradient(
+                    colors: [Color.white.opacity(tema.oscuro ? 0.07 : 0.30), Color.black.opacity(tema.oscuro ? 0.20 : 0.04)],
+                    startPoint: .top, endPoint: .bottom)
+                TexturaGrano(opacidad: tema.oscuro ? 0.14 : 0.08)
             }
         )
         .preferredColorScheme(tema.oscuro ? .dark : .light)
@@ -82,6 +85,10 @@ struct VistaTutorial: View {
                  texto: a.t("El portapapeles compartido usa spice-vdagent. Ubuntu Desktop ya lo trae; en Fedora instálalo con:",
                             "The shared clipboard uses spice-vdagent. Ubuntu Desktop already includes it; on Fedora install it with:"),
                  comando: "sudo dnf install spice-vdagent"),
+            Paso(titulo: a.t("Arrastra archivos entre los dos", "Drag files between both"),
+                 texto: a.t("Cada cápsula tiene una esclusa de carga. Suelta archivos del Finder sobre la pantalla de la cápsula y aparecen en Linux, en la carpeta Esclusa. Lo que Linux guarde en esa carpeta llega a la bandeja Esclusa de la app, y de ahí lo arrastras al Finder. La primera vez, pega esto en la Terminal de Linux:",
+                            "Every capsule has a cargo airlock. Drop files from the Finder onto the capsule's screen and they show up in Linux, in the Esclusa folder. Whatever Linux saves in that folder lands in the app's airlock tray, and from there you drag it to the Finder. The first time, paste this into the Linux Terminal:"),
+                 comando: Esclusa.comandoLinux),
             Paso(titulo: a.t("Oxígeno: la RAM que prestas", "Oxygen: the RAM you lend"),
                  texto: a.t("La aguja marca cuánta RAM usa la cápsula como máximo. Con la válvula automática, cuando a tu Mac le falta memoria la cápsula devuelve una cuarta parte, y la mitad si la falta es crítica; nunca baja de 1 GB. Necesita el controlador virtio_balloon, que ya viene en Ubuntu y Fedora.",
                             "The needle shows the most RAM the capsule can use. With the automatic valve, when your Mac runs short of memory the capsule gives back a quarter, and half if it's critical; it never drops below 1 GB. It needs the virtio_balloon driver, already included in Ubuntu and Fedora."),
