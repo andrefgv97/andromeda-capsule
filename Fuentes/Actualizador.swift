@@ -21,9 +21,6 @@ final class Actualizador: ObservableObject {
     }
 
     @Published private(set) var estado: Estado = .quieto
-    /// El repositorio es privado: hace falta una llave de GitHub para leer sus versiones.
-    @Published private(set) var necesitaLlave = false
-    @Published private(set) var tieneLlave = false
     /// Algo impidió instalar la versión lista (permisos, carpeta, etc.).
     @Published private(set) var avisoInstalacion: String?
     /// La versión a la que la app se acaba de actualizar sola, para decirlo una vez.
@@ -33,7 +30,8 @@ final class Actualizador: ObservableObject {
     private var instalacionLanzada = false
     private var temporizador: Timer?
     private let cola = DispatchQueue(label: "com.andromedaphantom.capsule.actualizaciones")
-    private lazy var sesion = URLSession(configuration: .ephemeral, delegate: QuitarLlaveAlRedirigir(), delegateQueue: nil)
+    /// El repositorio es público: GitHub entrega las versiones sin llave ni cuenta.
+    private lazy var sesion = URLSession(configuration: .ephemeral)
 
     private var a: Ajustes { Ajustes.compartidos }
 
@@ -53,13 +51,14 @@ final class Actualizador: ObservableObject {
         carpeta.deletingLastPathComponent().appendingPathComponent("resultado-actualizacion.txt")
     }
 
-    /// La llave de GitHub vive solo en esta Mac, en un archivo que únicamente tu usuario puede leer.
-    private static var archivoLlave: URL {
+    /// Donde las versiones 1.2 a 1.4 guardaban una llave de GitHub, cuando el repositorio era privado.
+    private static var archivoLlaveAnterior: URL {
         Rutas.raiz.deletingLastPathComponent().appendingPathComponent("llave-github.txt")
     }
 
     private init() {
-        tieneLlave = Actualizador.leerLlave() != nil
+        // El repositorio ya es público: una llave guardada antes no hace falta, así que no se deja en la Mac.
+        try? FileManager.default.removeItem(at: Actualizador.archivoLlaveAnterior)
     }
 
     var versionLista: String? {
@@ -115,7 +114,7 @@ final class Actualizador: ObservableObject {
     }
 
     /// Pregunta a GitHub por la última versión publicada. Si es más nueva, la descarga.
-    func buscar(manual: Bool, sinLlave: Bool = false) {
+    func buscar(manual: Bool) {
         guard !ocupado else { return }
         if let version = versionLista {
             if manual {
@@ -127,45 +126,38 @@ final class Actualizador: ObservableObject {
         guard let url = URL(string: "https://api.github.com/repos/\(Actualizador.repositorio)/releases/latest") else { return }
         estado = .buscando
         var peticion = URLRequest(url: url)
-        configurar(&peticion, aceptar: "application/vnd.github+json", sinLlave: sinLlave)
+        configurar(&peticion, aceptar: "application/vnd.github+json")
         peticion.timeoutInterval = 30
         sesion.dataTask(with: peticion) { [weak self] datos, respuesta, error in
             let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
             DispatchQueue.main.async {
-                self?.recibir(datos: datos, codigo: codigo, error: error, manual: manual, sinLlave: sinLlave)
+                self?.recibir(datos: datos, codigo: codigo, error: error, manual: manual)
             }
         }.resume()
     }
 
-    private func recibir(datos: Data?, codigo: Int, error: Error?, manual: Bool, sinLlave: Bool) {
+    private func recibir(datos: Data?, codigo: Int, error: Error?, manual: Bool) {
         if let error = error {
             terminar(a.t("No pude conectarme con GitHub: ", "Couldn't reach GitHub: ") + error.localizedDescription, manual: manual)
             return
         }
-        let conLlave = tieneLlave && !sinLlave
         switch codigo {
         case 200:
             break
-        case 401 where conLlave:
-            // La llave caducó: si el repositorio ya es público, se puede seguir sin ella.
-            estado = .quieto
-            buscar(manual: manual, sinLlave: true)
-            return
         case 401, 404:
-            necesitaLlave = !conLlave
-            terminar(conLlave
-                     ? a.t("La llave de GitHub no tiene acceso al repositorio. Crea otra con permiso de lectura.",
-                           "The GitHub key can't access the repository. Create one with read access.")
-                     : a.t("El repositorio es privado: pega una llave de GitHub de solo lectura en Cabina para recibir versiones nuevas.",
-                           "The repository is private: paste a read-only GitHub key in Cockpit to get new versions."),
+            terminar(a.t("No encuentro las versiones en GitHub. Revisa que el repositorio andromeda-capsule siga siendo público.",
+                         "Can't find the versions on GitHub. Check that the andromeda-capsule repository is still public."),
                      manual: manual)
+            return
+        case 403, 429:
+            terminar(a.t("GitHub pidió esperar un rato antes de volver a preguntar. Lo intentaré más tarde.",
+                         "GitHub asked to wait a while before asking again. I'll try again later."), manual: manual)
             return
         default:
             terminar(a.t("GitHub respondió con el código \(codigo). Lo intentaré más tarde.",
                          "GitHub answered with code \(codigo). I'll try again later."), manual: manual)
             return
         }
-        necesitaLlave = false
         let decodificador = JSONDecoder()
         decodificador.keyDecodingStrategy = .convertFromSnakeCase
         guard let datos = datos, let publicada = try? decodificador.decode(VersionPublicada.self, from: datos) else {
@@ -185,13 +177,13 @@ final class Actualizador: ObservableObject {
             terminar(a.t("La versión \(numero) no trae la app para Mac.", "Version \(numero) doesn't include the Mac app."), manual: manual)
             return
         }
-        descargar(archivo, version: numero, manual: manual, sinLlave: sinLlave)
+        descargar(archivo, version: numero, manual: manual)
     }
 
-    private func descargar(_ archivo: ArchivoPublicado, version: String, manual: Bool, sinLlave: Bool) {
+    private func descargar(_ archivo: ArchivoPublicado, version: String, manual: Bool) {
         estado = .descargando(version)
         var peticion = URLRequest(url: archivo.url)
-        configurar(&peticion, aceptar: "application/octet-stream", sinLlave: sinLlave)
+        configurar(&peticion, aceptar: "application/octet-stream")
         peticion.timeoutInterval = 300
         let carpeta = Actualizador.carpeta
         let fallaDescarga = a.t("No pude descargar la versión \(version). Lo intentaré más tarde.",
@@ -222,13 +214,10 @@ final class Actualizador: ObservableObject {
         }.resume()
     }
 
-    private func configurar(_ peticion: inout URLRequest, aceptar: String, sinLlave: Bool) {
+    private func configurar(_ peticion: inout URLRequest, aceptar: String) {
         peticion.setValue(aceptar, forHTTPHeaderField: "Accept")
         peticion.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
         peticion.setValue("AndromedaCapsule/\(Actualizador.versionActual)", forHTTPHeaderField: "User-Agent")
-        if !sinLlave, let llave = Actualizador.leerLlave() {
-            peticion.setValue("Bearer \(llave)", forHTTPHeaderField: "Authorization")
-        }
     }
 
     private func terminar(_ mensaje: String, manual: Bool) {
@@ -426,31 +415,6 @@ final class Actualizador: ObservableObject {
         instalar(relanzar: false)
     }
 
-    // MARK: - Llave de GitHub (solo si el repositorio es privado)
-
-    func guardarLlave(_ texto: String) {
-        let limpia = texto.trimmingCharacters(in: .whitespacesAndNewlines)
-        let archivo = Actualizador.archivoLlave
-        if limpia.isEmpty {
-            try? FileManager.default.removeItem(at: archivo)
-        } else {
-            try? FileManager.default.createDirectory(at: archivo.deletingLastPathComponent(), withIntermediateDirectories: true)
-            _ = FileManager.default.createFile(atPath: archivo.path, contents: Data(limpia.utf8),
-                                               attributes: [.posixPermissions: 0o600])
-        }
-        tieneLlave = !limpia.isEmpty
-        if tieneLlave {
-            estado = .quieto
-            buscar(manual: true)
-        }
-    }
-
-    private static func leerLlave() -> String? {
-        guard let texto = try? String(contentsOf: archivoLlave, encoding: .utf8) else { return nil }
-        let limpia = texto.trimmingCharacters(in: .whitespacesAndNewlines)
-        return limpia.isEmpty ? nil : limpia
-    }
-
     /// El guion que cambia la app. Si macOS no deja mover la app, deja la anterior en su lugar y lo anota.
     private static let guionInstalacion = """
     #!/bin/sh
@@ -498,16 +462,4 @@ private struct ArchivoPublicado: Decodable {
     let name: String
     let url: URL
     let digest: String?
-}
-
-/// GitHub manda la descarga a otro servidor: la llave no debe viajar con ella.
-private final class QuitarLlaveAlRedirigir: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        var nueva = request
-        if request.url?.host != task.originalRequest?.url?.host {
-            nueva.setValue(nil, forHTTPHeaderField: "Authorization")
-        }
-        completionHandler(nueva)
-    }
 }

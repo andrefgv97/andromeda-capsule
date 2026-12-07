@@ -175,9 +175,6 @@ struct PanelAjustes: View {
                 .buttonStyle(EstiloBotonConsola(tono: .normal))
                 .disabled(actualizador.ocupado)
             }
-            if actualizador.necesitaLlave || actualizador.tieneLlave {
-                CampoLlave()
-            }
             HStack(spacing: 8) {
                 Picker(a.t("Idioma", "Language"), selection: $ajustes.idioma) {
                     ForEach(Idioma.allCases) { idioma in
@@ -245,40 +242,6 @@ struct PlacaActualizacion: View {
                             "Shut down or suspend the capsules in orbit before updating."))
             }
             .panelConsola(relleno: 14)
-        }
-    }
-}
-
-/// Una llave de GitHub de solo lectura, por si el repositorio es privado.
-struct CampoLlave: View {
-    @EnvironmentObject var ajustes: Ajustes
-    @EnvironmentObject var actualizador: Actualizador
-    @State private var texto = ""
-
-    var body: some View {
-        let a = ajustes
-        let tema = a.tema
-        VStack(alignment: .leading, spacing: 6) {
-            Text(actualizador.tieneLlave
-                 ? a.t("Llave de GitHub guardada en esta Mac.", "GitHub key saved on this Mac.")
-                 : a.t("Repositorio privado: pega una llave de GitHub de solo lectura.", "Private repository: paste a read-only GitHub key."))
-                .font(.system(size: 11))
-                .foregroundStyle(tema.textoSuave)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 6) {
-                SecureField("github_pat_…", text: $texto)
-                    .textFieldStyle(.roundedBorder)
-                Button(a.t("Guardar", "Save")) {
-                    actualizador.guardarLlave(texto)
-                    texto = ""
-                }
-                .disabled(texto.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                if actualizador.tieneLlave {
-                    Button(a.t("Borrar", "Remove")) {
-                        actualizador.guardarLlave("")
-                    }
-                }
-            }
         }
     }
 }

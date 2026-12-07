@@ -4,7 +4,7 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.4** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.4.1** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
@@ -32,8 +32,7 @@ Cada cambio en `main` se compila solo con GitHub Actions (`.github/workflows/com
 
 Desde la 1.2, la app se actualiza sola. Al abrirla y cada seis horas busca la última versión en Releases; si hay una más nueva, la descarga, comprueba su huella SHA-256 con la que publica GitHub, revisa que sea Andromeda Capsule con la versión anunciada y que su firma esté intacta, y la instala cuando cierras la app. **Reiniciar y actualizar** la instala al momento (con las cápsulas apagadas o suspendidas). Se controla en **Cabina → Actualizar sola** y en **Andromeda Capsule → Buscar actualizaciones…**.
 
-- **Repositorio público:** funciona sin configurar nada.
-- **Repositorio privado:** GitHub solo deja leer sus versiones con una llave. Crea una en **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens**, con acceso solo a `andromeda-capsule` y el permiso **Contents: Read-only**, y pégala en **Cabina**. Se guarda solo en esta Mac, en un archivo que únicamente tu usuario puede leer.
+- No hace falta configurar nada: el repositorio es público y GitHub entrega las versiones sin cuenta ni llave. Si algún día volviera a ser privado, la app avisaría que no encuentra las versiones.
 - La app tiene que estar en una carpeta donde puedas escribir, como Aplicaciones. Si macOS no deja cambiarla, activa Andromeda Capsule en **Ajustes del Sistema → Privacidad y seguridad → Gestión de apps**.
 - Como la app no lleva una firma de Apple, macOS puede volver a pedir algunos permisos después de actualizarse, como el acceso a un disco externo.
 

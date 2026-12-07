@@ -12,6 +12,11 @@ xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 
 Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon.
 
+## Novedades de la 1.4.1
+
+- **Se actualiza sin llave.** El repositorio ya es público: la app recibe las versiones nuevas sola, sin pedir una llave de GitHub. Si guardaste una antes, se borra de tu Mac porque ya no hace falta.
+- El tiempo de misión (T+) se lee bien en los temas claros, como Sakura: ahora va sobre vidrio oscuro.
+
 ## Novedades de la 1.4
 
 - **Pantalla completa.** Con la cápsula en órbita, pulsa **Pantalla completa** (o el botón verde de la ventana): Linux ocupa toda la pantalla, sin la consola alrededor. Para salir, lleva el cursor al borde de arriba y pulsa **Salir de pantalla completa**.
