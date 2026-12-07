@@ -161,25 +161,62 @@ struct Lectura: View {
 }
 
 /// Marco de monitor alrededor de la pantalla de la cápsula.
+/// A pantalla completa se queda sin marco, pero con la misma estructura, para que la pantalla no se vuelva a crear.
 struct MarcoMonitor<Contenido: View>: View {
+    var sinMarco = false
     let contenido: Contenido
 
-    init(@ViewBuilder contenido: () -> Contenido) {
+    init(sinMarco: Bool = false, @ViewBuilder contenido: () -> Contenido) {
+        self.sinMarco = sinMarco
         self.contenido = contenido()
     }
 
     var body: some View {
         contenido
             .background(Color.black)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .padding(10)
+            .clipShape(RoundedRectangle(cornerRadius: sinMarco ? 0 : 10, style: .continuous))
+            .padding(sinMarco ? 0 : 10)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(LinearGradient(colors: [Color(hex: 0x30363A), Color(hex: 0x15181A)], startPoint: .top, endPoint: .bottom))
                     .overlay(TexturaGrano(opacidad: 0.12).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)))
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+                    .opacity(sinMarco ? 0 : 1)
             )
-            .shadow(color: Color.black.opacity(0.5), radius: 14, x: 0, y: 8)
+            .shadow(color: Color.black.opacity(sinMarco ? 0 : 0.5), radius: 14, x: 0, y: 8)
+    }
+}
+
+/// Aviso cuando la carpeta compartida deja a la vista de Linux todo el disco de la Mac o toda la carpeta personal.
+struct AvisoCarpetaAmplia: View {
+    @EnvironmentObject var ajustes: Ajustes
+    let ruta: String?
+    let soloLectura: Bool
+
+    var body: some View {
+        if let alcance = AlcanceCompartido.de(ruta) {
+            Text(texto(alcance))
+                .font(.system(size: 12, weight: soloLectura ? .regular : .medium))
+                .foregroundStyle(soloLectura ? ajustes.tema.textoSuave : ajustes.tema.peligro)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func texto(_ alcance: AlcanceCompartido) -> String {
+        let a = ajustes
+        let que: String
+        switch alcance {
+        case .disco:
+            que = a.t("todo el disco de tu Mac", "your Mac's whole disk")
+        case .personal:
+            que = a.t("toda tu carpeta personal", "your whole home folder")
+        }
+        if soloLectura {
+            return a.t("Linux podrá leer \(que). Mejor comparte solo la carpeta que necesites.",
+                       "Linux will be able to read \(que). It's better to share only the folder you need.")
+        }
+        return a.t("Compartes \(que) y Linux puede cambiarlo: un programa dentro de la cápsula podría modificar o borrar tus archivos. Elige una carpeta concreta o activa «Solo lectura para Linux».",
+                   "You're sharing \(que) and Linux can change it: a program inside the capsule could modify or delete your files. Pick a specific folder or turn on “Read-only for Linux”.")
     }
 }
 

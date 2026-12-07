@@ -12,6 +12,15 @@ xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 
 Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon.
 
+## Novedades de la 1.4
+
+- **Pantalla completa.** Con la cápsula en órbita, pulsa **Pantalla completa** (o el botón verde de la ventana): Linux ocupa toda la pantalla, sin la consola alrededor. Para salir, lleva el cursor al borde de arriba y pulsa **Salir de pantalla completa**.
+- **Disco con el tamaño exacto.** Al crear una cápsula escribes los GB que quieras (de 8 a 4096), en vez de elegir de una lista.
+- **Núcleos de verdad.** En un Mac Intel, el formulario dice cuántos hilos y cuántos núcleos tiene tu Mac (por ejemplo, 12 hilos y 6 núcleos) y avisa cuando le das a la cápsula más procesadores que núcleos.
+- **Resolución fija o adaptable.** En **Editar ajustes → Pantalla** puedes apagar «Ajustar la resolución al tamaño de la ventana»: Linux se queda con la resolución elegida y la app la amplía. Sirve si a pantalla completa Linux se ve diminuto o va lento.
+- **Aviso al compartir todo el disco.** Si la carpeta compartida es todo el disco de la Mac o toda tu carpeta personal, la app avisa que Linux podría cambiar o borrar tus archivos.
+- El formulario de la cápsula ya no se sale de la pantalla en una Mac con pantalla chica: si no cabe, se puede recorrer.
+
 ## Novedades de la 1.3.1
 
 - La bandeja de la esclusa ordena los archivos por cuándo llegaron, lo más nuevo arriba.

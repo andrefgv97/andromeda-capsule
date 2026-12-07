@@ -63,6 +63,18 @@ enum ModoPrueba {
             .accion { Biblioteca.compartida.mostrarNuevaCapsula = false },
             .esperar(0.8),
         ]
+        // 5. La barra y el letrero de la pantalla completa, a la vista sobre la consola: en la Mac de prueba no se
+        //    puede encender una cápsula, así que se enseñan aparte, en un tema oscuro y en uno claro.
+        lista += [
+            .tema(.sala), .esperar(1.4),
+            .accion { ModoPantallaCompleta.compartido.mostrarMuestra(true) },
+            .esperar(1.0),
+            .marca("5-pantalla-completa-sala"),
+            .tema(.sakura), .esperar(1.4),
+            .marca("5-pantalla-completa-sakura"),
+            .accion { ModoPantallaCompleta.compartido.mostrarMuestra(false) },
+            .esperar(0.4),
+        ]
         // 9. Limpieza y cierre normal.
         lista += [
             .accion { borrarCapsula() },

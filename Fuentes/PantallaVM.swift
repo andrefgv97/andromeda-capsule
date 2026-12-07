@@ -7,6 +7,8 @@ import Virtualization
 struct PantallaVM: NSViewRepresentable {
     let maquina: VZVirtualMachine
     let capturarAtajos: Bool
+    /// Linux cambia de resolución con el tamaño de la vista; apagado, se queda con la suya y la vista la amplía.
+    var adaptarPantalla = true
     var aceptaArchivos = false
     var alSoltar: ([URL]) -> Void = { _ in }
 
@@ -15,7 +17,7 @@ struct PantallaVM: NSViewRepresentable {
         let vista = contenedor.pantalla
         vista.virtualMachine = maquina
         vista.capturesSystemKeys = capturarAtajos
-        vista.automaticallyReconfiguresDisplay = true
+        vista.automaticallyReconfiguresDisplay = adaptarPantalla
         conectar(contenedor)
         DispatchQueue.main.async {
             contenedor.window?.makeFirstResponder(vista)
@@ -30,6 +32,9 @@ struct PantallaVM: NSViewRepresentable {
         }
         if vista.capturesSystemKeys != capturarAtajos {
             vista.capturesSystemKeys = capturarAtajos
+        }
+        if vista.automaticallyReconfiguresDisplay != adaptarPantalla {
+            vista.automaticallyReconfiguresDisplay = adaptarPantalla
         }
         conectar(contenedor)
     }

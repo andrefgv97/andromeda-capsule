@@ -4,23 +4,43 @@ import SwiftUI
 struct VistaPrincipal: View {
     @EnvironmentObject var biblioteca: Biblioteca
     @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject private var modo = ModoPantallaCompleta.compartido
     @State private var mostrarTutorial = false
 
     var body: some View {
         let tema = ajustes.tema
         let pantallaVisible = biblioteca.seleccion.map { biblioteca.activas.contains($0) } ?? false
+        // A pantalla completa solo queda la pantalla de la cápsula: sin fondo, barra lateral ni márgenes.
+        let completa = modo.soloPantalla && pantallaVisible
+        let enOrbita = biblioteca.seleccion.flatMap { biblioteca.control($0) }
         ZStack {
-            FondoTema(enReposo: pantallaVisible)
-            HStack(alignment: .top, spacing: 14) {
-                BarraLateral(mostrarTutorial: $mostrarTutorial)
-                    .frame(width: 290)
+            if completa {
+                Color.black
+                    .ignoresSafeArea()
+            } else {
+                FondoTema(enReposo: pantallaVisible)
+            }
+            HStack(alignment: .top, spacing: completa ? 0 : 14) {
+                if !completa {
+                    BarraLateral(mostrarTutorial: $mostrarTutorial)
+                        .frame(width: 290)
+                }
                 contenido
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .padding(14)
+            .padding(completa ? 0 : 14)
+            if completa || modo.muestra, let control = enOrbita {
+                CapaPantallaCompleta(modo: modo, control: control)
+            }
             if let mensaje = biblioteca.trabajando {
                 AvisoTrabajando(mensaje: mensaje)
                     .transition(.opacity)
+            }
+        }
+        .background(LectorVentana().frame(width: 0, height: 0))
+        .onChange(of: pantallaVisible) { _, visible in
+            if !visible {
+                modo.capsulaFueraDeOrbita()
             }
         }
         .preferredColorScheme(tema.oscuro ? .dark : .light)

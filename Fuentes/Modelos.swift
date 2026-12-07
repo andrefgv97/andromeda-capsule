@@ -21,8 +21,12 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
     var creada: Date
     /// La esclusa de carga (arrastrar archivos entre la Mac y Linux). Si falta, cuenta como conectada.
     var esclusa: Bool?
+    /// La resolución de Linux sigue el tamaño de la ventana (o de la pantalla completa). Si falta, cuenta como sí.
+    /// Apagada, Linux se queda con la resolución elegida y la app la amplía para llenar el espacio.
+    var pantallaAdaptable: Bool?
 
     var usaEsclusa: Bool { esclusa ?? true }
+    var adaptaPantalla: Bool { pantallaAdaptable ?? true }
 
     /// Una cápsula nueva con valores razonables para el Mac donde corre la app.
     static func borrador() -> ConfigCapsula {
@@ -136,9 +140,43 @@ enum Rutas {
     }
 }
 
+/// Qué tanto de la Mac deja a la vista de Linux una carpeta compartida demasiado amplia.
+enum AlcanceCompartido {
+    case disco, personal
+
+    static func de(_ ruta: String?) -> AlcanceCompartido? {
+        guard let ruta = ruta, !ruta.isEmpty else { return nil }
+        let normal = URL(fileURLWithPath: ruta).standardizedFileURL.path
+        if normal == "/" || normal == "/Volumes" || normal == "/System/Volumes/Data" {
+            return .disco
+        }
+        let personal = URL(fileURLWithPath: NSHomeDirectory()).standardizedFileURL.path
+        if normal == personal || normal == "/Users" {
+            return .personal
+        }
+        return nil
+    }
+}
+
 /// Límites del Mac anfitrión y del framework de virtualización.
 enum Limites {
+    /// Procesadores que macOS reparte entre los programas. En un Mac Intel con Hyper-Threading son hilos:
+    /// dos por cada núcleo.
     static var nucleos: Int { ProcessInfo.processInfo.processorCount }
+
+    /// Núcleos de verdad. En Apple Silicon coinciden con `nucleos`; en un Mac Intel suelen ser la mitad.
+    static let nucleosFisicos: Int = {
+        var valor: Int32 = 0
+        var tamano = MemoryLayout<Int32>.size
+        if sysctlbyname("hw.physicalcpu", &valor, &tamano, nil, 0) == 0, valor > 0 {
+            return Int(valor)
+        }
+        return ProcessInfo.processInfo.processorCount
+    }()
+
+    /// El disco virtual se elige en GB enteros dentro de este rango.
+    static let discoMinimoGB = 8
+    static let discoMaximoGB = 4096
 
     static var memoriaFisicaMB: Int { Int(ProcessInfo.processInfo.physicalMemory / 1_048_576) }
 

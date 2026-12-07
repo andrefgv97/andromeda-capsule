@@ -6,16 +6,23 @@ import Virtualization
 struct VistaCapsula: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
+    @ObservedObject private var modo = ModoPantallaCompleta.compartido
 
     var body: some View {
-        VStack(spacing: 14) {
-            Cabecera(control: control)
+        // A pantalla completa solo queda la pantalla de Linux. La cabecera, los instrumentos y los mandos se
+        // quitan alrededor de ella, sin moverla de su lugar en la vista, para que la pantalla no se vuelva a crear.
+        let completa = modo.soloPantalla && control.estaActiva
+        VStack(spacing: completa ? 0 : 14) {
+            if !completa {
+                Cabecera(control: control)
+            }
             if control.estaActiva, let maquina = control.maquina {
-                HStack(alignment: .top, spacing: 14) {
+                HStack(alignment: .top, spacing: completa ? 0 : 14) {
                     ZStack {
-                        MarcoMonitor {
+                        MarcoMonitor(sinMarco: completa) {
                             PantallaVM(maquina: maquina,
                                        capturarAtajos: control.config.atajosDelSistema,
+                                       adaptarPantalla: control.config.adaptaPantalla,
                                        aceptaArchivos: control.esclusaConectada,
                                        alSoltar: { urls in control.esclusa.enviar(urls) })
                         }
@@ -25,13 +32,15 @@ struct VistaCapsula: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    VStack(spacing: 14) {
-                        ColumnaOxigeno(control: control)
-                        if control.esclusaConectada || control.config.usaEsclusa {
-                            PanelEsclusa(control: control)
+                    if !completa {
+                        VStack(spacing: 14) {
+                            ColumnaOxigeno(control: control)
+                            if control.esclusaConectada || control.config.usaEsclusa {
+                                PanelEsclusa(control: control)
+                            }
                         }
+                        .frame(width: 290)
                     }
-                    .frame(width: 290)
                 }
             } else if control.desconectada {
                 TarjetaDesconectada(control: control)
@@ -44,7 +53,9 @@ struct VistaCapsula: View {
                         .frame(width: 310)
                 }
             }
-            BarraMandos(control: control)
+            if !completa {
+                BarraMandos(control: control)
+            }
         }
     }
 }
@@ -154,9 +165,11 @@ struct BarraMandos: View {
                                     "With the ISO attached or with this configuration, macOS can't save the state."))
                 }
                 Button(a.t("Pantalla completa", "Full screen")) {
-                    NSApp.keyWindow?.toggleFullScreen(nil)
+                    ModoPantallaCompleta.compartido.entrar()
                 }
                 .buttonStyle(EstiloBotonConsola(tono: .normal))
+                .help(a.t("Linux ocupa toda la pantalla. Para salir, lleva el cursor al borde de arriba.",
+                          "Linux fills the whole screen. To exit, move the pointer to the top edge."))
                 Spacer(minLength: 10)
                 BotonAbortar(titulo: a.t("Abortar", "Abort")) {
                     control.abortar()
@@ -350,6 +363,7 @@ struct ListaPrevuelo: View {
                             .truncationMode(.middle)
                         Toggle(a.t("Solo lectura para Linux", "Read-only for Linux"), isOn: enlace(\.compartidaSoloLectura))
                             .toggleStyle(EstiloPalanca())
+                        AvisoCarpetaAmplia(ruta: ruta, soloLectura: c.compartidaSoloLectura)
                         HStack(spacing: 8) {
                             Button(a.t("Cambiar carpeta…", "Change folder…")) {
                                 if let nueva = Elegir.carpeta(a) { cambiar { $0.rutaCompartida = nueva } }

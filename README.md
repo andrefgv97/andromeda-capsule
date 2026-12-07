@@ -4,7 +4,7 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.3.1** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.4** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
@@ -12,6 +12,7 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
 - **Esclusa de carga:** arrastra archivos del Finder sobre la pantalla de la cápsula y aparecen dentro de Linux; lo que Linux guarda en su carpeta Esclusa llega a una bandeja de la app, lista para arrastrarla al Finder.
+- **Pantalla completa:** con la cápsula en órbita, Linux ocupa toda la pantalla de la Mac, sin la consola alrededor. Se sale llevando el cursor al borde de arriba.
 - **Medidor de oxígeno (RAM):** usa el globo de memoria de virtio. La aguja marca cuánta RAM le prestas a la cápsula; lo que baje regresa a tu Mac.
 - **Válvula automática:** cuando macOS reporta presión de memoria, la cápsula devuelve una cuarta parte de su RAM (presión alta) o la mitad (presión crítica). Nunca baja de 1 GB.
 - **Suspender y continuar** (Mac con Apple Silicon): guarda la memoria de la cápsula en disco y la apaga; al lanzarla, sigue donde estaba.
@@ -58,10 +59,10 @@ El script firma la app en tu Mac con el permiso `com.apple.security.virtualizati
 ## Primer vuelo
 
 1. **Consigue una ISO.** En Mac con Apple Silicon, ARM64 (aarch64). En Mac con Intel, x86_64 (amd64). Ubuntu Desktop y Fedora Workstation funcionan bien.
-2. **Nueva cápsula:** nombre, procesadores, RAM, disco e ISO.
+2. **Nueva cápsula:** nombre, procesadores, RAM, disco e ISO. El tamaño del disco se escribe en GB, con la cantidad exacta. En un Mac Intel la app cuenta hilos y núcleos por separado (por ejemplo, 12 hilos y 6 núcleos): conviene no pasar de los núcleos.
 3. **Lanzar:** instala Linux como en cualquier PC. Haz clic dentro de la pantalla para escribir en ella.
 4. **Quita la ISO** cuando termine la instalación, para que arranque desde su disco.
-5. **Carpeta compartida** (opcional). Dentro de Linux:
+5. **Carpeta compartida** (opcional). Elige una carpeta concreta: si compartes todo el disco o toda tu carpeta personal, la app te avisa, porque Linux podría cambiar o borrar tus archivos. Dentro de Linux:
    ```bash
    sudo mkdir -p /mnt/compartida && sudo mount -t virtiofs compartida /mnt/compartida
    ```
@@ -71,6 +72,14 @@ El script firma la app en tu Mac con el permiso `com.apple.security.virtualizati
    sudo mkdir -p /mnt/esclusa; grep -q '^esclusa ' /etc/fstab || echo 'esclusa /mnt/esclusa virtiofs defaults,nofail 0 0' | sudo tee -a /etc/fstab; sudo mount /mnt/esclusa; ln -sfn /mnt/esclusa ~/Esclusa
    ```
    Desde entonces la carpeta **Esclusa** de tu carpeta personal de Linux queda conectada en cada arranque.
+
+## Pantalla completa
+
+Con la cápsula en órbita, pulsa **Pantalla completa** en la barra de mandos, el botón verde de la ventana o ⌃⌘F: Linux ocupa toda la pantalla y la consola se quita de alrededor.
+
+- **Para salir:** lleva el cursor al borde de arriba. Aparecen la barra de menús de macOS y una barra de la app con **Salir de pantalla completa**. ⌃⌘F también sale, salvo que la cápsula tenga encendido «Mandar a Linux los atajos del sistema».
+- **Resolución:** Linux cambia de resolución para llenar la pantalla. Si se ve diminuto o va lento (en una pantalla Retina son muchos píxeles para dibujarlos con el procesador), apaga **Ajustar la resolución al tamaño de la ventana** en **Editar ajustes → Pantalla**: Linux se queda con la resolución elegida y la app la amplía.
+- Si la cápsula se apaga estando a pantalla completa, la ventana vuelve sola a su tamaño.
 
 ## Esclusa de carga: arrastrar archivos entre la Mac y Linux
 

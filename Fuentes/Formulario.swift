@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// Hoja para preparar una cápsula nueva o cambiar los ajustes de una existente.
 struct FormularioCapsula: View {
@@ -7,15 +8,18 @@ struct FormularioCapsula: View {
     @Environment(\.dismiss) private var cerrar
     let original: ConfigCapsula?
     @State private var borrador: ConfigCapsula
+    /// Lo que está escrito en el campo del disco; el borrador solo lo toma cuando es un tamaño válido.
+    @State private var textoDisco: String
     /// Dónde se guardará la cápsula nueva; nil es la carpeta de la app, en esta Mac.
     @State private var destino: URL? = nil
 
     static let resoluciones = ["1280×800", "1440×900", "1920×1080", "1920×1200", "2560×1440", "2560×1600"]
-    static let discos = [32, 64, 128, 256, 512]
 
     init(original: ConfigCapsula?) {
         self.original = original
-        _borrador = State(initialValue: original ?? ConfigCapsula.borrador())
+        let inicial = original ?? ConfigCapsula.borrador()
+        _borrador = State(initialValue: inicial)
+        _textoDisco = State(initialValue: String(inicial.discoGB))
     }
 
     private var esNueva: Bool { original == nil }
@@ -24,9 +28,22 @@ struct FormularioCapsula: View {
         !borrador.nombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// El campo del disco tiene un número entero dentro del rango permitido.
+    private var discoValido: Bool {
+        guard esNueva else { return true }
+        guard let gb = Int(textoDisco) else { return false }
+        return (Limites.discoMinimoGB...Limites.discoMaximoGB).contains(gb)
+    }
+
     private var suspendida: Bool {
         guard let original = original else { return false }
         return FileManager.default.fileExists(atPath: Rutas.estado(original.id).path)
+    }
+
+    /// Lo más alto que puede medir la lista de ajustes sin que la hoja se salga de la pantalla.
+    private var altoMaximoLista: CGFloat {
+        let pantalla = NSScreen.main?.visibleFrame.height ?? 900
+        return max(360, pantalla - 260)
     }
 
     var body: some View {
@@ -44,125 +61,14 @@ struct FormularioCapsula: View {
                 }
             }
 
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 14) {
-                GridRow {
-                    etiqueta(a.t("Nombre", "Name"))
-                    TextField(a.t("Por ejemplo: Ubuntu de pruebas", "For example: Test Ubuntu"), text: $borrador.nombre)
-                        .textFieldStyle(.roundedBorder)
-                }
-                GridRow {
-                    etiqueta(a.t("Procesadores", "Processors"))
-                    Stepper(value: $borrador.cpus, in: 1...Limites.cpuMaximo) {
-                        Text(a.t("\(borrador.cpus) de \(Limites.nucleos)", "\(borrador.cpus) of \(Limites.nucleos)"))
-                            .foregroundStyle(tema.texto)
-                    }
-                }
-                GridRow {
-                    etiqueta("RAM")
-                    HStack(spacing: 10) {
-                        Slider(value: memoriaGB, in: 2...Double(Limites.memoriaMaximaMB / 1024), step: 1)
-                        Text(Formato.memoria(borrador.memoriaMB))
-                            .font(.system(size: 13, design: .monospaced))
-                            .foregroundStyle(tema.texto)
-                            .frame(width: 64, alignment: .trailing)
-                    }
-                }
-                GridRow {
-                    etiqueta(a.t("Disco", "Disk"))
-                    if esNueva {
-                        HStack(spacing: 10) {
-                            Picker(a.t("Disco", "Disk"), selection: $borrador.discoGB) {
-                                ForEach(FormularioCapsula.discos, id: \.self) { gb in
-                                    Text("\(gb) GB").tag(gb)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 120)
-                            Text(a.t("Crece conforme lo llenas.", "Grows as you fill it."))
-                                .font(.system(size: 12))
-                                .foregroundStyle(tema.textoSuave)
-                        }
-                    } else {
-                        Text(a.t("\(borrador.discoGB) GB (se fija al crearla)", "\(borrador.discoGB) GB (fixed at creation)"))
-                            .foregroundStyle(tema.textoSuave)
-                    }
-                }
-                GridRow {
-                    etiqueta(a.t("Dónde se guarda", "Stored on"))
-                    if esNueva {
-                        filaDestino
-                    } else {
-                        Text(biblioteca.descripcionLugar(borrador.id, a))
-                            .foregroundStyle(tema.textoSuave)
-                            .lineLimit(1)
-                    }
-                }
-                GridRow {
-                    etiqueta("ISO")
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 8) {
-                            Text(nombreISO)
-                                .foregroundStyle(tema.texto)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                            Spacer(minLength: 8)
-                            Button(a.t("Elegir…", "Choose…")) {
-                                if let ruta = Elegir.iso(a) { borrador.rutaISO = ruta }
-                            }
-                            if borrador.rutaISO != nil {
-                                Button(a.t("Quitar", "Remove")) { borrador.rutaISO = nil }
-                            }
-                        }
-                        Text(pistaArquitectura)
-                            .font(.system(size: 12))
-                            .foregroundStyle(tema.textoSuave)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                GridRow {
-                    etiqueta(a.t("Carpeta compartida", "Shared folder"))
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 8) {
-                            Text(borrador.rutaCompartida ?? a.t("Ninguna", "None"))
-                                .foregroundStyle(tema.texto)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                            Spacer(minLength: 8)
-                            Button(a.t("Elegir…", "Choose…")) {
-                                if let ruta = Elegir.carpeta(a) { borrador.rutaCompartida = ruta }
-                            }
-                            if borrador.rutaCompartida != nil {
-                                Button(a.t("Quitar", "Remove")) { borrador.rutaCompartida = nil }
-                            }
-                        }
-                        if borrador.rutaCompartida != nil {
-                            Toggle(a.t("Solo lectura para Linux", "Read-only for Linux"), isOn: $borrador.compartidaSoloLectura)
-                                .toggleStyle(EstiloPalanca())
-                        }
-                    }
-                }
-                GridRow {
-                    etiqueta(a.t("Pantalla", "Display"))
-                    Picker(a.t("Pantalla", "Display"), selection: resolucion) {
-                        ForEach(FormularioCapsula.resoluciones, id: \.self) { valor in
-                            Text(valor).tag(valor)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: 160)
-                }
-                GridRow {
-                    etiqueta(a.t("Integración", "Integration"))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Toggle(a.t("Sonido de Linux en las bocinas del Mac", "Linux sound on the Mac's speakers"), isOn: $borrador.audio)
-                            .toggleStyle(EstiloPalanca())
-                        Toggle(a.t("Copiar y pegar entre Mac y Linux", "Copy and paste between Mac and Linux"), isOn: $borrador.portapapeles)
-                            .toggleStyle(EstiloPalanca())
-                        Toggle(a.t("Mandar a Linux los atajos del sistema", "Send system shortcuts to Linux"), isOn: $borrador.atajosDelSistema)
-                            .toggleStyle(EstiloPalanca())
-                    }
+            // Si la lista cabe en la pantalla se muestra completa; si no, se puede recorrer.
+            ViewThatFits(in: .vertical) {
+                lista
+                ScrollView {
+                    lista
                 }
             }
+            .frame(maxHeight: altoMaximoLista)
 
             if suspendida {
                 Text(a.t("Esta cápsula está suspendida. Si cambias CPU, RAM, ISO, carpeta, pantalla, sonido o portapapeles, el estado guardado se descarta y arrancará desde cero.",
@@ -182,7 +88,7 @@ struct FormularioCapsula: View {
                 }
                 .buttonStyle(EstiloBotonConsola(tono: .principal))
                 .keyboardShortcut(.defaultAction)
-                .disabled(!nombreValido || (esNueva && revisionDestino.error != nil))
+                .disabled(!nombreValido || (esNueva && (revisionDestino.error != nil || !discoValido)))
             }
         }
         .padding(26)
@@ -201,12 +107,219 @@ struct FormularioCapsula: View {
         .tint(tema.acento)
     }
 
+    // MARK: - La lista de ajustes
+
+    @ViewBuilder
+    private var lista: some View {
+        let a = ajustes
+        let tema = a.tema
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 14) {
+            GridRow {
+                etiqueta(a.t("Nombre", "Name"))
+                TextField(a.t("Por ejemplo: Ubuntu de pruebas", "For example: Test Ubuntu"), text: $borrador.nombre)
+                    .textFieldStyle(.roundedBorder)
+            }
+            GridRow {
+                etiqueta(a.t("Procesadores", "Processors"))
+                filaProcesadores
+            }
+            GridRow {
+                etiqueta("RAM")
+                HStack(spacing: 10) {
+                    Slider(value: memoriaGB, in: 2...Double(Limites.memoriaMaximaMB / 1024), step: 1)
+                    Text(Formato.memoria(borrador.memoriaMB))
+                        .font(.system(size: 13, design: .monospaced))
+                        .foregroundStyle(tema.texto)
+                        .frame(width: 64, alignment: .trailing)
+                }
+            }
+            GridRow {
+                etiqueta(a.t("Disco", "Disk"))
+                if esNueva {
+                    filaDisco
+                } else {
+                    Text(a.t("\(borrador.discoGB) GB (se fija al crearla)", "\(borrador.discoGB) GB (fixed at creation)"))
+                        .foregroundStyle(tema.textoSuave)
+                }
+            }
+            GridRow {
+                etiqueta(a.t("Dónde se guarda", "Stored on"))
+                if esNueva {
+                    filaDestino
+                } else {
+                    Text(biblioteca.descripcionLugar(borrador.id, a))
+                        .foregroundStyle(tema.textoSuave)
+                        .lineLimit(1)
+                }
+            }
+            GridRow {
+                etiqueta("ISO")
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text(nombreISO)
+                            .foregroundStyle(tema.texto)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 8)
+                        Button(a.t("Elegir…", "Choose…")) {
+                            if let ruta = Elegir.iso(a) { borrador.rutaISO = ruta }
+                        }
+                        if borrador.rutaISO != nil {
+                            Button(a.t("Quitar", "Remove")) { borrador.rutaISO = nil }
+                        }
+                    }
+                    Text(pistaArquitectura)
+                        .font(.system(size: 12))
+                        .foregroundStyle(tema.textoSuave)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            GridRow {
+                etiqueta(a.t("Carpeta compartida", "Shared folder"))
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text(borrador.rutaCompartida ?? a.t("Ninguna", "None"))
+                            .foregroundStyle(tema.texto)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 8)
+                        Button(a.t("Elegir…", "Choose…")) {
+                            if let ruta = Elegir.carpeta(a) { borrador.rutaCompartida = ruta }
+                        }
+                        if borrador.rutaCompartida != nil {
+                            Button(a.t("Quitar", "Remove")) { borrador.rutaCompartida = nil }
+                        }
+                    }
+                    if borrador.rutaCompartida != nil {
+                        Toggle(a.t("Solo lectura para Linux", "Read-only for Linux"), isOn: $borrador.compartidaSoloLectura)
+                            .toggleStyle(EstiloPalanca())
+                        AvisoCarpetaAmplia(ruta: borrador.rutaCompartida, soloLectura: borrador.compartidaSoloLectura)
+                    }
+                }
+            }
+            GridRow {
+                etiqueta(a.t("Pantalla", "Display"))
+                VStack(alignment: .leading, spacing: 4) {
+                    Picker(a.t("Pantalla", "Display"), selection: resolucion) {
+                        ForEach(FormularioCapsula.resoluciones, id: \.self) { valor in
+                            Text(valor).tag(valor)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 160)
+                    Toggle(a.t("Ajustar la resolución al tamaño de la ventana", "Match the resolution to the window size"),
+                           isOn: pantallaAdaptable)
+                        .toggleStyle(EstiloPalanca())
+                        .help(a.t("Encendida, Linux cambia de resolución con la ventana y con la pantalla completa. Apágala si se ve diminuto o va lento: usará la resolución de arriba, ampliada.",
+                                  "On, Linux changes resolution with the window and with full screen. Turn it off if it looks tiny or runs slowly: it will use the resolution above, scaled up."))
+                }
+            }
+            GridRow {
+                etiqueta(a.t("Integración", "Integration"))
+                VStack(alignment: .leading, spacing: 2) {
+                    Toggle(a.t("Sonido de Linux en las bocinas del Mac", "Linux sound on the Mac's speakers"), isOn: $borrador.audio)
+                        .toggleStyle(EstiloPalanca())
+                    Toggle(a.t("Copiar y pegar entre Mac y Linux", "Copy and paste between Mac and Linux"), isOn: $borrador.portapapeles)
+                        .toggleStyle(EstiloPalanca())
+                    Toggle(a.t("Mandar a Linux los atajos del sistema", "Send system shortcuts to Linux"), isOn: $borrador.atajosDelSistema)
+                        .toggleStyle(EstiloPalanca())
+                }
+            }
+        }
+    }
+
     private func etiqueta(_ texto: String) -> some View {
         Text(texto)
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(ajustes.tema.textoSuave)
             .gridColumnAlignment(.trailing)
     }
+
+    // MARK: - Procesadores
+
+    /// En un Mac Intel, macOS cuenta dos hilos por cada núcleo: se dicen las dos cifras para no dar de más.
+    private var filaProcesadores: some View {
+        let a = ajustes
+        let tema = a.tema
+        let hilos = Limites.nucleos
+        let fisicos = Limites.nucleosFisicos
+        let texto = fisicos < hilos
+            ? a.t("\(borrador.cpus) de \(hilos) hilos · \(fisicos) núcleos", "\(borrador.cpus) of \(hilos) threads · \(fisicos) cores")
+            : a.t("\(borrador.cpus) de \(hilos) núcleos", "\(borrador.cpus) of \(hilos) cores")
+        return VStack(alignment: .leading, spacing: 6) {
+            Stepper(value: $borrador.cpus, in: 1...Limites.cpuMaximo) {
+                Text(texto)
+                    .foregroundStyle(tema.texto)
+            }
+            if fisicos < hilos && borrador.cpus > fisicos {
+                Text(a.t("Tu Mac tiene \(fisicos) núcleos y \(hilos) hilos. Con más de \(fisicos), la cápsula gana poco y le deja menos a macOS.",
+                         "Your Mac has \(fisicos) cores and \(hilos) threads. Above \(fisicos), the capsule gains little and leaves less for macOS."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    // MARK: - Disco
+
+    /// El tamaño del disco se escribe en GB, con la cantidad exacta; las flechas suben y bajan de uno en uno.
+    private var filaDisco: some View {
+        let a = ajustes
+        let tema = a.tema
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                TextField("", text: $textoDisco)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 13, design: .monospaced))
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 74)
+                    .accessibilityLabel(a.t("Tamaño del disco en gigabytes", "Disk size in gigabytes"))
+                    .onChange(of: textoDisco) { _, nuevo in
+                        alEscribirDisco(nuevo)
+                    }
+                Text("GB")
+                    .font(.system(size: 13, design: .monospaced))
+                    .foregroundStyle(tema.texto)
+                Stepper(a.t("Tamaño del disco", "Disk size"), value: discoConFlechas, in: Limites.discoMinimoGB...Limites.discoMaximoGB)
+                    .labelsHidden()
+                Text(a.t("Crece conforme lo llenas.", "Grows as you fill it."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(tema.textoSuave)
+            }
+            if !discoValido {
+                Text(a.t("Escribe un número entero entre \(Limites.discoMinimoGB) y \(Limites.discoMaximoGB).",
+                         "Type a whole number between \(Limites.discoMinimoGB) and \(Limites.discoMaximoGB)."))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(tema.peligro)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Deja solo dígitos en el campo y pasa el tamaño al borrador cuando está dentro del rango.
+    private func alEscribirDisco(_ texto: String) {
+        let digitos = String(texto.filter { $0.isASCII && $0.isNumber }.prefix(5))
+        if digitos != texto {
+            textoDisco = digitos
+            return
+        }
+        if let gb = Int(digitos), (Limites.discoMinimoGB...Limites.discoMaximoGB).contains(gb) {
+            borrador.discoGB = gb
+        }
+    }
+
+    private var discoConFlechas: Binding<Int> {
+        Binding(
+            get: { borrador.discoGB },
+            set: { valor in
+                let gb = min(max(valor, Limites.discoMinimoGB), Limites.discoMaximoGB)
+                borrador.discoGB = gb
+                textoDisco = String(gb)
+            })
+    }
+
+    // MARK: - Dónde se guarda
 
     /// Revisa si la cápsula cabe y funciona bien donde se va a guardar.
     private var revisionDestino: RevisionDestino {
@@ -266,6 +379,8 @@ struct FormularioCapsula: View {
         return nombre + " · " + a.t("\(Formato.bytes(libres)) libres", "\(Formato.bytes(libres)) free")
     }
 
+    // MARK: - ISO, memoria y pantalla
+
     private var nombreISO: String {
         guard let ruta = borrador.rutaISO else { return ajustes.t("Ninguna", "None") }
         return URL(fileURLWithPath: ruta).lastPathComponent
@@ -301,11 +416,18 @@ struct FormularioCapsula: View {
             })
     }
 
+    private var pantallaAdaptable: Binding<Bool> {
+        Binding(
+            get: { borrador.adaptaPantalla },
+            set: { valor in borrador.pantallaAdaptable = valor })
+    }
+
     private func guardar() {
         var config = borrador
         config.nombre = config.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !config.nombre.isEmpty else { return }
         if esNueva {
+            guard discoValido else { return }
             biblioteca.crear(config, en: destino)
         } else {
             biblioteca.actualizar(config)
