@@ -38,7 +38,11 @@ struct AndromedaCapsuleApp: App {
 
 final class DelegadoApp: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Actualizador.compartido.arrancar()
+        if ModoPrueba.activo {
+            ModoPrueba.arrancar()
+        } else {
+            Actualizador.compartido.arrancar()
+        }
     }
 
     /// Si hay una versión nueva lista, se instala al cerrar la app.

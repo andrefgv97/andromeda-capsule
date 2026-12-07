@@ -4,7 +4,8 @@
 # - Si el número de versión de Recursos/Info.plist (CFBundleShortVersionString) aún no está en
 #   Releases, la publica ahí con su etiqueta (v1.0, v1.1…). Una etiqueta v* creada desde GitHub
 #   también publica o actualiza su versión.
-# - El registro de la última compilación queda en la rama registro-compilacion.
+# - Antes de publicar, abre la app y la hace recorrer todos los temas: si se cierra sola, no se publica.
+# - El registro de la última compilación y las capturas de esa prueba quedan en la rama registro-compilacion.
 name: Compilar app para Mac
 
 on:
@@ -48,16 +49,31 @@ jobs:
           grep -E "\.swift:[0-9]+:[0-9]+: error:" compilacion.log | sort -u | head -50 | \
             sed -E "s#^${GITHUB_WORKSPACE}/##; s#^([^:]+):([0-9]+):([0-9]+): error: (.*)#::error file=\1,line=\2,col=\3::\4#" || true
 
+      # Abre la app recién compilada, la hace recorrer todos los temas y le toma una captura a cada pantalla.
+      # Si la app se cierra sola, este paso falla y la versión no se publica.
+      - name: Probar que la app abre con todos los temas
+        id: probar
+        run: |
+          set -o pipefail
+          herramientas/prueba-temas.sh /tmp/prueba 2>&1 | tee prueba.log
+
       - name: Guardar el registro en la rama registro-compilacion
         if: always()
         env:
           TOKEN: ${{ github.token }}
           RESULTADO: ${{ steps.compilar.outcome }}
+          PRUEBA: ${{ steps.probar.outcome }}
         run: |
           REGISTRO=/tmp/registro
           mkdir -p "$REGISTRO"
           if [ -f compilacion.log ]; then cp compilacion.log "$REGISTRO/"; else echo "Sin registro" > "$REGISTRO/compilacion.log"; fi
-          printf "resultado: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
+          if [ -f prueba.log ]; then cp prueba.log "$REGISTRO/"; fi
+          if [ -d /tmp/prueba ]; then
+            mkdir -p "$REGISTRO/prueba"
+            cp -R /tmp/prueba/capturas "$REGISTRO/prueba/" 2>/dev/null || true
+            cp /tmp/prueba/*.log /tmp/prueba/*.txt /tmp/prueba/*.ips "$REGISTRO/prueba/" 2>/dev/null || true
+          fi
+          printf "resultado: %s\nprueba: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$PRUEBA" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
           cd "$REGISTRO"
           git init -q -b registro-compilacion
           git add -A

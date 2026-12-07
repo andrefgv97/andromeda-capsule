@@ -1,0 +1,135 @@
+import SwiftUI
+import AppKit
+
+/// Modo de prueba para la compilación automática. Con la variable de entorno CAPSULE_PRUEBA=<carpeta>,
+/// la app recorre sola todos los temas, deja en esa carpeta una marca por cada pantalla (para que el guion
+/// herramientas/prueba-temas.sh le tome una captura) y se cierra. Así GitHub comprueba que ningún tema
+/// cierra la app antes de publicar una versión. Sin esa variable, nada de esto se ejecuta.
+enum ModoPrueba {
+    static let carpeta: URL? = {
+        guard let ruta = ProcessInfo.processInfo.environment["CAPSULE_PRUEBA"], !ruta.isEmpty else { return nil }
+        return URL(fileURLWithPath: ruta, isDirectory: true)
+    }()
+
+    static var activo: Bool { carpeta != nil }
+
+    private enum Paso {
+        case tema(TemaID)
+        case esperar(Double)
+        /// Deja la marca de una pantalla y espera a que le tomen la captura.
+        case marca(String)
+        case accion(() -> Void)
+    }
+
+    private static var pasos: [Paso] = []
+    private static var capsulaDePrueba: UUID?
+
+    static func arrancar() {
+        guard let carpeta = carpeta else { return }
+        try? FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
+        let pedidos = (ProcessInfo.processInfo.environment["CAPSULE_PRUEBA_TEMAS"] ?? "")
+            .split(separator: ",")
+            .compactMap { TemaID(rawValue: String($0)) }
+        let temas: [TemaID] = pedidos.isEmpty ? TemaID.allCases : pedidos
+
+        var lista: [Paso] = [
+            .esperar(2.5),
+            .accion { NSApp.activate() },
+            .esperar(0.5),
+            .marca("0-arranque"),
+        ]
+        // 1. Cada tema con la lista de cápsulas vacía.
+        for tema in temas {
+            lista += [.tema(tema), .esperar(1.6), .marca("1-\(tema.rawValue)")]
+        }
+        // 2. Cambios rápidos de tema, dos vueltas.
+        for _ in 0..<2 {
+            for tema in temas {
+                lista += [.tema(tema), .esperar(0.35)]
+            }
+        }
+        lista.append(.marca("2-cambios-rapidos"))
+        // 3. Cada tema con una cápsula de prueba en la lista.
+        lista += [.accion { crearCapsula() }, .esperar(2.0)]
+        for tema in temas {
+            lista += [.tema(tema), .esperar(1.6), .marca("3-\(tema.rawValue)")]
+        }
+        // 4. El formulario de cápsula nueva.
+        lista += [
+            .accion { Biblioteca.compartida.mostrarNuevaCapsula = true },
+            .esperar(1.8),
+            .marca("4-formulario"),
+            .accion { Biblioteca.compartida.mostrarNuevaCapsula = false },
+            .esperar(0.8),
+        ]
+        // 9. Limpieza y cierre normal.
+        lista += [
+            .accion { borrarCapsula() },
+            .esperar(1.0),
+            .marca("9-fin"),
+            .accion { NSApp.terminate(nil) },
+        ]
+        pasos = lista
+        siguiente()
+    }
+
+    private static func siguiente() {
+        guard !pasos.isEmpty else { return }
+        let paso = pasos.removeFirst()
+        switch paso {
+        case .tema(let tema):
+            Ajustes.compartidos.temaID = tema
+            DispatchQueue.main.async { siguiente() }
+        case .esperar(let segundos):
+            DispatchQueue.main.asyncAfter(deadline: .now() + segundos) { siguiente() }
+        case .marca(let nombre):
+            marcar(nombre)
+        case .accion(let accion):
+            accion()
+            DispatchQueue.main.async { siguiente() }
+        }
+    }
+
+    /// Escribe <nombre>.listo con el número de la ventana visible y sigue cuando aparece <nombre>.hecho.
+    private static func marcar(_ nombre: String) {
+        guard let carpeta = carpeta else { return }
+        let listo = carpeta.appendingPathComponent("\(nombre).listo")
+        let hecho = carpeta.appendingPathComponent("\(nombre).hecho")
+        try? "\(ventanaVisible())".write(to: listo, atomically: true, encoding: .utf8)
+        esperarCaptura(hecho, intentos: 60)
+    }
+
+    private static func esperarCaptura(_ hecho: URL, intentos: Int) {
+        if intentos <= 0 || FileManager.default.fileExists(atPath: hecho.path) {
+            siguiente()
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            esperarCaptura(hecho, intentos: intentos - 1)
+        }
+    }
+
+    /// El número de la ventana principal o, si tiene una hoja abierta (un formulario), el de la hoja.
+    private static func ventanaVisible() -> Int {
+        let principal = NSApp.windows.first { ventana in
+            ventana.isVisible && ventana.styleMask.contains(.titled) && ventana.sheetParent == nil
+        }
+        if let hoja = principal?.attachedSheet {
+            return hoja.windowNumber
+        }
+        return principal?.windowNumber ?? 0
+    }
+
+    private static func crearCapsula() {
+        var config = ConfigCapsula.borrador()
+        config.nombre = "Ubuntu de prueba"
+        capsulaDePrueba = config.id
+        Biblioteca.compartida.crear(config)
+    }
+
+    private static func borrarCapsula() {
+        if let id = capsulaDePrueba {
+            Biblioteca.compartida.eliminar(id)
+        }
+    }
+}
