@@ -68,12 +68,15 @@ jobs:
       - name: Empaquetar la app
         run: ditto -c -k --keepParent "build/Andromeda Capsule.app" "Andromeda-Capsule-mac.zip"
 
+      # Copia de cada compilación por unos días. Si el espacio de artefactos de la cuenta está lleno,
+      # no detiene nada: la app de cada versión vive en Releases.
       - name: Subir la app como artefacto
         uses: actions/upload-artifact@v6
+        continue-on-error: true
         with:
           name: Andromeda-Capsule-mac
           path: Andromeda-Capsule-mac.zip
-          retention-days: 30
+          retention-days: 3
 
       - name: Publicar la versión en Releases
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
