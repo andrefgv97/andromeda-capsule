@@ -27,6 +27,10 @@ final class Ajustes: ObservableObject {
     @Published var sonidos: Bool {
         didSet { UserDefaults.standard.set(sonidos, forKey: "sonidos") }
     }
+    /// Buscar, descargar e instalar versiones nuevas sin reinstalar a mano.
+    @Published var actualizarSola: Bool {
+        didSet { UserDefaults.standard.set(actualizarSola, forKey: "actualizarSola") }
+    }
 
     private init() {
         let d = UserDefaults.standard
@@ -36,6 +40,7 @@ final class Ajustes: ObservableObject {
         _opacidadPaneles = Published(initialValue: (d.object(forKey: "opacidadPaneles") as? Double) ?? 0.80)
         _fondoAnimado = Published(initialValue: (d.object(forKey: "fondoAnimado") as? Bool) ?? true)
         _sonidos = Published(initialValue: (d.object(forKey: "sonidos") as? Bool) ?? true)
+        _actualizarSola = Published(initialValue: (d.object(forKey: "actualizarSola") as? Bool) ?? true)
     }
 
     var tema: Tema { Tema.de(temaID) }

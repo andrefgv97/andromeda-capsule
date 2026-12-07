@@ -12,6 +12,13 @@ xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 
 Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon.
 
+## Novedades de la 1.2
+
+- **Se actualiza sola.** Busca versiones nuevas en GitHub al abrirla y cada seis horas, las descarga, comprueba que lleguen completas y con su firma intacta, y se instala cuando cierras la app. **Reiniciar y actualizar** la instala al momento. Se controla en **Cabina → Actualizar sola** y en **Andromeda Capsule → Buscar actualizaciones…**.
+- Si el repositorio es privado, pega en **Cabina** una llave de GitHub de solo lectura para recibir las versiones nuevas.
+
+Esta es la última versión que instalas a mano: las siguientes llegan solas.
+
 ## Novedades de la 1.1
 
 - **Cápsulas en discos externos.** Al crear una cápsula, en «Dónde se guarda» eliges un disco externo (o cualquier carpeta) y corre desde ahí sin ocupar espacio en tu Mac. La app revisa el disco antes de crearla: avisa si no es APFS y no deja usar discos de solo lectura ni FAT32.

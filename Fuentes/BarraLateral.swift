@@ -36,6 +36,7 @@ struct BarraLateral: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
             .panelConsola()
+            PlacaActualizacion()
             PanelAjustes(mostrarTutorial: $mostrarTutorial)
         }
     }
@@ -130,6 +131,7 @@ struct LuzEstado: View {
 
 struct PanelAjustes: View {
     @EnvironmentObject var ajustes: Ajustes
+    @EnvironmentObject var actualizador: Actualizador
     @Binding var mostrarTutorial: Bool
 
     var body: some View {
@@ -153,6 +155,24 @@ struct PanelAjustes: View {
                 .toggleStyle(EstiloPalanca())
             Toggle(a.t("Sonidos de misión", "Mission sounds"), isOn: $ajustes.sonidos)
                 .toggleStyle(EstiloPalanca())
+            Toggle(a.t("Actualizar sola", "Update automatically"), isOn: $ajustes.actualizarSola)
+                .toggleStyle(EstiloPalanca())
+            HStack(alignment: .center, spacing: 8) {
+                Text(actualizador.textoEstado(a))
+                    .font(.system(size: 11))
+                    .foregroundStyle(tema.textoSuave)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button(a.t("Buscar", "Check")) {
+                    actualizador.buscar(manual: true)
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal))
+                .disabled(actualizador.ocupado)
+            }
+            if actualizador.necesitaLlave || actualizador.tieneLlave {
+                CampoLlave()
+            }
             HStack(spacing: 8) {
                 Picker(a.t("Idioma", "Language"), selection: $ajustes.idioma) {
                     ForEach(Idioma.allCases) { idioma in
@@ -176,5 +196,83 @@ struct PanelAjustes: View {
         Binding(
             get: { 1 - ajustes.opacidadPaneles },
             set: { valor in ajustes.opacidadPaneles = 1 - valor })
+    }
+}
+
+// MARK: - Actualizaciones
+
+/// Aviso de versión nueva: llega como una transmisión desde la Tierra.
+struct PlacaActualizacion: View {
+    @EnvironmentObject var ajustes: Ajustes
+    @EnvironmentObject var biblioteca: Biblioteca
+    @EnvironmentObject var actualizador: Actualizador
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        if let version = actualizador.versionLista {
+            VStack(alignment: .leading, spacing: 8) {
+                Anunciador(texto: a.t("Transmisión", "Transmission"), activo: true, color: tema.exito, parpadea: true)
+                Text(a.t("Llegó la versión \(version)", "Version \(version) arrived"))
+                    .font(tema.titulo(22))
+                    .foregroundStyle(tema.texto)
+                Text(a.actualizarSola
+                     ? a.t("Se instala sola cuando cierres la app.", "It installs itself when you quit the app.")
+                     : a.t("Reinicia la app para instalarla.", "Restart the app to install it."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let aviso = actualizador.avisoInstalacion {
+                    Text(aviso)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(tema.peligro)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button(a.t("Reiniciar y actualizar", "Restart and update")) {
+                    actualizador.reiniciarYActualizar()
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .principal, expandir: true))
+                .disabled(!biblioteca.activas.isEmpty)
+                .help(biblioteca.activas.isEmpty
+                      ? a.t("Cierra la app y la abre ya actualizada.", "Quits the app and opens it already updated.")
+                      : a.t("Apaga o suspende las cápsulas en órbita antes de actualizar.",
+                            "Shut down or suspend the capsules in orbit before updating."))
+            }
+            .panelConsola(relleno: 14)
+        }
+    }
+}
+
+/// Una llave de GitHub de solo lectura, por si el repositorio es privado.
+struct CampoLlave: View {
+    @EnvironmentObject var ajustes: Ajustes
+    @EnvironmentObject var actualizador: Actualizador
+    @State private var texto = ""
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        VStack(alignment: .leading, spacing: 6) {
+            Text(actualizador.tieneLlave
+                 ? a.t("Llave de GitHub guardada en esta Mac.", "GitHub key saved on this Mac.")
+                 : a.t("Repositorio privado: pega una llave de GitHub de solo lectura.", "Private repository: paste a read-only GitHub key."))
+                .font(.system(size: 11))
+                .foregroundStyle(tema.textoSuave)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6) {
+                SecureField("github_pat_…", text: $texto)
+                    .textFieldStyle(.roundedBorder)
+                Button(a.t("Guardar", "Save")) {
+                    actualizador.guardarLlave(texto)
+                    texto = ""
+                }
+                .disabled(texto.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if actualizador.tieneLlave {
+                    Button(a.t("Borrar", "Remove")) {
+                        actualizador.guardarLlave("")
+                    }
+                }
+            }
+        }
     }
 }

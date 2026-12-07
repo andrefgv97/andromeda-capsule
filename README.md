@@ -4,10 +4,11 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.1** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.2** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
+- **Se actualiza sola:** descarga, revisa e instala las versiones nuevas de Releases sin reinstalar a mano.
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
 - **Medidor de oxígeno (RAM):** usa el globo de memoria de virtio. La aguja marca cuánta RAM le prestas a la cápsula; lo que baje regresa a tu Mac.
@@ -23,7 +24,16 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 
 En **Releases** está `Andromeda-Capsule-mac.zip`, compilada en un Mac de GitHub para Apple Silicon e Intel. Como no está notarizada por Apple, la primera vez macOS pide permiso: **Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos**.
 
-Cada cambio en `main` se compila solo con GitHub Actions (`.github/workflows/compilar-mac.yml`) y el registro de la última compilación queda en la rama `registro-compilacion`. Para publicar una versión nueva, sube el número de `CFBundleShortVersionString` en `Recursos/Info.plist` (por ejemplo, a 1.1): al compilar `main`, la app se publica sola en Releases.
+Cada cambio en `main` se compila solo con GitHub Actions (`.github/workflows/compilar-mac.yml`) y el registro de la última compilación queda en la rama `registro-compilacion`. Para publicar una versión nueva, sube el número de `CFBundleShortVersionString` en `Recursos/Info.plist` (por ejemplo, a 1.3): al compilar `main`, la app se publica sola en Releases.
+
+## Actualizaciones
+
+Desde la 1.2, la app se actualiza sola. Al abrirla y cada seis horas busca la última versión en Releases; si hay una más nueva, la descarga, comprueba su huella SHA-256 con la que publica GitHub, revisa que sea Andromeda Capsule con la versión anunciada y que su firma esté intacta, y la instala cuando cierras la app. **Reiniciar y actualizar** la instala al momento (con las cápsulas apagadas o suspendidas). Se controla en **Cabina → Actualizar sola** y en **Andromeda Capsule → Buscar actualizaciones…**.
+
+- **Repositorio público:** funciona sin configurar nada.
+- **Repositorio privado:** GitHub solo deja leer sus versiones con una llave. Crea una en **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens**, con acceso solo a `andromeda-capsule` y el permiso **Contents: Read-only**, y pégala en **Cabina**. Se guarda solo en esta Mac, en un archivo que únicamente tu usuario puede leer.
+- La app tiene que estar en una carpeta donde puedas escribir, como Aplicaciones. Si macOS no deja cambiarla, activa Andromeda Capsule en **Ajustes del Sistema → Privacidad y seguridad → Gestión de apps**.
+- Como la app no lleva una firma de Apple, macOS puede volver a pedir algunos permisos después de actualizarse, como el acceso a un disco externo.
 
 ## Compilar en tu Mac (sin Xcode)
 
@@ -82,4 +92,4 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
 
-Highlights: EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+Highlights: EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.

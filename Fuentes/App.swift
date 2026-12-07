@@ -6,16 +6,23 @@ struct AndromedaCapsuleApp: App {
     @NSApplicationDelegateAdaptor(DelegadoApp.self) private var delegado
     @StateObject private var biblioteca = Biblioteca.compartida
     @StateObject private var ajustes = Ajustes.compartidos
+    @StateObject private var actualizador = Actualizador.compartido
 
     var body: some Scene {
         WindowGroup("Andromeda Capsule") {
             VistaPrincipal()
                 .environmentObject(biblioteca)
                 .environmentObject(ajustes)
+                .environmentObject(actualizador)
                 .frame(minWidth: 1100, minHeight: 720)
         }
         .defaultSize(width: 1360, height: 880)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button(ajustes.t("Buscar actualizaciones…", "Check for Updates…")) {
+                    actualizador.buscar(manual: true)
+                }
+            }
             CommandGroup(replacing: .newItem) {
                 Button(ajustes.t("Nueva cápsula…", "New capsule…")) {
                     biblioteca.mostrarNuevaCapsula = true
@@ -30,6 +37,15 @@ struct AndromedaCapsuleApp: App {
 }
 
 final class DelegadoApp: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Actualizador.compartido.arrancar()
+    }
+
+    /// Si hay una versión nueva lista, se instala al cerrar la app.
+    func applicationWillTerminate(_ notification: Notification) {
+        Actualizador.compartido.instalarAlSalir()
+    }
+
     /// Si hay cápsulas encendidas, pregunta antes de salir: cerrar la app las apaga de golpe.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if Biblioteca.compartida.capsulasActivas.isEmpty {
