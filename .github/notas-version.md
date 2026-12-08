@@ -14,6 +14,10 @@ Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** no hay que bajarlo a mano: la app lo descarga sola (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
 
+## Novedades de la 1.11
+
+- **Aceleración 3D dentro de Linux con el motor GPU.** El motor ya lleva Vulkan (Venus) a la GPU de la Mac; ahora **Preparar Linux** trae los dos pasos que faltaban del lado de Linux, en Fedora: un comando que instala el Mesa con el arreglo para libkrun (el del COPR que usan Podman y Lima) y lo fija, y otro para comprobar que Linux ve «Virtio-GPU Venus» con la GPU de tu Mac. Sirve para juegos y programas con Vulkan; el escritorio sigue dibujándose igual.
+
 ## Novedades de la 1.10
 
 - **Copiar y pegar con el motor GPU.** El texto que copias en la Mac se pega en Linux y al revés, también cuando la cápsula corre con el motor GPU. Usa el mismo spice-vdagent de Linux que el motor normal, así que si ya te funcionaba ahí, no hay que hacer nada más. Se enciende y apaga con «Copiar y pegar entre Mac y Linux», en Integración.

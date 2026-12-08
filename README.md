@@ -92,7 +92,15 @@ Lo que hay en esta primera etapa: arranque EFI desde el disco de la cápsula, la
 
 **Portapapeles (1.10):** el motor agrega un virtio-console con un puerto `com.redhat.spice.0` (`krun_add_virtio_console_multiport` y `krun_add_console_port_inout`, unido a dos tubos) y habla ahí el protocolo del agente SPICE, como el `qemu-vdagent` de QEMU: anuncia el portapapeles por demanda (sin selecciones ni números de serie), pide el texto en cuanto Linux copia algo y le avisa a Linux cuando cambia el portapapeles de la Mac. En Linux lo atiende el mismo spice-vdagent que con el motor de Apple.
 
-Lo que falta: sonido (el virtio-snd de libkrun solo tiene salida a PipeWire, que no existe en macOS: haría falta escribirle una salida a CoreAudio) y Mesa con Venus dentro de Linux para que la aceleración 3D se use de verdad. Mientras una cápsula corre con un motor, el otro no puede abrir su disco: los dos lo tienen bajo un candado (`motor.candado`, dentro de la cápsula).
+**Aceleración 3D (1.11):** del lado de la Mac todo está listo (virglrenderer con Venus y MoltenVK). Dentro de Linux hace falta un Mesa con el arreglo para libkrun; en Fedora, **Preparar Linux** da el comando, el mismo que usan Podman y Lima con krunkit:
+
+```bash
+sudo dnf install -y dnf-plugins-core dnf-plugin-versionlock llvm18-libs mesa-vulkan-drivers vulkan-tools && sudo dnf copr enable -y slp/mesa-libkrun-vulkan && V=$(dnf repoquery -q --available --repoid=copr:copr.fedorainfracloud.org:slp:mesa-libkrun-vulkan --latest-limit=1 --qf '%{evr}' mesa-vulkan-drivers) && sudo dnf downgrade -y "mesa-vulkan-drivers-$V" && sudo dnf versionlock add "mesa-vulkan-drivers-$V"
+```
+
+Con `vulkaninfo --summary` debe aparecer «Virtio-GPU Venus» con la GPU de la Mac. El escritorio sigue con su dibujo de siempre: la aceleración es para lo que usa Vulkan (juegos con DXVK, llama.cpp…).
+
+Lo que falta: sonido (el virtio-snd de libkrun solo tiene salida a PipeWire, que no existe en macOS: haría falta escribirle una salida a CoreAudio) y que el escritorio también use la GPU. Mientras una cápsula corre con un motor, el otro no puede abrir su disco: los dos lo tienen bajo un candado (`motor.candado`, dentro de la cápsula).
 
 El motor es una app aparte dentro de la principal (`Contents/Helpers/Motor GPU.app`, firmada con el permiso `com.apple.security.hypervisor`). `motor/construir-libkrun.sh` compila libkrun 1.19.8 y junta sus bibliotecas (virglrenderer, libepoxy, MoltenVK) y el firmware EFI de krunkit; `motor/construir-gvproxy.sh` compila gvproxy (Go, sin cgo) con las licencias de sus módulos; `motor/construir-motor.sh` compila el motor, mete gvproxy en `Contents/MacOS` y comprueba que todo cargue, que gvproxy abra su socket y que libkrun acepte la red y las dos carpetas. Las licencias de cada pieza van dentro del motor, en `Resources/LICENCIAS` y `Resources/AVISOS.txt`.
 

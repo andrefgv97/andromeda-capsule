@@ -187,6 +187,12 @@ struct HojaMotorGPU: View {
     /// Con el motor GPU el disco de Linux se conecta de otra forma (virtio-mmio en vez de PCI). Linux solo mete en
     /// su arranque los controladores de los discos que ve, así que hay que pedirle que meta todos. Sirve para
     /// dracut (Fedora y Ubuntu 25.10 o más nuevo) y para initramfs-tools (Debian y Ubuntu anteriores).
+    /// Aceleración 3D (Vulkan con Venus) en Fedora: el Mesa con el arreglo para libkrun (las páginas de 16 KB de la
+    /// Mac), del COPR que usan Podman y Lima con krunkit, fijado para que una actualización no lo reemplace.
+    static let comando3D = "sudo dnf install -y dnf-plugins-core dnf-plugin-versionlock llvm18-libs mesa-vulkan-drivers vulkan-tools && sudo dnf copr enable -y slp/mesa-libkrun-vulkan && V=$(dnf repoquery -q --available --repoid=copr:copr.fedorainfracloud.org:slp:mesa-libkrun-vulkan --latest-limit=1 --qf '%{evr}' mesa-vulkan-drivers) && sudo dnf downgrade -y \"mesa-vulkan-drivers-$V\" && sudo dnf versionlock add \"mesa-vulkan-drivers-$V\""
+    /// Para comprobarla: debe decir «Virtio-GPU Venus» y el nombre de la GPU de la Mac.
+    static let comandoProbar3D = "vulkaninfo --summary | grep -i -A1 deviceName"
+
     static let comandoPreparar = "if command -v dracut > /dev/null; then echo 'hostonly=\"no\"' | sudo tee /etc/dracut.conf.d/andromeda-gpu.conf && sudo dracut --force --regenerate-all; else echo virtio_mmio | sudo tee -a /etc/initramfs-tools/modules && sudo update-initramfs -u -k all; fi"
 
     var body: some View {
@@ -207,8 +213,8 @@ struct HojaMotorGPU: View {
             .padding(.top, 20)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(a.t("El motor GPU arranca la cápsula con libkrun en vez del motor de Apple. Linux recibe una tarjeta de video que puede llevar sus gráficos 3D a la GPU de la Mac, y también red, portapapeles, la carpeta compartida y la esclusa de carga (los mismos que con el motor normal). Todavía no tiene sonido, y la aceleración 3D dentro de Linux llega en la siguiente versión.",
-                             "The GPU engine boots the capsule with libkrun instead of Apple's engine. Linux gets a video card that can send its 3D graphics to the Mac's GPU, plus network, clipboard, the shared folder and the cargo airlock (the same ones as with the normal engine). It has no sound yet, and 3D acceleration inside Linux comes in the next version."))
+                    Text(a.t("El motor GPU arranca la cápsula con libkrun en vez del motor de Apple. Linux recibe una tarjeta de video que puede llevar sus gráficos 3D a la GPU de la Mac, y también red, portapapeles, la carpeta compartida y la esclusa de carga (los mismos que con el motor normal). Todavía no tiene sonido. Para la aceleración 3D, Linux necesita el Mesa de libkrun (pasos 6 y 7, en Fedora).",
+                             "The GPU engine boots the capsule with libkrun instead of Apple's engine. Linux gets a video card that can send its 3D graphics to the Mac's GPU, plus network, clipboard, the shared folder and the cargo airlock (the same ones as with the normal engine). It has no sound yet. For 3D acceleration, Linux needs libkrun's Mesa (steps 6 and 7, on Fedora)."))
                         .font(.system(size: 14))
                         .foregroundStyle(tema.textoSuave)
                         .fixedSize(horizontal: false, vertical: true)
@@ -269,6 +275,16 @@ struct HojaMotorGPU: View {
                 texto: a.t("Apágalo desde el menú de Linux, con Apagar en la consola o cerrando su ventana. Si Linux no responde, la ventana ofrece forzar el apagado, y en la consola está ABORTAR bajo su tapa. Lo que dice el motor queda en Registro.",
                            "Shut it down from the Linux menu, with Shut down in the console or by closing its window. If Linux doesn't respond, the window offers to force it off, and the console has ABORT under its cover. What the engine says goes to Log."),
                 comando: nil),
+            VistaTutorial.Paso(
+                titulo: a.t("Aceleración 3D (Fedora, una sola vez)", "3D acceleration (Fedora, just once)"),
+                texto: a.t("El motor ya lleva Vulkan (Venus) a la GPU de la Mac; dentro de Linux hace falta un Mesa con el arreglo para libkrun. En Fedora, con el motor GPU y la red, pega esto: instala ese Mesa (del COPR que usan Podman y Lima) y lo fija para que las actualizaciones no lo cambien. Sirve para juegos y programas con Vulkan; el escritorio sigue igual.",
+                           "The engine already sends Vulkan (Venus) to the Mac's GPU; inside Linux you need a Mesa with the libkrun fix. On Fedora, with the GPU engine and its network, paste this: it installs that Mesa (from the COPR that Podman and Lima use) and pins it so updates don't replace it. It's for games and apps that use Vulkan; the desktop stays the same."),
+                comando: HojaMotorGPU.comando3D),
+            VistaTutorial.Paso(
+                titulo: a.t("Comprueba la aceleración 3D", "Check 3D acceleration"),
+                texto: a.t("Debe aparecer «Virtio-GPU Venus» con el nombre de la GPU de tu Mac (por ejemplo, Apple M1 Max). Si dice «llvmpipe», Linux sigue dibujando con el procesador: revisa el paso anterior.",
+                           "It should show “Virtio-GPU Venus” with your Mac's GPU name (for example, Apple M1 Max). If it says “llvmpipe”, Linux is still drawing with the processor: check the previous step."),
+                comando: HojaMotorGPU.comandoProbar3D),
         ]
     }
 }
