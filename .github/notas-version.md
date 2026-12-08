@@ -14,6 +14,13 @@ Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** (Intel) y **Andromeda-Capsule-QEMU-arm64.zip** (Apple Silicon) no hay que bajarlos a mano: la app descarga el de tu Mac (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
 
+## Novedades de la 1.14
+
+- **Descargar Andromeda Linux.** En la lista de prevuelo de una cápsula Linux sin ISO (y en el formulario), **Descargar Andromeda Linux** baja la última versión para tu Mac (x86_64 en Intel, aarch64 en Apple Silicon) desde las versiones de [andromeda-linux](https://github.com/andrefgv97/andromeda-linux/releases), y al terminar la conecta sola a la cápsula.
+- Se baja en partes (GitHub no acepta archivos de más de 2 GiB): cada parte se revisa con su SHA-256 al unirla, y la ISO entera otra vez al final. Si se corta, sigue desde la última parte completa. Antes de empezar revisa que haya espacio.
+- Si ya la descargaste, **Usar Andromeda Linux** la conecta a otra cápsula sin bajarla de nuevo; cuando salga una versión nueva, la app lo dice.
+- **Arreglo importante para Windows:** la revisión de las descargas (el paquete QEMU y los controladores virtio-win) fallaba siempre al llegar al final del archivo, así que en una Mac de verdad decía que la descarga «no pasó la revisión». Ya no.
+
 ## Novedades de la 1.13.1
 
 - En macOS 26 y más nuevos, el parche de la misión tenía encima un cuadro negro (en la pantalla de bienvenida, en la lista de misiones y en el encabezado de cada cápsula). Ya no: los círculos del parche y del medidor de oxígeno se dibujan de otra forma.

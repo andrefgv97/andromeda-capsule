@@ -4,7 +4,7 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.13.1** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.14** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
@@ -12,6 +12,7 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 - **Windows 11 (macOS 15 o más nuevo):** cápsulas de Windows que corren con [QEMU](https://www.qemu.org) en su propia ventana (con nombre e ícono propios en el Dock), con UEFI compatible con Arranque seguro y TPM 2.0, portapapeles de texto y una carpeta de la Mac por la red. En Mac con Intel, Windows para PC (x64); en Apple Silicon, **Windows 11 para ARM (experimental)**. QEMU se descarga la primera vez que se usa, y los controladores virtio-win con un botón.
 - **Motor GPU (experimental, Mac con Apple Silicon y macOS 15 o más nuevo):** arranca una cápsula con [libkrun](https://github.com/containers/libkrun) en vez del hipervisor de Apple, en su propia ventana, con una tarjeta de video virtual que puede llevar los gráficos 3D de Linux (Vulkan, con Venus) a la GPU de la Mac, red, portapapeles, carpeta compartida y esclusa.
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
+- **Andromeda Linux con un botón:** la app descarga la última versión de [Andromeda Linux](https://github.com/andrefgv97/andromeda-linux) para tu Mac (x86_64 o aarch64), en partes, la revisa y la conecta a la cápsula.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
 - **Esclusa de carga:** arrastra archivos del Finder sobre la pantalla de la cápsula y aparecen dentro de Linux; lo que Linux guarda en su carpeta Esclusa llega a una bandeja de la app, lista para arrastrarla al Finder. Con Windows, la esclusa es la carpeta Esclusa de la carpeta compartida (`Z:\Esclusa`).
 - **Touch Bar con F1–F12:** en una MacBook con Touch Bar, mientras escribes en Linux, la Touch Bar muestra las teclas de función y las manda a Linux.
@@ -61,7 +62,7 @@ El script firma la app en tu Mac con el permiso `com.apple.security.virtualizati
 
 ## Primer vuelo
 
-1. **Consigue una ISO.** En Mac con Apple Silicon, ARM64 (aarch64). En Mac con Intel, x86_64 (amd64). Ubuntu Desktop y Fedora Workstation funcionan bien.
+1. **Consigue una ISO.** En Mac con Apple Silicon, ARM64 (aarch64). En Mac con Intel, x86_64 (amd64). Ubuntu Desktop y Fedora Workstation funcionan bien. O deja que la app descargue **Andromeda Linux** (abajo).
 2. **Nueva cápsula:** nombre, procesadores, RAM, disco e ISO. El tamaño del disco se escribe en GB, con la cantidad exacta. En un Mac Intel la app cuenta hilos y núcleos por separado (por ejemplo, 12 hilos y 6 núcleos): conviene no pasar de los núcleos.
 3. **Lanzar:** instala Linux como en cualquier PC. Haz clic dentro de la pantalla para escribir en ella.
 4. **Quita la ISO** cuando termine la instalación, para que arranque desde su disco.
@@ -75,6 +76,15 @@ El script firma la app en tu Mac con el permiso `com.apple.security.virtualizati
    sudo mkdir -p /mnt/esclusa; grep -q '^esclusa ' /etc/fstab || echo 'esclusa /mnt/esclusa virtiofs defaults,nofail 0 0' | sudo tee -a /etc/fstab; sudo mount /mnt/esclusa; ln -sfn /mnt/esclusa ~/Esclusa
    ```
    Desde entonces la carpeta **Esclusa** de tu carpeta personal de Linux queda conectada en cada arranque.
+
+## Descargar Andromeda Linux
+
+En la lista de prevuelo de una cápsula Linux sin ISO (o en el formulario, en la fila ISO), **Descargar Andromeda Linux** baja la última versión publicada en [andrefgv97/andromeda-linux](https://github.com/andrefgv97/andromeda-linux/releases) para la arquitectura de tu Mac y la conecta sola a la cápsula. Si ya está en tu Mac, **Usar Andromeda Linux** la conecta sin bajarla otra vez.
+
+- La ISO pesa varios GB y GitHub Releases solo acepta archivos de menos de 2 GiB, así que se publica en partes, con un manifiesto (`andromeda-linux-<versión>-<arquitectura>.json`) que da el tamaño y la huella SHA-256 de cada parte y de la ISO entera.
+- La app pregunta a GitHub por la última versión, baja las partes una tras otra, revisa cada una al pegarla a las anteriores y revisa la ISO completa antes de usarla. Si la descarga se corta (o la cancelas), la siguiente vez sigue desde la última parte completa.
+- Antes de empezar revisa que haya espacio (la ISO más una parte, con holgura).
+- Las ISOs quedan en `~/Library/Application Support/Andromeda Capsule/ISOs/`. Al bajar una versión nueva, se borran las anteriores que ninguna cápsula use.
 
 ## Motor GPU (experimental)
 
@@ -206,4 +216,4 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
 
-Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar) and, experimentally, Windows 11 for Arm on Apple silicon (qemu-system-aarch64 with HVF, Debian's AAVMF, NVMe, USB input and sound, virtio-net with NetKVM, TPM 2.0), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, clipboard, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Linux on Apple silicon; Windows capsules with a SATA disk on Intel too), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux (and Windows, through the shared folder), self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar) and, experimentally, Windows 11 for Arm on Apple silicon (qemu-system-aarch64 with HVF, Debian's AAVMF, NVMe, USB input and sound, virtio-net with NetKVM, TPM 2.0), one-click download of Andromeda Linux (split ISO with per-part SHA-256 checks and resume), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, clipboard, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Linux on Apple silicon; Windows capsules with a SATA disk on Intel too), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux (and Windows, through the shared folder), self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
