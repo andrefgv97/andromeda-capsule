@@ -290,8 +290,8 @@ struct FormularioCapsula: View {
                 .labelsHidden()
                 .frame(width: 300)
                 Text(borrador.prefiereMotorGPU
-                     ? a.t("Lanzar abre la cápsula con libkrun, en su propia ventana, con red, carpeta compartida y esclusa. Antes de la primera vez, usa «Preparar Linux». Por ahora no tiene sonido ni portapapeles.",
-                           "Launch opens the capsule with libkrun, in its own window, with network, shared folder and airlock. Before the first time, use “Prepare Linux”. For now it has no sound or clipboard.")
+                     ? a.t("Lanzar abre la cápsula con libkrun, en su propia ventana, con red, portapapeles, carpeta compartida y esclusa. Antes de la primera vez, usa «Preparar Linux». Por ahora no tiene sonido.",
+                           "Launch opens the capsule with libkrun, in its own window, with network, clipboard, shared folder and airlock. Before the first time, use “Prepare Linux”. For now it has no sound.")
                      : a.t("Lanzar usa el motor de Apple, en esta ventana, con red, sonido, carpeta compartida y esclusa.",
                            "Launch uses Apple's engine, in this window, with network, sound, shared folder and airlock."))
                     .font(.system(size: 12))

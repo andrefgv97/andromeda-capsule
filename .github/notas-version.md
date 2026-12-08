@@ -14,6 +14,11 @@ Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** no hay que bajarlo a mano: la app lo descarga sola (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
 
+## Novedades de la 1.10
+
+- **Copiar y pegar con el motor GPU.** El texto que copias en la Mac se pega en Linux y al revés, también cuando la cápsula corre con el motor GPU. Usa el mismo spice-vdagent de Linux que el motor normal, así que si ya te funcionaba ahí, no hay que hacer nada más. Se enciende y apaga con «Copiar y pegar entre Mac y Linux», en Integración.
+- El sonido sigue sin llegar con el motor GPU: libkrun solo sabe mandar el sonido a PipeWire, que no existe en macOS.
+
 ## Novedades de la 1.9
 
 - **Suspender Windows.** En la consola de una cápsula de Windows en órbita, **Suspender** guarda su memoria en la cápsula y cierra su ventana; **Continuar misión** la carga y Windows sigue donde estaba. Funciona en la MacBook con Intel.

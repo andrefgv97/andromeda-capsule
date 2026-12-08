@@ -33,8 +33,8 @@ struct BotonesMotorGPU: View {
                 }
                 .buttonStyle(EstiloBotonConsola(tono: .normal))
                 .disabled(biblioteca.trabajando != nil || control.desconectada)
-                .help(a.t("Lanza esta vez con el motor de Apple, en esta ventana: con sonido, portapapeles y la opción de suspender.",
-                          "Launches this time on Apple's engine, in this window: with sound, clipboard and the option to suspend."))
+                .help(a.t("Lanza esta vez con el motor de Apple, en esta ventana: con sonido y la opción de suspender.",
+                          "Launches this time on Apple's engine, in this window: with sound and the option to suspend."))
             } else {
                 Button(a.t("Lanzar con GPU", "Launch with GPU")) {
                     motor.lanzar(control)
@@ -120,6 +120,16 @@ struct TarjetaMotorGPU: View {
                         .foregroundStyle(tema.textoSuave)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                SeccionPrevuelo(titulo: a.t("Portapapeles", "Clipboard"), listo: c.portapapeles) {
+                    Text(c.portapapeles
+                         ? a.t("El texto que copies en la Mac se pega en Linux, y al revés. Usa spice-vdagent, como con el motor normal (Ubuntu Desktop ya lo trae; en Fedora: sudo dnf install spice-vdagent).",
+                               "Text you copy on the Mac pastes in Linux, and the other way around. It uses spice-vdagent, as with the normal engine (Ubuntu Desktop ships it; on Fedora: sudo dnf install spice-vdagent).")
+                         : a.t("Apagado en esta cápsula. Se enciende en Integración, con la cápsula apagada.",
+                               "Off for this capsule. Turn it on under Integration while the capsule is off."))
+                        .font(.system(size: 13))
+                        .foregroundStyle(tema.textoSuave)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 SeccionPrevuelo(titulo: a.t("Carpeta compartida", "Shared folder"), listo: c.rutaCompartida != nil) {
                     if let ruta = c.rutaCompartida {
                         Text(ruta)
@@ -152,8 +162,8 @@ struct TarjetaMotorGPU: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Text(a.t("Mientras tanto, esta cápsula no se puede lanzar con el motor normal ni cambiar de ajustes: los dos motores no pueden usar el mismo disco a la vez. El motor GPU todavía no tiene sonido ni portapapeles.",
-                         "Meanwhile this capsule can't be launched with the normal engine or have its settings changed: both engines can't use the same disk at once. The GPU engine has no sound or clipboard yet."))
+                Text(a.t("Mientras tanto, esta cápsula no se puede lanzar con el motor normal ni cambiar de ajustes: los dos motores no pueden usar el mismo disco a la vez. El motor GPU todavía no tiene sonido.",
+                         "Meanwhile this capsule can't be launched with the normal engine or have its settings changed: both engines can't use the same disk at once. The GPU engine has no sound yet."))
                     .font(.system(size: 13))
                     .foregroundStyle(tema.textoSuave)
                     .fixedSize(horizontal: false, vertical: true)
@@ -197,8 +207,8 @@ struct HojaMotorGPU: View {
             .padding(.top, 20)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(a.t("El motor GPU arranca la cápsula con libkrun en vez del motor de Apple. Linux recibe una tarjeta de video que puede llevar sus gráficos 3D a la GPU de la Mac, y también red, la carpeta compartida y la esclusa de carga (las mismas que con el motor normal). Todavía no tiene sonido ni portapapeles, y la aceleración 3D dentro de Linux llega en la siguiente versión.",
-                             "The GPU engine boots the capsule with libkrun instead of Apple's engine. Linux gets a video card that can send its 3D graphics to the Mac's GPU, plus network, the shared folder and the cargo airlock (the same ones as with the normal engine). It has no sound or clipboard yet, and 3D acceleration inside Linux comes in the next version."))
+                    Text(a.t("El motor GPU arranca la cápsula con libkrun en vez del motor de Apple. Linux recibe una tarjeta de video que puede llevar sus gráficos 3D a la GPU de la Mac, y también red, portapapeles, la carpeta compartida y la esclusa de carga (los mismos que con el motor normal). Todavía no tiene sonido, y la aceleración 3D dentro de Linux llega en la siguiente versión.",
+                             "The GPU engine boots the capsule with libkrun instead of Apple's engine. Linux gets a video card that can send its 3D graphics to the Mac's GPU, plus network, clipboard, the shared folder and the cargo airlock (the same ones as with the normal engine). It has no sound yet, and 3D acceleration inside Linux comes in the next version."))
                         .font(.system(size: 14))
                         .foregroundStyle(tema.textoSuave)
                         .fixedSize(horizontal: false, vertical: true)

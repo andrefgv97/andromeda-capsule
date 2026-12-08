@@ -6,7 +6,7 @@ import Darwin
 /// cápsula con libkrun en vez de con Virtualization.framework, para que Linux tenga aceleración de GPU (Venus).
 ///
 ///   motor-gpu --disco <disco.img> --cpus N --memoria MB --ancho W --alto H [--nombre N] [--consola archivo]
-///             [--candado archivo] [--idioma es|en] [--detallado] [--red]
+///             [--candado archivo] [--idioma es|en] [--detallado] [--red] [--portapapeles]
 ///             [--compartida carpeta [--compartida-solo-lectura]] [--esclusa carpeta]
 ///   motor-gpu --comprobar      revisa que el motor y sus bibliotecas estén completos y sale
 @main
@@ -91,6 +91,9 @@ final class DelegadoMotor: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self?.imagenCambio(tamano, primera: primera)
         }
         vista.esclusa = opciones.esclusa.map { URL(fileURLWithPath: $0, isDirectory: true) }
+        if opciones.portapapeles {
+            Portapapeles.compartido.arrancar()
+        }
         self.vista = vista
         self.ventana = ventana
         ventana.makeKeyAndOrderFront(nil)

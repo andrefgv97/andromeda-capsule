@@ -81,6 +81,8 @@ struct Opciones {
     var esclusa: String?
     /// Red con gvproxy (DHCP y DNS; Linux recibe 192.168.127.2).
     var red = false
+    /// Copiar y pegar texto con la Mac, por el agente SPICE de Linux.
+    var portapapeles = false
 
     static func leer(_ argumentos: [String]) throws -> Opciones {
         var opciones = Opciones()
@@ -114,6 +116,7 @@ struct Opciones {
             case "--compartida-solo-lectura": opciones.compartidaSoloLectura = true
             case "--esclusa": opciones.esclusa = try valor()
             case "--red": opciones.red = true
+            case "--portapapeles": opciones.portapapeles = true
             default: throw FallaMotor.opcion("No conozco la opción \(argumentos[indice]).")
             }
             indice += 1
@@ -369,6 +372,14 @@ final class Maquina {
                 Registro.escribir("Linux arranca sin red: \(error)")
             }
         }
+        // El portapapeles: un puerto com.redhat.spice.0, como el del motor de Apple. Si falla, Linux arranca sin él.
+        if opciones.portapapeles {
+            do {
+                try Portapapeles.compartido.conectar(contexto)
+            } catch {
+                Registro.escribir("Linux arranca sin portapapeles: \(error)")
+            }
+        }
         try revisar(krun_disable_implicit_vsock(contexto), "krun_disable_implicit_vsock")
         if let consola = opciones.consola {
             try revisar(krun_set_console_output(contexto, consola), "krun_set_console_output")
@@ -382,7 +393,8 @@ final class Maquina {
             Registro.escribir("Sin orden de apagado: \(FallaMotor.libkrun("krun_get_shutdown_eventfd", descriptor))")
         }
         Registro.escribir("Máquina lista: \(opciones.cpus) CPU, \(opciones.memoriaMB) MB, \(opciones.ancho)×\(opciones.alto), disco \(opciones.disco)"
-                          + (conRed ? ", red" : "") + (opciones.compartida != nil ? ", carpeta compartida" : "")
+                          + (conRed ? ", red" : "") + (opciones.portapapeles ? ", portapapeles" : "")
+                          + (opciones.compartida != nil ? ", carpeta compartida" : "")
                           + (opciones.esclusa != nil ? ", esclusa" : ""))
     }
 
@@ -466,6 +478,21 @@ enum Comprobacion {
                 bien = false
             }
             Red.detener()
+            // El portapapeles: una consola con un puerto con nombre, unida a dos tubos.
+            var entrada: [Int32] = [-1, -1]
+            var salida: [Int32] = [-1, -1]
+            if pipe(&entrada) == 0, pipe(&salida) == 0 {
+                let consola = krun_add_virtio_console_multiport(id)
+                let puerto = consola >= 0
+                    ? krun_add_console_port_inout(id, UInt32(consola), Portapapeles.nombrePuerto, entrada[0], salida[1])
+                    : consola
+                print("  portapapeles (puerto \(Portapapeles.nombrePuerto)): \(puerto == 0 ? "sí" : "NO (\(puerto))")")
+                if puerto != 0 { bien = false }
+                for descriptor in entrada + salida { close(descriptor) }
+            } else {
+                print("  portapapeles: NO (sin tubos)")
+                bien = false
+            }
             _ = krun_free_ctx(id)
         } else {
             bien = false

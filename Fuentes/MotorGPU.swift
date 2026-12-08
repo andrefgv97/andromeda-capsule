@@ -128,6 +128,10 @@ final class MotorGPU: ObservableObject {
             // La red con gvproxy, que viaja dentro del motor: Linux sale a internet por la red de la Mac.
             "--red",
         ]
+        // Copiar y pegar texto: el mismo spice-vdagent de Linux que con el motor de Apple.
+        if config.portapapeles {
+            argumentos.append("--portapapeles")
+        }
         // Las mismas carpetas que con el motor de Apple, con las mismas etiquetas: lo que Linux ya monta sirve igual.
         if let ruta = config.rutaCompartida, !ruta.isEmpty {
             argumentos += ["--compartida", ruta]
