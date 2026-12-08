@@ -128,11 +128,62 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
     // MARK: - Preguntar a GitHub
 
     /// Busca la última versión publicada y su manifiesto. Sin `forzar`, solo la primera vez.
+    ///
+    /// Primero por la página de GitHub (`releases/latest` lleva a la etiqueta, y los archivos se piden por su nombre),
+    /// que no tiene el límite de 60 consultas por hora de la API sin llave; si eso no basta, por la API.
     func revisar(forzar: Bool = false) {
         guard !ModoPrueba.activo, !ocupado else { return }
         if case .revisado = estado, !forzar { return }
-        guard let url = URL(string: "https://api.github.com/repos/\(AndromedaLinux.repositorio)/releases/latest") else { return }
+        guard let url = URL(string: "https://github.com/\(AndromedaLinux.repositorio)/releases/latest") else { return }
         estado = .buscando
+        var peticion = URLRequest(url: url)
+        peticion.httpMethod = "HEAD"
+        peticion.setValue(AndromedaLinux.agente, forHTTPHeaderField: "User-Agent")
+        peticion.timeoutInterval = 30
+        URLSession.shared.dataTask(with: peticion) { [weak self] _, respuesta, error in
+            guard let self else { return }
+            let http = respuesta as? HTTPURLResponse
+            // Con una versión publicada, GitHub redirige a …/releases/tag/<etiqueta>.
+            if error == nil, http?.statusCode == 200, let final = http?.url,
+               final.pathComponents.dropLast().last == "tag" {
+                self.buscarManifiesto(etiqueta: final.lastPathComponent)
+            } else {
+                self.revisarPorAPI()
+            }
+        }.resume()
+    }
+
+    private static func enRuta(_ texto: String) -> String {
+        texto.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? texto
+    }
+
+    /// El manifiesto de la etiqueta, por su nombre (andromeda-linux-<versión>-<arquitectura>.json, con la versión de
+    /// la etiqueta sin la «v»). Si no está con ese nombre, lo busca por la API.
+    private func buscarManifiesto(etiqueta: String) {
+        let version = etiqueta.hasPrefix("v") ? String(etiqueta.dropFirst()) : etiqueta
+        let base = "https://github.com/\(AndromedaLinux.repositorio)/releases/download/\(AndromedaLinux.enRuta(etiqueta))/"
+        guard let url = URL(string: base + AndromedaLinux.enRuta("andromeda-linux-\(version)-\(AndromedaLinux.arquitectura).json")) else {
+            revisarPorAPI()
+            return
+        }
+        var peticion = URLRequest(url: url)
+        peticion.setValue(AndromedaLinux.agente, forHTTPHeaderField: "User-Agent")
+        peticion.timeoutInterval = 30
+        URLSession.shared.dataTask(with: peticion) { [weak self] datos, respuesta, error in
+            guard let self else { return }
+            let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
+            if error == nil && codigo == 404 {
+                self.revisarPorAPI()
+                return
+            }
+            self.recibirManifiesto(datos: datos, codigo: codigo, error: error) { nombre in
+                URL(string: base + AndromedaLinux.enRuta(nombre))
+            }
+        }.resume()
+    }
+
+    private func revisarPorAPI() {
+        guard let url = URL(string: "https://api.github.com/repos/\(AndromedaLinux.repositorio)/releases/latest") else { return }
         var peticion = URLRequest(url: url)
         peticion.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         peticion.setValue(AndromedaLinux.agente, forHTTPHeaderField: "User-Agent")
@@ -191,11 +242,14 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
         peticion.timeoutInterval = 30
         URLSession.shared.dataTask(with: peticion) { [weak self] datos, respuesta, error in
             let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
-            self?.recibirManifiesto(datos: datos, codigo: codigo, error: error, archivos: publicada.assets)
+            self?.recibirManifiesto(datos: datos, codigo: codigo, error: error) { nombre in
+                publicada.assets.first(where: { $0.name == nombre }).flatMap { URL(string: $0.browser_download_url) }
+            }
         }.resume()
     }
 
-    private func recibirManifiesto(datos: Data?, codigo: Int, error: Error?, archivos: [Publicada.Archivo]) {
+    /// Revisa el manifiesto. `urlDe` da la dirección de cada parte por su nombre.
+    private func recibirManifiesto(datos: Data?, codigo: Int, error: Error?, urlDe: (String) -> URL?) {
         let a = Ajustes.compartidos
         let malo = a.t("El manifiesto de Andromeda Linux no está completo, así que no lo usé.",
                        "Andromeda Linux's manifest isn't complete, so I didn't use it.")
@@ -208,17 +262,15 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
             fallar(malo)
             return
         }
-        // El nombre de la ISO se usa como nombre de archivo: nada de carpetas ni nombres raros.
-        let nombreSeguro = !manifiesto.archivo.contains("/") && !manifiesto.archivo.hasPrefix(".")
+        // Los nombres se usan como nombres de archivo y en direcciones: nada de carpetas ni nombres raros.
+        func seguro(_ nombre: String) -> Bool {
+            !nombre.isEmpty && !nombre.contains("/") && !nombre.contains("\\") && !nombre.hasPrefix(".")
+        }
+        let nombreSeguro = seguro(manifiesto.archivo)
             && manifiesto.archivo.hasPrefix(AndromedaLinux.prefijo) && manifiesto.archivo.hasSuffix(AndromedaLinux.sufijo)
         let suma = manifiesto.partes.reduce(Int64(0)) { $0 + $1.tamano }
         let huellas = ([manifiesto.sha256] + manifiesto.partes.map(\.sha256)).allSatisfy(AndromedaLinux.esHuella)
-        var urls: [URL] = []
-        for parte in manifiesto.partes {
-            if let archivo = archivos.first(where: { $0.name == parte.archivo }), let url = URL(string: archivo.browser_download_url) {
-                urls.append(url)
-            }
-        }
+        let urls = manifiesto.partes.compactMap { seguro($0.archivo) ? urlDe($0.archivo) : nil }
         guard nombreSeguro, manifiesto.arquitectura == AndromedaLinux.arquitectura, !manifiesto.partes.isEmpty,
               manifiesto.partes.allSatisfy({ $0.tamano > 0 }), suma == manifiesto.tamano, huellas,
               urls.count == manifiesto.partes.count else {
