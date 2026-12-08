@@ -224,7 +224,7 @@ struct FormularioCapsula: View {
                         .foregroundStyle(tema.textoSuave)
                         .fixedSize(horizontal: false, vertical: true)
                     if !windows && borrador.rutaISO == nil {
-                        DescargaAndromedaLinux(capsula: borrador.id) { iso in
+                        DescargaAndromedaLinux(capsula: borrador.id, destacado: false) { iso in
                             borrador.rutaISO = iso.path
                         }
                         .padding(.top, 4)

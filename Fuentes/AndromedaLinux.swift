@@ -628,6 +628,8 @@ struct DescargaAndromedaLinux: View {
     @ObservedObject private var linux = AndromedaLinux.compartido
     /// La cápsula a la que se le conecta la ISO al terminar la descarga.
     let capsula: UUID
+    /// En el formulario el botón principal es «Crear cápsula»: aquí los botones van sin destacar.
+    var destacado = true
     /// Conecta una ISO ya descargada (a la cápsula o al borrador del formulario).
     let usar: (URL) -> Void
 
@@ -688,7 +690,7 @@ struct DescargaAndromedaLinux: View {
                 Button(a.t("Usar Andromeda Linux \(linux.versionLocal ?? "")", "Use Andromeda Linux \(linux.versionLocal ?? "")")) {
                     usar(iso)
                 }
-                .buttonStyle(EstiloBotonConsola(tono: .principal))
+                .buttonStyle(EstiloBotonConsola(tono: destacado ? .principal : .normal))
             }
             if linux.hayVersionNueva, let m = linux.manifiesto {
                 Text(linux.isoLocal == nil
@@ -702,7 +704,7 @@ struct DescargaAndromedaLinux: View {
                 Button(a.t("Descargar Andromeda Linux \(m.version)", "Download Andromeda Linux \(m.version)")) {
                     linux.descargar(para: capsula)
                 }
-                .buttonStyle(EstiloBotonConsola(tono: linux.isoLocal == nil ? .principal : .normal))
+                .buttonStyle(EstiloBotonConsola(tono: linux.isoLocal == nil && destacado ? .principal : .normal))
             }
             switch linux.estado {
             case .buscando:

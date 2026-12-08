@@ -308,8 +308,14 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         defer { try? manejador.close() }
         var calculo = SHA256()
         while true {
-            guard let bloque = try? manejador.read(upToCount: 1 << 20) else { return nil }
-            if bloque.isEmpty { break }
+            // Al llegar al final, read(upToCount:) devuelve nil (no un bloque vacío): eso es el fin, no un error.
+            let bloque: Data?
+            do {
+                bloque = try manejador.read(upToCount: 1 << 20)
+            } catch {
+                return nil
+            }
+            guard let bloque, !bloque.isEmpty else { break }
             calculo.update(data: bloque)
         }
         return calculo.finalize().map { String(format: "%02x", $0) }.joined()
