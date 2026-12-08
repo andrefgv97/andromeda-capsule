@@ -38,6 +38,8 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
 
     private var observacion: NSKeyValueObservation?
     private var fuentePresion: DispatchSourceMemoryPressure?
+    /// El candado del disco mientras esta cápsula corre con el motor de Apple (ver CandadoDisco).
+    private var candadoDisco: Int32 = -1
 
     init(config: ConfigCapsula) {
         self.config = config
@@ -48,6 +50,7 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
     deinit {
         fuentePresion?.cancel()
         observacion?.invalidate()
+        CandadoDisco.soltar(candadoDisco)
     }
 
     // MARK: - Estado
@@ -64,6 +67,17 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
     var tieneEstadoGuardado: Bool {
         FileManager.default.fileExists(atPath: Rutas.estado(config.id).path)
     }
+
+    /// La cápsula corre con el motor GPU: lanzada desde esta app o, si la app se cerró y se volvió a abrir
+    /// mientras tanto, porque otro proceso tiene el candado de su disco.
+    var enMotorGPU: Bool {
+        if MotorGPU.compartido.activa(config.id) { return true }
+        guard !estaActiva, candadoDisco < 0, !desconectada else { return false }
+        return CandadoDisco.ocupadoPorOtro(config.id)
+    }
+
+    /// Encendida con cualquiera de los dos motores: mientras tanto no se cambian sus ajustes ni su disco.
+    var ocupada: Bool { estaActiva || enMotorGPU }
 
     /// La válvula nunca deja a la cápsula con menos de 1 GB ni con menos de una cuarta parte de su RAM.
     var minimoMB: Int {
@@ -188,11 +202,31 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
             aviso = Ajustes.compartidos.t("Conecta el disco de esta cápsula para lanzarla.", "Connect this capsule's disk to launch it.")
             return
         }
+        if MotorGPU.compartido.activa(config.id) {
+            aviso = Ajustes.compartidos.t("Esta cápsula está encendida con el motor GPU, en su propia ventana.",
+                                          "This capsule is running on the GPU engine, in its own window.")
+            return
+        }
+        // Mientras el motor de Apple use el disco, el motor GPU no puede abrirlo (ni al revés).
+        if candadoDisco < 0 {
+            switch CandadoDisco.tomar(config.id) {
+            case .tomado(let descriptor):
+                candadoDisco = descriptor
+            case .ocupado:
+                aviso = Ajustes.compartidos.t(
+                    "Otra ventana (el motor GPU) está usando el disco de esta cápsula. Apágala antes de lanzarla aquí.",
+                    "Another window (the GPU engine) is using this capsule's disk. Shut it down before launching it here.")
+                return
+            case .sinArchivo:
+                break
+            }
+        }
 
         let configuracion: VZVirtualMachineConfiguration
         do {
             configuracion = try ControladorCapsula.construirConfiguracion(config, conEsclusa: tocaConectarEsclusa())
         } catch {
+            soltarCandado()
             aviso = error.localizedDescription
             return
         }
@@ -297,6 +331,7 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
             aplicarModoAutomatico()
         case .stopped, .error:
             dejarDeVigilarPresion()
+            soltarCandado()
             inicioMision = nil
             objetivoMB = config.memoriaMB
             if estabaActiva {
@@ -312,6 +347,11 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
         if estabaActiva != estaActiva {
             alCambiarActividad?(config.id, estaActiva)
         }
+    }
+
+    private func soltarCandado() {
+        CandadoDisco.soltar(candadoDisco)
+        candadoDisco = -1
     }
 
     // MARK: - Mandos
@@ -453,6 +493,7 @@ extension ControladorCapsula {
         switch estado {
         case .stopped:
             if desconectada { return a.t("Disco desconectado", "Disk disconnected") }
+            if MotorGPU.compartido.activa(config.id) { return a.t("En órbita · motor GPU", "In orbit · GPU engine") }
             return tieneEstadoGuardado ? a.t("Suspendida", "Suspended") : a.t("En tierra", "On the pad")
         case .starting:
             return a.t("Cuenta regresiva", "Countdown")

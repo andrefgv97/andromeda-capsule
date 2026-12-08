@@ -132,6 +132,8 @@ enum Rutas {
     static func config(_ id: UUID) -> URL { paquete(id).appendingPathComponent("config.json") }
     static func disco(_ id: UUID) -> URL { paquete(id).appendingPathComponent("disco.img") }
     static func nvram(_ id: UUID) -> URL { paquete(id).appendingPathComponent("nvram.bin") }
+    /// Candado del disco: lo toma el motor que esté usando la cápsula (ver CandadoDisco).
+    static func candado(_ id: UUID) -> URL { paquete(id).appendingPathComponent("motor.candado") }
     static func estado(_ id: UUID) -> URL { paquete(id).appendingPathComponent("estado.vzvmsave") }
     /// Marca de que el estado guardado se tomó con la esclusa conectada: al continuar se arma el mismo equipo.
     static func estadoConEsclusa(_ id: UUID) -> URL { paquete(id).appendingPathComponent("estado.esclusa") }

@@ -7,6 +7,7 @@ struct VistaCapsula: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
     @ObservedObject private var modo = ModoPantallaCompleta.compartido
+    @ObservedObject private var motor = MotorGPU.compartido
 
     var body: some View {
         // A pantalla completa solo queda la pantalla de Linux. La cabecera, los instrumentos y los mandos se
@@ -45,6 +46,13 @@ struct VistaCapsula: View {
             } else if control.desconectada {
                 TarjetaDesconectada(control: control)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if motor.activa(control.config.id) {
+                HStack(alignment: .top, spacing: 14) {
+                    TarjetaMotorGPU(control: control)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ColumnaTierra(control: control)
+                        .frame(width: 310)
+                }
             } else {
                 HStack(alignment: .top, spacing: 14) {
                     ListaPrevuelo(control: control)
@@ -56,6 +64,10 @@ struct VistaCapsula: View {
             if !completa {
                 BarraMandos(control: control)
             }
+        }
+        .sheet(isPresented: $motor.mostrarPreparacion) {
+            HojaMotorGPU()
+                .environmentObject(ajustes)
         }
     }
 }
@@ -135,6 +147,7 @@ struct BarraMandos: View {
     @EnvironmentObject var biblioteca: Biblioteca
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
+    @ObservedObject private var motor = MotorGPU.compartido
 
     var body: some View {
         let a = ajustes
@@ -174,6 +187,8 @@ struct BarraMandos: View {
                 BotonAbortar(titulo: a.t("Abortar", "Abort")) {
                     control.abortar()
                 }
+            } else if motor.activa(control.config.id) {
+                MandosMotorGPU(control: control)
             } else {
                 Button(control.tieneEstadoGuardado ? a.t("Continuar misión", "Continue mission") : a.t("Lanzar", "Launch")) {
                     control.lanzar()
@@ -185,6 +200,9 @@ struct BarraMandos: View {
                     .font(.system(size: 12))
                     .foregroundStyle(ajustes.tema.textoSuave)
                 Spacer(minLength: 10)
+                if motor.visible {
+                    BotonesMotorGPU(control: control)
+                }
             }
         }
         .panelConsola(relleno: 12)

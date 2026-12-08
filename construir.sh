@@ -4,6 +4,9 @@
 #   ./construir.sh               compila para este Mac y deja la app en build/
 #   ./construir.sh --instalar    además la copia a Aplicaciones y la abre
 #   ./construir.sh --universal   una sola app para Mac con Apple Silicon y con Intel
+#
+# Si antes se compiló el motor GPU (motor/construir-libkrun.sh y motor/construir-motor.sh, solo en Apple Silicon),
+# la app lo lleva dentro, en Contents/Helpers. Sin él, la app funciona igual con el motor de Apple.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,6 +14,7 @@ NOMBRE="Andromeda Capsule"
 EJECUTABLE="AndromedaCapsule"
 MINIMO="14.0"
 APP="build/$NOMBRE.app"
+MOTOR="build-motor/Motor GPU.app"
 
 if ! xcrun --find swiftc >/dev/null 2>&1; then
   echo "Faltan las herramientas de línea de comandos de Apple."
@@ -56,10 +60,19 @@ fi
 cp Recursos/Info.plist "$APP/Contents/Info.plist"
 cp Recursos/AppIcon.icns Recursos/*.wav "$APP/Contents/Resources/"
 
+# El motor GPU ya viene firmado por dentro; la firma de la app lo sella tal cual (sin --deep).
+if [ -d "$MOTOR" ]; then
+  mkdir -p "$APP/Contents/Helpers"
+  ditto "$MOTOR" "$APP/Contents/Helpers/Motor GPU.app"
+  echo "Incluido el motor GPU."
+fi
+
 # El permiso de virtualización es obligatorio para usar Virtualization.framework.
 # La firma local ("-") basta para usar la app en tu propio Mac.
 echo "Firmando con el permiso de virtualización…"
 codesign --force --sign - --entitlements Recursos/AndromedaCapsule.entitlements "$APP"
+# La misma revisión que hace el actualizador antes de instalar una versión nueva.
+codesign --verify --deep --strict "$APP"
 
 if [ "$INSTALAR" -eq 1 ]; then
   DESTINO="/Applications"

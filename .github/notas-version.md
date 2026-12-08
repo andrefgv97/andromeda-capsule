@@ -10,7 +10,15 @@ También puedes quitar el aviso desde la Terminal:
 xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 ```
 
-Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon.
+Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon, y el motor GPU, que solo existe para Apple Silicon (con macOS 15 o más nuevo).
+
+## Novedades de la 1.5
+
+- **Motor GPU (experimental).** En Mac con Apple Silicon y macOS 15 o más nuevo, **Lanzar con GPU** arranca la cápsula con libkrun en vez del hipervisor de Apple, en su propia ventana. Linux recibe una tarjeta de video que puede llevar sus gráficos 3D (Vulkan, con Venus) a la GPU de la Mac.
+- **Antes de la primera vez:** con Linux instalado, lánzalo con el motor normal y pega en su Terminal el comando de **Preparar Linux** (en la barra de mandos). Después apágalo y pulsa **Lanzar con GPU**.
+- Esta primera etapa prueba lo básico: que Linux arranque, se vea y responda al teclado (todo, también ⌘) y al puntero. Todavía no tiene red, carpeta compartida, esclusa, sonido ni portapapeles, y la aceleración 3D dentro de Linux llega en la siguiente.
+- Las dos formas de lanzar no pueden usar el mismo disco a la vez: mientras una cápsula corre con un motor, el otro espera.
+- La app pesa más: el motor trae libkrun, virglrenderer, MoltenVK y un firmware EFI. En Mac con Intel todo sigue igual.
 
 ## Novedades de la 1.4.3
 

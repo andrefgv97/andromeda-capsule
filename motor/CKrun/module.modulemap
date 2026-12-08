@@ -1,0 +1,6 @@
+// Módulo de C para usar libkrun desde Swift. Los encabezados se buscan con -Xcc -I<carpeta include de libkrun>.
+module CKrun [system] {
+    header "puente.h"
+    link "krun"
+    export *
+}

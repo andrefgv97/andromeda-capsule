@@ -4,11 +4,12 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.4.3** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.5** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
 - **Se actualiza sola:** descarga, revisa e instala las versiones nuevas de Releases sin reinstalar a mano.
+- **Motor GPU (experimental, Mac con Apple Silicon y macOS 15 o más nuevo):** arranca una cápsula con [libkrun](https://github.com/containers/libkrun) en vez del hipervisor de Apple, en su propia ventana, con una tarjeta de video virtual que puede llevar los gráficos 3D de Linux (Vulkan, con Venus) a la GPU de la Mac.
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
 - **Esclusa de carga:** arrastra archivos del Finder sobre la pantalla de la cápsula y aparecen dentro de Linux; lo que Linux guarda en su carpeta Esclusa llega a una bandeja de la app, lista para arrastrarla al Finder.
@@ -53,6 +54,7 @@ Otras opciones:
 
 - `./construir.sh`: compila y deja la app en `build/` sin instalarla.
 - `./construir.sh --universal`: una sola app que corre en Mac con Apple Silicon y con Intel.
+- En una Mac con Apple Silicon, `motor/construir-libkrun.sh` y luego `motor/construir-motor.sh` compilan el motor GPU; desde entonces `./construir.sh` lo mete en la app. Necesita Homebrew y rustup.
 
 El script firma la app en tu Mac con el permiso `com.apple.security.virtualization`. No hace falta cuenta de desarrollador para usarla en tu propio Mac.
 
@@ -72,6 +74,22 @@ El script firma la app en tu Mac con el permiso `com.apple.security.virtualizati
    sudo mkdir -p /mnt/esclusa; grep -q '^esclusa ' /etc/fstab || echo 'esclusa /mnt/esclusa virtiofs defaults,nofail 0 0' | sudo tee -a /etc/fstab; sudo mount /mnt/esclusa; ln -sfn /mnt/esclusa ~/Esclusa
    ```
    Desde entonces la carpeta **Esclusa** de tu carpeta personal de Linux queda conectada en cada arranque.
+
+## Motor GPU (experimental)
+
+En una Mac con Apple Silicon y macOS 15 o más nuevo, la barra de mandos de una cápsula en tierra tiene **Lanzar con GPU**. Arranca la cápsula con libkrun (sobre Hypervisor.framework) en lugar de Virtualization.framework y la abre en su propia ventana. Linux recibe una tarjeta virtio-gpu que, con Venus, manda sus llamadas de Vulkan a virglrenderer, MoltenVK y Metal: la GPU de la Mac. Es la misma idea que usa Podman (krunkit) y [steamac](https://github.com/fxgl/steamac).
+
+**Antes de la primera vez**, con Linux ya instalado, lánzalo con el motor normal y pega en su Terminal el comando de **Preparar Linux** (en la misma barra). Con el motor GPU el disco se conecta por virtio-mmio en vez de PCI, y el comando hace que el arranque de Linux incluya ese controlador:
+
+```bash
+if command -v dracut > /dev/null; then echo 'hostonly="no"' | sudo tee /etc/dracut.conf.d/andromeda-gpu.conf && sudo dracut --force --regenerate-all; else echo virtio_mmio | sudo tee -a /etc/initramfs-tools/modules && sudo update-initramfs -u -k all; fi
+```
+
+Lo que hay en esta primera etapa: arranque EFI desde el disco de la cápsula, la pantalla de Linux en una ventana (con pantalla completa), el teclado completo (también ⌘) y el puntero como tableta, sin capturarlo. Linux se apaga desde su menú, con **Apagar** en la consola o cerrando la ventana; si no responde, la ventana ofrece forzarlo y la consola tiene ABORTAR. Un reinicio de Linux vuelve a lanzar el motor solo. Lo que dice el motor queda en `~/Library/Logs/Andromeda Capsule/`.
+
+Lo que falta: red, carpeta compartida, esclusa, sonido y portapapeles, y Mesa con Venus dentro de Linux para que la aceleración 3D se use de verdad. Mientras una cápsula corre con un motor, el otro no puede abrir su disco: los dos lo tienen bajo un candado (`motor.candado`, dentro de la cápsula).
+
+El motor es una app aparte dentro de la principal (`Contents/Helpers/Motor GPU.app`, firmada con el permiso `com.apple.security.hypervisor`). `motor/construir-libkrun.sh` compila libkrun 1.19.8 y junta sus bibliotecas (virglrenderer, libepoxy, MoltenVK) y el firmware EFI de krunkit; `motor/construir-motor.sh` compila el motor y comprueba que cargue. Las licencias de cada pieza van dentro del motor, en `Resources/LICENCIAS` y `Resources/AVISOS.txt`.
 
 ## Pantalla completa
 
@@ -103,7 +121,7 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 ## Límites
 
 - Solo Linux. Windows llegará en una versión siguiente, con QEMU.
-- Gráficos 2D: el escritorio va fluido, pero no hay aceleración 3D para juegos.
+- Con el motor de Apple, gráficos 2D: el escritorio va fluido, pero no hay aceleración 3D para juegos. El motor GPU (experimental, Apple Silicon) es el camino para la aceleración 3D.
 - Suspender solo existe en Mac con Apple Silicon: macOS no permite guardar el estado de una máquina virtual en Mac con Intel. Tampoco está disponible con la ISO conectada.
 - Una cápsula de Apple Silicon no arranca en un Mac Intel, y al revés.
 - No desconectes el disco externo mientras su cápsula esté en órbita: macOS no deja expulsarlo, y si se desconecta de golpe, la cápsula se detiene.
@@ -118,4 +136,4 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
 
-Highlights: EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+Highlights: an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus, in its own window), EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.

@@ -195,7 +195,7 @@ final class Biblioteca: ObservableObject {
     }
 
     func actualizar(_ config: ConfigCapsula) {
-        if let control = controles[config.id], control.estaActiva {
+        if let control = controles[config.id], control.ocupada {
             mensajeError = a.t("Apaga la cápsula antes de cambiar sus ajustes.", "Shut the capsule down before changing its settings.")
             return
         }
@@ -222,7 +222,10 @@ final class Biblioteca: ObservableObject {
 
     /// Manda la cápsula a la Papelera. Si su disco no está conectado, solo la quita de la lista.
     func eliminar(_ id: UUID) {
-        if let control = controles[id], control.estaActiva { return }
+        if let control = controles[id], control.ocupada {
+            mensajeError = a.t("Apaga la cápsula antes de mandarla a la Papelera.", "Shut the capsule down before moving it to the Trash.")
+            return
+        }
         let externa = Rutas.externo(id) != nil
         if !estaDesconectada(id) {
             do {
@@ -479,7 +482,7 @@ final class Biblioteca: ObservableObject {
             mensajeError = textoDesconectada(id)
             return false
         }
-        if let control = controles[id], control.estaActiva {
+        if let control = controles[id], control.ocupada {
             mensajeError = a.t("Apaga la cápsula primero.", "Shut the capsule down first.")
             return false
         }

@@ -75,6 +75,31 @@ enum ModoPrueba {
             .accion { ModoPantallaCompleta.compartido.mostrarMuestra(false) },
             .esperar(0.4),
         ]
+        // 6. El motor GPU: sus mandos y la hoja para preparar Linux (en un tema oscuro y en uno claro), y una misión
+        //    de muestra para ver la consola en órbita y al abortarla. La Mac de prueba no trae el motor: se enseña
+        //    en modo de muestra, y la misión es un proceso que solo espera.
+        lista += [
+            .tema(.nebulosa), .esperar(1.0),
+            .accion { MotorGPU.compartido.muestra = true },
+            .esperar(1.2),
+            .marca("6-motor-gpu"),
+            .accion { MotorGPU.compartido.mostrarPreparacion = true },
+            .esperar(1.6),
+            .marca("6-preparar-linux-nebulosa"),
+            .tema(.sakura), .esperar(1.4),
+            .marca("6-preparar-linux-sakura"),
+            .accion { MotorGPU.compartido.mostrarPreparacion = false },
+            .esperar(0.8),
+            .tema(.sala), .esperar(1.0),
+            .accion { simularMotorGPU() },
+            .esperar(1.6),
+            .marca("6-motor-gpu-en-orbita"),
+            .accion { if let id = capsulaDePrueba { MotorGPU.compartido.forzar(id) } },
+            .esperar(1.6),
+            .marca("6-motor-gpu-abortado"),
+            .accion { MotorGPU.compartido.muestra = false },
+            .esperar(0.4),
+        ]
         // 9. Limpieza y cierre normal.
         lista += [
             .accion { borrarCapsula() },
@@ -146,6 +171,11 @@ enum ModoPrueba {
         let muestra = carpeta.appendingPathComponent("Carta de navegación.txt")
         try? "Archivo de muestra de la prueba de arranque.\n".write(to: muestra, atomically: true, encoding: .utf8)
         control.esclusa.enviar([muestra])
+    }
+
+    private static func simularMotorGPU() {
+        guard let id = capsulaDePrueba, let control = Biblioteca.compartida.control(id) else { return }
+        MotorGPU.compartido.simular(control)
     }
 
     private static func borrarCapsula() {

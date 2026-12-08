@@ -1,0 +1,20 @@
+Motor GPU de Andromeda Capsule
+==============================
+
+El motor GPU arranca una cápsula con libkrun (sobre Hypervisor.framework) en lugar de Virtualization.framework,
+para que Linux pueda usar la GPU de la Mac a través de Venus (Vulkan → virglrenderer → MoltenVK → Metal).
+
+Incluye, sin cambios:
+
+- libkrun 1.19.8 — © The libkrun Authors. Licencia Apache-2.0. https://github.com/containers/libkrun
+- virglrenderer (variante krunkit 0.10.4e) — © sus autores. Licencia MIT.
+  https://gitlab.freedesktop.org/slp/virglrenderer
+- libepoxy — © sus autores. Licencia MIT. https://github.com/anholt/libepoxy
+- MoltenVK — © sus autores. Licencia Apache-2.0. https://github.com/KhronosGroup/MoltenVK
+- Firmware EFI KRUN_EFI.silent.fd, de krunkit 1.3.2 — compilado de EDK2 (TianoCore). Licencia BSD-2-Clause-Patent.
+  https://github.com/containers/krunkit · https://github.com/tianocore/edk2
+
+Las ideas de cómo conectar la pantalla, el teclado y la tableta de libkrun con AppKit vienen de steamac
+(https://github.com/fxgl/steamac, Apache-2.0); el código de este motor es propio.
+
+Los textos completos de las licencias están en la carpeta LICENCIAS.

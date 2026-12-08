@@ -399,7 +399,7 @@ final class Actualizador: ObservableObject {
 
     /// Cierra la app y la vuelve a abrir ya actualizada.
     func reiniciarYActualizar() {
-        guard Biblioteca.compartida.capsulasActivas.isEmpty else {
+        guard Biblioteca.compartida.capsulasActivas.isEmpty, MotorGPU.compartido.misiones.isEmpty else {
             avisoInstalacion = a.t("Apaga o suspende las cápsulas en órbita antes de actualizar.",
                                    "Shut down or suspend the capsules in orbit before updating.")
             return
@@ -411,7 +411,8 @@ final class Actualizador: ObservableObject {
 
     /// Al cerrar la app, instala la versión que esté lista.
     func instalarAlSalir() {
-        guard a.actualizarSola else { return }
+        // Una cápsula con el motor GPU sigue corriendo desde dentro de esta app: se actualiza la próxima vez.
+        guard a.actualizarSola, MotorGPU.compartido.misiones.isEmpty else { return }
         instalar(relanzar: false)
     }
 

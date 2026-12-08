@@ -4,6 +4,9 @@
 # - Si el número de versión de Recursos/Info.plist (CFBundleShortVersionString) aún no está en
 #   Releases, la publica ahí con su etiqueta (v1.0, v1.1…). Una etiqueta v* creada desde GitHub
 #   también publica o actualiza su versión.
+# - El motor GPU (libkrun, solo para Apple Silicon) se compila en el mismo Mac y va dentro de la app. libkrun
+#   tarda unos minutos y solo se recompila cuando cambia su receta (motor/construir-libkrun.sh); el resto del
+#   tiempo sale de la caché de GitHub.
 # - En paralelo, el trabajo «Probar la app» la abre en un Mac con Apple Silicon y la hace recorrer todos los
 #   temas. Si la app se cierra sola, la versión nueva no se publica.
 # - El registro de la última compilación queda en la rama registro-compilacion; el de la prueba, con una
@@ -28,9 +31,9 @@ concurrency:
 jobs:
   compilar:
     name: Compilar Andromeda Capsule
-    # Los Mac con Apple Silicon de GitHub tienen filas largas; el Intel compila igual las dos arquitecturas.
-    runs-on: macos-15-intel
-    timeout-minutes: 30
+    # Apple Silicon: el motor GPU (libkrun) solo existe para arm64. La app sigue siendo una sola para los dos tipos de Mac.
+    runs-on: macos-15
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v6
 
@@ -39,6 +42,33 @@ jobs:
           sw_vers
           xcodebuild -version
           swift --version
+
+      - name: Recuperar libkrun ya compilado
+        id: libkrun-guardado
+        uses: actions/cache/restore@v5
+        with:
+          path: build-motor/libkrun
+          key: libkrun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('motor/construir-libkrun.sh') }}
+
+      - name: Compilar libkrun (solo cuando cambia su receta)
+        id: libkrun
+        if: steps.libkrun-guardado.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          motor/construir-libkrun.sh 2>&1 | tee libkrun.log
+
+      - name: Guardar libkrun para las próximas compilaciones
+        if: steps.libkrun-guardado.outputs.cache-hit != 'true' && steps.libkrun.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: build-motor/libkrun
+          key: libkrun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('motor/construir-libkrun.sh') }}
+
+      - name: Compilar el motor GPU
+        id: motor
+        run: |
+          set -o pipefail
+          motor/construir-motor.sh 2>&1 | tee motor.log
 
       - name: Compilar para Apple Silicon e Intel
         id: compilar
@@ -49,7 +79,7 @@ jobs:
       - name: Señalar los errores en el código
         if: failure()
         run: |
-          grep -E "\.swift:[0-9]+:[0-9]+: error:" compilacion.log | sort -u | head -50 | \
+          cat motor.log compilacion.log 2>/dev/null | grep -E "\.swift:[0-9]+:[0-9]+: error:" | sort -u | head -50 | \
             sed -E "s#^${GITHUB_WORKSPACE}/##; s#^([^:]+):([0-9]+):([0-9]+): error: (.*)#::error file=\1,line=\2,col=\3::\4#" || true
 
       - name: Guardar el registro en la rama registro-compilacion
@@ -57,11 +87,17 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
           RESULTADO: ${{ steps.compilar.outcome }}
+          MOTOR: ${{ steps.motor.outcome }}
+          LIBKRUN: ${{ steps.libkrun-guardado.outputs.cache-hit == 'true' && 'de la caché' || steps.libkrun.outcome }}
         run: |
           REGISTRO=/tmp/registro
           mkdir -p "$REGISTRO"
           if [ -f compilacion.log ]; then cp compilacion.log "$REGISTRO/"; else echo "Sin registro" > "$REGISTRO/compilacion.log"; fi
-          printf "resultado: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
+          for extra in libkrun.log motor.log; do
+            if [ -f "$extra" ]; then cp "$extra" "$REGISTRO/"; fi
+          done
+          printf "resultado: %s\nmotor: %s\nlibkrun: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$MOTOR" "$LIBKRUN" \
+            "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
           cd "$REGISTRO"
           git init -q -b registro-compilacion
           git add -A
