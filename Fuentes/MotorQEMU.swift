@@ -71,7 +71,9 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
 
     /// Lo que la compilación de GitHub anotó en Info.plist: el paquete QEMU que va con esta versión de la app.
     static let info: InfoPaquete? = {
-        guard let datos = Bundle.main.object(forInfoDictionaryKey: "AndromedaQEMU") as? [String: Any],
+        // En Apple Silicon, el paquete para Windows de ARM (qemu-system-aarch64).
+        let clave = MotorQEMU.esAppleSilicon ? "AndromedaQEMUArm" : "AndromedaQEMU"
+        guard let datos = Bundle.main.object(forInfoDictionaryKey: clave) as? [String: Any],
               let archivo = datos["archivo"] as? String,
               let sha256 = datos["sha256"] as? String,
               let version = datos["version"] as? String else { return nil }
@@ -79,7 +81,6 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         return InfoPaquete(archivo: archivo, sha256: sha256.lowercased(), tamano: tamano, version: version)
     }()
 
-    /// Por ahora, las cápsulas de Windows con QEMU solo existen en Mac con Intel.
     static var esMacIntel: Bool {
         #if arch(x86_64)
         return true
@@ -88,19 +89,24 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         #endif
     }
 
+    /// En Apple Silicon corre Windows 11 para ARM (experimental), con su propio paquete.
+    static var esAppleSilicon: Bool { !esMacIntel }
+
     /// El paquete QEMU se compila en un Mac de GitHub con macOS 15 y algunas de sus bibliotecas de Homebrew piden
     /// macOS 15: en macOS 14, QEMU ni siquiera abriría.
     static let macOSSuficiente = ProcessInfo.processInfo.isOperatingSystemAtLeast(
         OperatingSystemVersion(majorVersion: 15, minorVersion: 0, patchVersion: 0))
 
-    /// Si esta Mac puede correr cápsulas de Windows: Intel con macOS 15 o más nuevo.
-    static var existeEnEstaMac: Bool { esMacIntel && macOSSuficiente }
+    /// Si esta Mac puede correr cápsulas de Windows: macOS 15 o más nuevo, en Intel (Windows x64) o en Apple
+    /// Silicon (Windows para ARM, si esta compilación trae su paquete).
+    static var existeEnEstaMac: Bool { macOSSuficiente && (esMacIntel || MotorQEMU.info != nil) }
 
     /// Si la app enseña lo de Windows (en esta Mac, o en la prueba automática).
     var visible: Bool { MotorQEMU.existeEnEstaMac || muestra }
 
     /// QEMU va dentro de Windows.app (en el paquete), para tener nombre e ícono propios en el Dock.
-    static let rutaQEMU = "Windows.app/Contents/MacOS/qemu-system-x86_64"
+    static let rutaQEMU = MotorQEMU.esAppleSilicon ? "Windows.app/Contents/MacOS/qemu-system-aarch64"
+                                         : "Windows.app/Contents/MacOS/qemu-system-x86_64"
     /// El identificador de esa app: con él macOS sabe a qué app mostrarle F1–F12 en la Touch Bar.
     static let identificadorVentana = "com.andromedaphantom.capsule.windows"
 
@@ -149,9 +155,9 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
 
     /// Por qué esta Mac no puede correr Windows con QEMU.
     static func textoRequisito(_ a: Ajustes) -> String {
-        esMacIntel
-            ? a.t("Windows con QEMU necesita macOS 15 Sequoia o más nuevo.", "Windows on QEMU needs macOS 15 Sequoia or newer.")
-            : a.t("Por ahora, Windows funciona en Mac con Intel.", "For now, Windows works on Intel Macs.")
+        macOSSuficiente
+            ? a.t("Esta compilación de la app no trae el paquete QEMU para esta Mac.", "This build of the app doesn't include the QEMU package for this Mac.")
+            : a.t("Windows con QEMU necesita macOS 15 Sequoia o más nuevo.", "Windows on QEMU needs macOS 15 Sequoia or newer.")
     }
 
     /// Lo que pesa la descarga, para decirlo antes de empezar.
@@ -360,6 +366,15 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
             control.aviso = a.t("Conecta el disco de esta cápsula para lanzarla.", "Connect this capsule's disk to launch it.")
             return
         }
+        // Un Windows x64 no arranca en la Mac con Apple Silicon (ni uno para ARM en Intel).
+        if config.arquitecturaWindows != Limites.arquitectura {
+            control.aviso = config.esWindowsARM
+                ? a.t("Esta cápsula tiene Windows para ARM: solo arranca en una Mac con Apple Silicon.",
+                      "This capsule has Windows for ARM: it only boots on an Apple silicon Mac.")
+                : a.t("Esta cápsula tiene Windows para PC (x64): solo arranca en una Mac con Intel.",
+                      "This capsule has Windows for PCs (x64): it only boots on an Intel Mac.")
+            return
+        }
 
         let fm = FileManager.default
         // Las variables UEFI de la cápsula (empiezan vacías: Secure Boot disponible pero apagado) y el estado del TPM.
@@ -367,7 +382,8 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         let carpetaTPM = Rutas.tpm(id)
         do {
             if !fm.fileExists(atPath: variables.path) {
-                try fm.copyItem(at: carpeta.appendingPathComponent("share/ovmf/OVMF_VARS_4M.fd"), to: variables)
+                let plantilla = config.esWindowsARM ? "share/aavmf/AAVMF_VARS.fd" : "share/ovmf/OVMF_VARS_4M.fd"
+                try fm.copyItem(at: carpeta.appendingPathComponent(plantilla), to: variables)
             }
             try fm.createDirectory(at: carpetaTPM, withIntermediateDirectories: true)
             try fm.createDirectory(at: MotorQEMU.carpetaRegistros, withIntermediateDirectories: true)
@@ -466,7 +482,8 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         if let registro {
             qemu.standardOutput = registro
             qemu.standardError = registro
-            registro.write(("qemu-system-x86_64 " + (qemu.arguments ?? []).joined(separator: " ") + "\n").data(using: .utf8) ?? Data())
+            let programa = URL(fileURLWithPath: MotorQEMU.rutaQEMU).lastPathComponent
+            registro.write((programa + " " + (qemu.arguments ?? []).joined(separator: " ") + "\n").data(using: .utf8) ?? Data())
         }
         qemu.terminationHandler = { [weak self, weak control] terminado in
             DispatchQueue.main.async {
@@ -564,6 +581,10 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
     /// virtio de Windows, también cambia de resolución). `continuar`: QEMU espera la memoria guardada (-incoming).
     static func argumentos(_ config: ConfigCapsula, carpeta: URL, socketTPM: String, socketQMP: String,
                            controladores: URL? = nil, continuar: Bool = false) -> [String] {
+        if config.esWindowsARM {
+            return argumentosARM(config, carpeta: carpeta, socketTPM: socketTPM, socketQMP: socketQMP,
+                                 controladores: controladores)
+        }
         // En las opciones de QEMU, una coma dentro de un valor se escribe doble.
         func valor(_ texto: String) -> String { texto.replacingOccurrences(of: ",", with: ",,") }
         let id = config.id
@@ -629,6 +650,69 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         }
         if continuar {
             lista += ["-incoming", "defer"]
+        }
+        return lista
+    }
+
+    /// Windows 11 para ARM (Apple Silicon): la máquina «virt» con el hipervisor de Apple, el firmware AAVMF, disco
+    /// NVMe, teclado, tableta y sonido USB (Windows los reconoce solo), la pantalla del firmware (ramfb: Windows la usa
+    /// sin controladores, a la resolución del firmware), los CD por USB y la red virtio, que necesita el controlador
+    /// NetKVM para ARM64 de virtio-win. (La tarjeta de red USB de QEMU no sirve: Windows para ARM no trae su
+    /// controlador RNDIS.)
+    static func argumentosARM(_ config: ConfigCapsula, carpeta: URL, socketTPM: String, socketQMP: String,
+                              controladores: URL?) -> [String] {
+        func valor(_ texto: String) -> String { texto.replacingOccurrences(of: ",", with: ",,") }
+        let id = config.id
+        var lista: [String] = [
+            "-name", valor(config.nombre),
+            "-L", carpeta.appendingPathComponent("share/qemu").path,
+            "-machine", "virt,gic-version=3",
+            "-accel", "hvf",
+            "-cpu", "host",
+            "-smp", "\(max(1, config.cpus))",
+            "-m", "\(max(1024, config.memoriaMB))M",
+            "-rtc", "base=localtime",
+            "-drive", "if=pflash,format=raw,unit=0,readonly=on,file=" + valor(carpeta.appendingPathComponent("share/aavmf/AAVMF_CODE.fd").path),
+            "-drive", "if=pflash,format=raw,unit=1,file=" + valor(Rutas.variablesUEFI(id).path),
+            "-drive", "if=none,id=disco,format=raw,discard=unmap,detect-zeroes=unmap,file=" + valor(Rutas.disco(id).path),
+            "-device", "nvme,drive=disco,serial=andromeda,bootindex=1",
+            "-device", "qemu-xhci,id=xhci",
+            "-device", "usb-kbd,bus=xhci.0",
+            "-device", "usb-tablet,bus=xhci.0",
+            "-device", "ramfb",
+            "-netdev", "user,id=red",
+            "-device", "virtio-net-pci,netdev=red,mac=\(config.direccionMAC),romfile=",
+            "-chardev", "socket,id=chrtpm,path=" + valor(socketTPM),
+            "-tpmdev", "emulator,id=tpm0,chardev=chrtpm",
+            "-device", "tpm-tis-device,tpmdev=tpm0",
+            "-qmp", "unix:" + valor(socketQMP) + ",server=on,wait=off",
+            "-display", "cocoa,zoom-to-fit=on",
+        ]
+        if let iso = config.rutaISO, !iso.isEmpty {
+            lista += [
+                "-drive", "if=none,id=dvd,format=raw,media=cdrom,readonly=on,file=" + valor(iso),
+                "-device", "usb-storage,drive=dvd,bus=xhci.0,removable=on,bootindex=0",
+            ]
+        }
+        if let controladores {
+            lista += [
+                "-drive", "if=none,id=controladores,format=raw,media=cdrom,readonly=on,file=" + valor(controladores.path),
+                "-device", "usb-storage,drive=controladores,bus=xhci.0,removable=on",
+            ]
+        }
+        if config.audio {
+            // Sonido USB (UAC1): Windows para ARM lo reconoce sin controladores.
+            lista += [
+                "-audiodev", "coreaudio,id=sonido,out.frequency=48000",
+                "-device", "usb-audio,audiodev=sonido,bus=xhci.0",
+            ]
+        }
+        if config.portapapeles {
+            lista += [
+                "-device", "virtio-serial-pci,id=serie",
+                "-chardev", "qemu-vdagent,id=vdagent,name=vdagent,clipboard=on,mouse=off",
+                "-device", "virtserialport,bus=serie.0,chardev=vdagent,name=com.redhat.spice.0",
+            ]
         }
         return lista
     }

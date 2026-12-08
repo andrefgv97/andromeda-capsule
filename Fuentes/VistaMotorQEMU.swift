@@ -81,10 +81,14 @@ struct EstadoPaqueteQEMU: View {
 /// Lo que trae (y lo que no) una cápsula de Windows con QEMU, para que nadie lo descubra a la mala.
 struct NotaWindows: View {
     @EnvironmentObject var ajustes: Ajustes
+    var arm = false
 
     var body: some View {
         let a = ajustes
-        Text(a.t("Windows 11 usa aquí lo que trae de fábrica: disco NVMe, red, sonido, USB y un TPM 2.0. Con virtio-win-guest-tools (en el disco de controladores), además, cambia de resolución y copia y pega texto con la Mac. La carpeta compartida va por la red, con «Compartir archivos» de macOS. Las cápsulas con disco SATA se pueden suspender. Todavía no hay esclusa.",
+        Text(arm
+             ? a.t("Windows 11 para ARM (experimental) usa aquí lo que trae de fábrica: disco NVMe, teclado, tableta y sonido USB, la pantalla del firmware (a baja resolución) y un TPM 2.0. La red necesita el controlador NetKVM para ARM64 de virtio-win: conecta el disco de controladores antes de instalar. Para más resolución, pulsa Esc al arrancar y ve a Device Manager → OVMF Platform Configuration. Copiar y pegar necesita un agente SPICE para ARM64, que virtio-win no trae. La carpeta compartida va por la red, con «Compartir archivos» de macOS. Todavía no se puede suspender ni hay esclusa.",
+                   "Windows 11 for ARM (experimental) uses what it ships with here: NVMe disk, USB keyboard, tablet and sound, the firmware's display (at a low resolution) and a TPM 2.0. Networking needs virtio-win's NetKVM driver for ARM64: attach the driver disk before installing. For a higher resolution, press Esc at startup and go to Device Manager → OVMF Platform Configuration. Copy and paste needs a SPICE agent for ARM64, which virtio-win doesn't include. The shared folder goes over the network, with macOS File Sharing. It can't be suspended yet and there's no airlock.")
+             : a.t("Windows 11 usa aquí lo que trae de fábrica: disco NVMe, red, sonido, USB y un TPM 2.0. Con virtio-win-guest-tools (en el disco de controladores), además, cambia de resolución y copia y pega texto con la Mac. La carpeta compartida va por la red, con «Compartir archivos» de macOS. Las cápsulas con disco SATA se pueden suspender. Todavía no hay esclusa.",
                  "Windows 11 uses what it ships with here: NVMe disk, network, sound, USB and a TPM 2.0. With virtio-win-guest-tools (on the drivers disc) it can also change resolution and copy and paste text with the Mac. The shared folder goes over the network, with macOS File Sharing. Capsules with a SATA disk can be suspended. There's no airlock yet."))
             .font(.system(size: 12))
             .foregroundStyle(ajustes.tema.textoSuave)
@@ -98,6 +102,8 @@ struct EstadoControladoresWindows: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject private var controladores = ControladoresWindows.compartido
     @Binding var conectado: Bool
+    /// Windows para ARM: los controladores se instalan uno por uno (virtio-win-guest-tools es para x64).
+    var arm = false
 
     var body: some View {
         let a = ajustes
@@ -108,8 +114,11 @@ struct EstadoControladoresWindows: View {
                 Toggle(a.t("Conectar el disco de controladores", "Attach the driver disk"), isOn: $conectado)
                     .toggleStyle(EstiloPalanca())
                 Text(conectado
-                     ? a.t("En Windows, abre la unidad virtio-win en el Explorador de archivos y ejecuta virtio-win-guest-tools. Después, la resolución se cambia en Configuración → Sistema → Pantalla, y el texto se copia y pega con la Mac.",
-                           "In Windows, open the virtio-win drive in File Explorer and run virtio-win-guest-tools. Then change the resolution in Settings → System → Display, and text copies and pastes with the Mac.")
+                     ? (arm
+                        ? a.t("Al instalar Windows para ARM, en «Conectémonos a una red» elige Instalar controlador → la unidad virtio-win → NetKVM → w11 → ARM64. Ya en Windows, el Administrador de dispositivos instala igual los demás (Actualizar controlador → Buscar en el equipo → la unidad virtio-win).",
+                              "While installing Windows for ARM, at “Let's connect you to a network” choose Install driver → the virtio-win drive → NetKVM → w11 → ARM64. Once in Windows, Device Manager installs the rest the same way (Update driver → Browse my computer → the virtio-win drive).")
+                        : a.t("En Windows, abre la unidad virtio-win en el Explorador de archivos y ejecuta virtio-win-guest-tools. Después, la resolución se cambia en Configuración → Sistema → Pantalla, y el texto se copia y pega con la Mac.",
+                              "In Windows, open the virtio-win drive in File Explorer and run virtio-win-guest-tools. Then change the resolution in Settings → System → Display, and text copies and pastes with the Mac."))
                      : a.t("Desconectado: Windows no verá la unidad virtio-win. Los controladores que ya instalaste se quedan.",
                            "Disconnected: Windows won't see the virtio-win drive. Drivers you already installed stay."))
                     .font(.system(size: 12))
@@ -220,8 +229,11 @@ struct MandosMotorQEMU: View {
         .help(control.config.puedeSuspenderWindows
               ? a.t("Guarda la memoria de Windows y cierra su ventana. Al lanzarla otra vez, sigue donde estaba.",
                     "Saves Windows's memory and closes its window. Launch it again to continue where it left off.")
-              : a.t("Esta cápsula se creó con disco NVMe y QEMU no puede guardar su memoria. Las cápsulas de Windows creadas desde la 1.9 (con disco SATA) sí se suspenden.",
-                    "This capsule was created with an NVMe disk and QEMU can't save its memory. Windows capsules created since 1.9 (with a SATA disk) can be suspended."))
+              : control.config.esWindowsARM
+                ? a.t("Windows para ARM todavía no se puede suspender: usa disco NVMe y QEMU no puede guardar su memoria.",
+                      "Windows for ARM can't be suspended yet: it uses an NVMe disk and QEMU can't save its memory.")
+                : a.t("Esta cápsula se creó con disco NVMe y QEMU no puede guardar su memoria. Las cápsulas de Windows creadas desde la 1.9 (con disco SATA) sí se suspenden.",
+                      "This capsule was created with an NVMe disk and QEMU can't save its memory. Windows capsules created since 1.9 (with a SATA disk) can be suspended."))
         Button(a.t("Registro", "Log")) {
             motor.mostrarRegistro(id)
         }

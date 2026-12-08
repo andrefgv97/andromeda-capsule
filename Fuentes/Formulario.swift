@@ -136,8 +136,11 @@ struct FormularioCapsula: View {
                             .labelsHidden()
                             .frame(width: 260)
                             if windows {
-                                Text(a.t("Windows 11 corre con QEMU, en su propia ventana. La app descarga QEMU la primera vez.",
-                                         "Windows 11 runs on QEMU, in its own window. The app downloads QEMU the first time."))
+                                Text(borrador.esWindowsARM
+                                     ? a.t("Windows 11 para ARM corre con QEMU, en su propia ventana (experimental). La app descarga QEMU la primera vez.",
+                                           "Windows 11 for ARM runs on QEMU, in its own window (experimental). The app downloads QEMU the first time.")
+                                     : a.t("Windows 11 corre con QEMU, en su propia ventana. La app descarga QEMU la primera vez.",
+                                           "Windows 11 runs on QEMU, in its own window. The app downloads QEMU the first time."))
                                     .font(.system(size: 12))
                                     .foregroundStyle(tema.textoSuave)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -222,7 +225,7 @@ struct FormularioCapsula: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if windows {
                         Link(a.t("Abrir la página de descarga de Microsoft", "Open Microsoft's download page"),
-                             destination: ListaPrevuelo.descargaWindows)
+                             destination: ListaPrevuelo.descarga(borrador))
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(tema.acento)
                     }
@@ -240,8 +243,11 @@ struct FormularioCapsula: View {
                     .labelsHidden()
                     .frame(width: 160)
                     if windows {
-                        Text(a.t("Windows arranca con esta resolución. Para cambiarla desde Windows, instala dentro los controladores virtio (virtio-win).",
-                                 "Windows starts at this resolution. To change it from Windows, install the virtio drivers (virtio-win) inside it."))
+                        Text(borrador.esWindowsARM
+                             ? a.t("Windows para ARM usa la pantalla del firmware UEFI (a baja resolución) y esta no se aplica. Para más resolución, pulsa Esc al arrancar y ve a Device Manager → OVMF Platform Configuration.",
+                                   "Windows for ARM uses the UEFI firmware's display (at a low resolution) and this one doesn't apply. For a higher resolution, press Esc at startup and go to Device Manager → OVMF Platform Configuration.")
+                             : a.t("Windows arranca con esta resolución. Para cambiarla desde Windows, instala dentro los controladores virtio (virtio-win).",
+                                   "Windows starts at this resolution. To change it from Windows, install the virtio drivers (virtio-win) inside it."))
                             .font(.system(size: 12))
                             .foregroundStyle(tema.textoSuave)
                             .fixedSize(horizontal: false, vertical: true)
@@ -383,7 +389,12 @@ struct FormularioCapsula: View {
     private var filaSuspenderWindows: some View {
         let a = ajustes
         let tema = a.tema
-        if esNueva {
+        if borrador.esWindowsARM {
+            Text(a.t("Disco NVMe. Windows para ARM todavía no se puede suspender.", "NVMe disk. Windows for ARM can't be suspended yet."))
+                .font(.system(size: 12))
+                .foregroundStyle(tema.textoSuave)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if esNueva {
             Toggle(a.t("Poder suspender Windows", "Allow suspending Windows"), isOn: suspenderWindows)
                 .toggleStyle(EstiloPalanca())
             Text(borrador.interfazDiscoReal == .sata
@@ -534,9 +545,11 @@ struct FormularioCapsula: View {
 
     private var pistaArquitectura: String {
         if windows {
-            return ajustes.t(
-                "Usa la ISO de Windows 11 para dispositivos x64 que publica Microsoft (no la de Arm64).",
-                "Use the Windows 11 ISO for x64 devices that Microsoft publishes (not the Arm64 one).")
+            return borrador.esWindowsARM
+                ? ajustes.t("Tu Mac tiene Apple Silicon: usa la ISO de Windows 11 para dispositivos Arm64 que publica Microsoft (no la de x64).",
+                            "Your Mac has Apple silicon: use the Windows 11 ISO for Arm64 devices that Microsoft publishes (not the x64 one).")
+                : ajustes.t("Usa la ISO de Windows 11 para dispositivos x64 que publica Microsoft (no la de Arm64).",
+                            "Use the Windows 11 ISO for x64 devices that Microsoft publishes (not the Arm64 one).")
         }
         #if arch(arm64)
         return ajustes.t(

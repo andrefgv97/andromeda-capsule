@@ -51,6 +51,8 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
     var discoControladores: Bool?
     /// Windows: el disco por NVMe o por SATA (el que permite suspender). Si falta (cápsulas de antes de la 1.9), NVMe.
     var interfazDisco: InterfazDisco?
+    /// Windows: para qué procesador es («x86_64» en Mac con Intel, «arm64» en Apple Silicon). Si falta, x86_64.
+    var arquitectura: String?
 
     var usaEsclusa: Bool { esclusa ?? true }
     var adaptaPantalla: Bool { pantallaAdaptable ?? true }
@@ -61,8 +63,11 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
     var prefiereMotorGPU: Bool { motorReal == .gpu }
     var usaDiscoControladores: Bool { discoControladores ?? true }
     var interfazDiscoReal: InterfazDisco { interfazDisco ?? .nvme }
-    /// Windows se puede suspender (QEMU guarda su memoria) si la cápsula se creó con disco SATA.
-    var puedeSuspenderWindows: Bool { esWindows && interfazDiscoReal == .sata }
+    var arquitecturaWindows: String { arquitectura ?? "x86_64" }
+    /// Windows 11 para ARM (Mac con Apple Silicon).
+    var esWindowsARM: Bool { esWindows && arquitecturaWindows == "arm64" }
+    /// Windows se puede suspender (QEMU guarda su memoria) si la cápsula se creó con disco SATA (solo en Intel).
+    var puedeSuspenderWindows: Bool { esWindows && !esWindowsARM && interfazDiscoReal == .sata }
 
     /// Una cápsula nueva con valores razonables para el Mac donde corre la app.
     static func borrador() -> ConfigCapsula {
@@ -108,12 +113,15 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
             rutaCompartida = nil
             portapapeles = true
             esclusa = false
-            // Las cápsulas nuevas de Windows se pueden suspender (disco SATA); el formulario deja elegir NVMe.
-            interfazDisco = .sata
+            // Windows para el procesador de esta Mac. En Intel se puede suspender (disco SATA; el formulario deja
+            // elegir NVMe); en Apple Silicon (Windows para ARM) el disco va por NVMe.
+            arquitectura = Limites.arquitectura
+            interfazDisco = arquitectura == "arm64" ? nil : .sata
         } else {
             esclusa = nil
             portapapeles = true
             interfazDisco = nil
+            arquitectura = nil
         }
     }
 
@@ -233,6 +241,15 @@ enum AlcanceCompartido {
 
 /// Límites del Mac anfitrión y del framework de virtualización.
 enum Limites {
+    /// El procesador de esta Mac, como lo nombran las cápsulas de Windows.
+    static var arquitectura: String {
+        #if arch(arm64)
+        return "arm64"
+        #else
+        return "x86_64"
+        #endif
+    }
+
     /// Procesadores que macOS reparte entre los programas. En un Mac Intel con Hyper-Threading son hilos:
     /// dos por cada núcleo.
     static var nucleos: Int { ProcessInfo.processInfo.processorCount }

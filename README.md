@@ -4,12 +4,12 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.7** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.12** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
 - **Se actualiza sola:** descarga, revisa e instala las versiones nuevas de Releases sin reinstalar a mano.
-- **Windows 11 (Mac con Intel y macOS 15 o más nuevo):** cápsulas de Windows que corren con [QEMU](https://www.qemu.org) en su propia ventana (con nombre e ícono propios en el Dock), con UEFI compatible con Arranque seguro y TPM 2.0, portapapeles de texto y una carpeta de la Mac por la red. QEMU se descarga la primera vez que se usa, y los controladores virtio-win con un botón.
+- **Windows 11 (macOS 15 o más nuevo):** cápsulas de Windows que corren con [QEMU](https://www.qemu.org) en su propia ventana (con nombre e ícono propios en el Dock), con UEFI compatible con Arranque seguro y TPM 2.0, portapapeles de texto y una carpeta de la Mac por la red. En Mac con Intel, Windows para PC (x64); en Apple Silicon, **Windows 11 para ARM (experimental)**. QEMU se descarga la primera vez que se usa, y los controladores virtio-win con un botón.
 - **Motor GPU (experimental, Mac con Apple Silicon y macOS 15 o más nuevo):** arranca una cápsula con [libkrun](https://github.com/containers/libkrun) en vez del hipervisor de Apple, en su propia ventana, con una tarjeta de video virtual que puede llevar los gráficos 3D de Linux (Vulkan, con Venus) a la GPU de la Mac, red, portapapeles, carpeta compartida y esclusa.
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
@@ -135,6 +135,27 @@ Lo que falta: la esclusa.
 
 El paquete se arma en GitHub con `qemu/construir-qemu.sh`: compila QEMU 10.2.1 solo para x86_64 con HVF y Cocoa, junta sus bibliotecas de Homebrew, firma `qemu-system-x86_64` con el permiso `com.apple.security.hypervisor` y arranca OVMF en una prueba. Las licencias van en `LICENCIAS/` y `FUENTES.txt` dice de dónde sale el código de cada pieza.
 
+## Windows 11 para ARM (Apple Silicon, experimental)
+
+En una Mac con Apple Silicon y macOS 15 o más nuevo, **Sistema: Windows 11** crea una cápsula de Windows 11 para ARM. Corre con su propio QEMU (`qemu-system-aarch64`, máquina `virt` acelerada con Hypervisor.framework), que la app descarga la primera vez de Releases (`Andromeda-Capsule-QEMU-arm64.zip`) y revisa contra la huella SHA-256 que trae dentro.
+
+1. Descarga de Microsoft la [ISO de Windows 11 para Arm64](https://www.microsoft.com/software-download/windows11arm64) y conéctala.
+2. En la lista de prevuelo, **Descargar controladores** (virtio-win): la red de Windows para ARM los necesita desde la instalación.
+3. Lanza la cápsula e instala Windows. En «Conectémonos a una red», **Instalar controlador** → la unidad virtio-win → `NetKVM\w11\ARM64`.
+
+Lo que ve Windows: disco NVMe, teclado, tableta y sonido USB (los reconoce sin controladores), la pantalla del firmware (`ramfb`), la red virtio (con NetKVM) y un TPM 2.0 (`tpm-tis-device`). El firmware es el AAVMF de Debian (`qemu-efi-aarch64`), compatible con Arranque seguro (sin llaves cargadas). La tarjeta de red USB de QEMU no sirve aquí: Windows para ARM no trae su controlador RNDIS.
+
+Lo que falta o cambia respecto a Intel:
+
+- **Resolución:** Windows usa la pantalla del firmware, a baja resolución, y la resolución de los ajustes no se aplica. Para subirla, pulsa **Esc** al arrancar y ve a **Device Manager → OVMF Platform Configuration**; se guarda en las variables UEFI de la cápsula.
+- **Copiar y pegar:** QEMU ofrece el mismo canal (`qemu-vdagent`), pero dentro de Windows hace falta un agente SPICE para ARM64, y virtio-win solo trae el de x64.
+- **Suspender** todavía no: QEMU no guarda el estado de un disco NVMe, y las cápsulas de ARM usan NVMe. Tampoco hay esclusa.
+- Sin aceleración 3D, como en Intel.
+- La carpeta compartida va por la red, igual que en Intel (`\\10.0.2.2\<carpeta>`).
+- Una cápsula de Windows para ARM no arranca en una Mac con Intel, y una de Windows x64 no arranca en Apple Silicon: la app lo avisa.
+
+El paquete se arma en un Mac con Apple Silicon de GitHub con `qemu/construir-qemu-arm.sh`: QEMU 10.2.1 solo para aarch64 con HVF y Cocoa, swtpm, el AAVMF de Debian (sacado del `.deb` y comprobado con el índice de Debian) y sus bibliotecas de Homebrew, firmado y probado con el emulador (los Mac de GitHub no tienen hipervisor). Su registro queda en la rama `registro-qemu-arm`.
+
 ## Elegir el motor de cada cápsula
 
 En una Mac con Apple Silicon, **Editar ajustes → Motor** tiene **Apple** o **GPU · experimental**. Con GPU, **Lanzar** y ⌘↩ arrancan la cápsula con el motor GPU, y la barra de mandos ofrece **Motor normal** para lanzarla esa vez con el de Apple. Una cápsula suspendida siempre continúa con el de Apple.
@@ -168,7 +189,7 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 ## Límites
 
-- Windows 11 solo en Mac con Intel, con QEMU. En Apple Silicon haría falta Windows 11 para Arm.
+- Windows 11 con QEMU: en Mac con Intel, Windows para PC (x64); en Apple Silicon, Windows 11 para ARM, experimental (sin resolución propia, sin portapapeles de fábrica y sin Suspender).
 - Con el motor de Apple, gráficos 2D: el escritorio va fluido, pero no hay aceleración 3D para juegos. El motor GPU (experimental, Apple Silicon) es el camino para la aceleración 3D.
 - Suspender Linux solo existe en Mac con Apple Silicon: macOS no permite guardar el estado de una máquina virtual en Mac con Intel. Tampoco está disponible con la ISO conectada. Windows (QEMU) se suspende en Intel si la cápsula tiene disco SATA.
 - Una cápsula de Apple Silicon no arranca en un Mac Intel, y al revés.
@@ -184,4 +205,4 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
 
-Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, clipboard, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Linux on Apple silicon; Windows capsules with a SATA disk on Intel too), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar) and, experimentally, Windows 11 for Arm on Apple silicon (qemu-system-aarch64 with HVF, Debian's AAVMF, NVMe, USB input and sound, virtio-net with NetKVM, TPM 2.0), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, clipboard, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Linux on Apple silicon; Windows capsules with a SATA disk on Intel too), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.

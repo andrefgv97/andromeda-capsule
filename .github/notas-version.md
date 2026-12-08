@@ -10,9 +10,15 @@ También puedes quitar el aviso desde la Terminal:
 xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 ```
 
-Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender Linux, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon (Windows con QEMU sí se suspende), y el motor GPU, que solo existe para Apple Silicon (con macOS 15 o más nuevo). Las cápsulas de Windows 11, por su parte, son solo para Mac con Intel y macOS 15 Sequoia o más nuevo.
+Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender Linux, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon (Windows con QEMU sí se suspende), y el motor GPU, que solo existe para Apple Silicon (con macOS 15 o más nuevo). Las cápsulas de Windows 11 necesitan macOS 15 Sequoia o más nuevo: en Mac con Intel, Windows para PC (x64); en Apple Silicon, Windows 11 para ARM (experimental).
 
-**Andromeda-Capsule-QEMU-x86_64.zip** no hay que bajarlo a mano: la app lo descarga sola (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
+**Andromeda-Capsule-QEMU-x86_64.zip** (Intel) y **Andromeda-Capsule-QEMU-arm64.zip** (Apple Silicon) no hay que bajarlos a mano: la app descarga el de tu Mac (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
+
+## Novedades de la 1.12
+
+- **Windows 11 para ARM en Mac con Apple Silicon (experimental).** Con macOS 15 o más nuevo, **Sistema: Windows 11** ya aparece también en Apple Silicon y crea una cápsula de Windows 11 para ARM, con su propio QEMU (la app lo descarga sola la primera vez) y la ISO Arm64 de Microsoft.
+- Trae disco NVMe, teclado, tableta y sonido USB, TPM 2.0 y Arranque seguro disponible. La red necesita el controlador NetKVM para ARM64: descarga los controladores en la lista de prevuelo antes de instalar y, en «Conectémonos a una red», elige Instalar controlador → virtio-win → NetKVM → w11 → ARM64.
+- Por ahora: la pantalla es la del firmware, a baja resolución (se sube con Esc al arrancar → Device Manager → OVMF Platform Configuration); copiar y pegar necesita un agente SPICE para ARM64 que virtio-win no trae; y no se puede suspender.
 
 ## Novedades de la 1.11
 

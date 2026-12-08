@@ -10,6 +10,8 @@
 # - El paquete QEMU para Mac con Intel (cápsulas de Windows 11) se arma en un Mac Intel de GitHub y va a Releases
 #   junto a la app, que lo descarga la primera vez que hace falta. También sale de la caché mientras no cambie su
 #   receta (qemu/construir-qemu.sh); su registro queda en la rama registro-qemu.
+# - El paquete QEMU para Mac con Apple Silicon (Windows 11 para ARM, experimental) se arma igual en un Mac con Apple
+#   Silicon de GitHub (qemu/construir-qemu-arm.sh) y también va a Releases; su registro queda en registro-qemu-arm.
 # - En paralelo, el trabajo «Probar la app» la abre en un Mac con Apple Silicon y la hace recorrer todos los
 #   temas. Si la app se cierra sola, la versión nueva no se publica.
 # - El registro de la última compilación queda en la rama registro-compilacion; el de la prueba, con una
@@ -94,9 +96,58 @@ jobs:
             commit -q -m "Paquete QEMU ${GITHUB_SHA::7}: $RESULTADO"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:registro-qemu
 
+  qemu-arm:
+    name: Paquete QEMU para Mac con Apple Silicon
+    runs-on: macos-15
+    # En Apple Silicon, Homebrew trae todo en botellas: armarlo tarda mucho menos que en Intel.
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Recuperar el paquete ya armado
+        id: guardado
+        uses: actions/cache/restore@v5
+        with:
+          path: build-qemu-arm/listo
+          key: qemu-arm64-${{ hashFiles('qemu/construir-qemu-arm.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
+
+      - name: Armar QEMU (solo cuando cambia su receta)
+        id: armar
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          sw_vers
+          qemu/construir-qemu-arm.sh build-qemu-arm 2>&1 | tee qemu-arm.log
+
+      - name: Guardar el paquete para las próximas compilaciones
+        if: steps.guardado.outputs.cache-hit != 'true' && steps.armar.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: build-qemu-arm/listo
+          key: qemu-arm64-${{ hashFiles('qemu/construir-qemu-arm.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
+
+      - name: Guardar el registro en la rama registro-qemu-arm
+        if: always() && steps.guardado.outputs.cache-hit != 'true'
+        env:
+          TOKEN: ${{ github.token }}
+          RESULTADO: ${{ steps.armar.outcome }}
+        run: |
+          REGISTRO=/tmp/registro-qemu-arm
+          mkdir -p "$REGISTRO"
+          if [ -f qemu-arm.log ]; then cp qemu-arm.log "$REGISTRO/"; else echo "Sin registro" > "$REGISTRO/qemu-arm.log"; fi
+          if [ -f build-qemu-arm/listo/qemu.json ]; then cp build-qemu-arm/listo/qemu.json "$REGISTRO/"; fi
+          if [ -f build-qemu-arm/QEMU/FUENTES.txt ]; then cp build-qemu-arm/QEMU/FUENTES.txt "$REGISTRO/"; fi
+          printf "resultado: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
+          cd "$REGISTRO"
+          git init -q -b registro-qemu-arm
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Paquete QEMU ARM ${GITHUB_SHA::7}: $RESULTADO"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:registro-qemu-arm
+
   compilar:
     name: Compilar Andromeda Capsule
-    needs: qemu
+    needs: [qemu, qemu-arm]
     # Apple Silicon: el motor GPU (libkrun) solo existe para arm64. La app sigue siendo una sola para los dos tipos de Mac.
     runs-on: macos-15
     timeout-minutes: 75
@@ -159,6 +210,13 @@ jobs:
           key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
           fail-on-cache-miss: true
 
+      - name: Recuperar el paquete QEMU para Apple Silicon
+        uses: actions/cache/restore@v5
+        with:
+          path: build-qemu-arm/listo
+          key: qemu-arm64-${{ hashFiles('qemu/construir-qemu-arm.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
+          fail-on-cache-miss: true
+
       # Los controladores virtio-win de Windows: se miden (tamaño y huella) solo cuando cambia su versión.
       - name: Recuperar la medida de virtio-win
         id: virtio
@@ -195,11 +253,15 @@ jobs:
               info = plistlib.load(f)
           info["AndromedaQEMU"] = {"archivo": datos["archivo"], "sha256": datos["sha256"],
                                    "tamano": int(datos["tamano"]), "version": datos["version"]}
+          arm = json.load(open("build-qemu-arm/listo/qemu.json"))
+          info["AndromedaQEMUArm"] = {"archivo": arm["archivo"], "sha256": arm["sha256"],
+                                      "tamano": int(arm["tamano"]), "version": arm["version"]}
           info["AndromedaVirtioWin"] = {"url": virtio["url"], "sha256": virtio["sha256"],
                                         "tamano": int(virtio["tamano"]), "version": virtio["version"]}
           with open("Recursos/Info.plist", "wb") as f:
               plistlib.dump(info, f)
           print("Paquete QEMU:", info["AndromedaQEMU"])
+          print("Paquete QEMU para Apple Silicon:", info["AndromedaQEMUArm"])
           print("Controladores virtio-win:", info["AndromedaVirtioWin"])
           PY
 
@@ -268,7 +330,8 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ETIQUETA="$GITHUB_REF_NAME"; else ETIQUETA="v$VERSION"; fi
           if gh release view "$ETIQUETA" > /dev/null 2>&1; then
             if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-              gh release upload "$ETIQUETA" Andromeda-Capsule-mac.zip build-qemu/listo/Andromeda-Capsule-QEMU-x86_64.zip --clobber
+              gh release upload "$ETIQUETA" Andromeda-Capsule-mac.zip build-qemu/listo/Andromeda-Capsule-QEMU-x86_64.zip \
+                build-qemu-arm/listo/Andromeda-Capsule-QEMU-arm64.zip --clobber
             else
               echo "La versión $ETIQUETA ya está en Releases. Para publicar otra, sube CFBundleShortVersionString en Recursos/Info.plist."
             fi
@@ -297,6 +360,7 @@ jobs:
                 echo "::warning title=Publicada sin prueba de arranque::La prueba no terminó a tiempo ($PRUEBA)." ;;
             esac
             gh release create "$ETIQUETA" Andromeda-Capsule-mac.zip build-qemu/listo/Andromeda-Capsule-QEMU-x86_64.zip \
+              build-qemu-arm/listo/Andromeda-Capsule-QEMU-arm64.zip \
               --target "$GITHUB_SHA" \
               --title "Andromeda Capsule ${ETIQUETA#v}" \
               --notes-file .github/notas-version.md

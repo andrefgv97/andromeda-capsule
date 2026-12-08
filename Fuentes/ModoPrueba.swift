@@ -128,9 +128,10 @@ enum ModoPrueba {
             .esperar(0.4),
         ]
         // 7. Windows con QEMU: una cápsula de Windows con el paquete por descargar (en un tema oscuro y en uno
-        //    claro), descargando y listo; sus ajustes y el formulario nuevo con la opción de sistema; y una misión
-        //    de muestra en órbita y al abortarla. La Mac de prueba (Apple Silicon) no corre QEMU: se enseña en modo
-        //    de muestra, y la misión es un proceso que solo espera.
+        //    claro), descargando y listo; sus ajustes y el formulario nuevo con la opción de sistema; una misión
+        //    de muestra en órbita y al abortarla; suspendida; y la misma cápsula como Windows para ARM. La Mac de
+        //    prueba (Apple Silicon) no corre QEMU: se enseña en modo de muestra, y la misión es un proceso que solo
+        //    espera.
         lista += [
             .tema(.nebulosa),
             .accion { MotorQEMU.compartido.muestra = true },
@@ -182,6 +183,15 @@ enum ModoPrueba {
             .marca("7-windows-suspendida"),
             .accion { if let id = capsulaWindows { Biblioteca.compartida.descartarEstado(id) } },
             .esperar(0.6),
+            // Windows 11 para ARM (Mac con Apple Silicon): la lista de prevuelo y los ajustes, con sus textos.
+            .accion { cambiarWindowsAARM() },
+            .esperar(1.4),
+            .marca("7-windows-arm-prevuelo"),
+            .accion { editarCapsulaWindows() },
+            .esperar(1.8),
+            .marca("7-windows-arm-ajustes"),
+            .accion { Biblioteca.compartida.capsulaEnEdicion = nil },
+            .esperar(0.8),
             .accion { MotorQEMU.compartido.muestra = false },
             .accion { CarpetaWindows.compartida.simular(nil) },
             .esperar(0.4),
@@ -284,9 +294,21 @@ enum ModoPrueba {
         var config = ConfigCapsula.borrador()
         config.nombre = "Windows de prueba"
         config.cambiarSistema(.windows)
+        // La Mac de prueba tiene Apple Silicon: la cápsula se fija como de Intel para enseñar Suspender.
+        config.arquitectura = "x86_64"
+        config.interfazDisco = .sata
         config.discoGB = ConfigCapsula.discoMinimoWindowsGB
         capsulaWindows = config.id
         Biblioteca.compartida.crear(config)
+    }
+
+    /// La misma cápsula como Windows para ARM (el de las Mac con Apple Silicon), para fotografiar sus textos.
+    private static func cambiarWindowsAARM() {
+        guard let id = capsulaWindows, let control = Biblioteca.compartida.control(id) else { return }
+        var config = control.config
+        config.arquitectura = "arm64"
+        config.interfazDisco = nil
+        Biblioteca.compartida.actualizar(config)
     }
 
     /// La copia que hizo «Duplicar» queda seleccionada; se anota para borrarla al final.

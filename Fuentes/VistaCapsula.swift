@@ -377,6 +377,12 @@ struct ListaPrevuelo: View {
 
     /// Donde Microsoft publica la ISO de Windows 11 para PC con Intel o AMD (x64).
     static let descargaWindows = URL(string: "https://www.microsoft.com/software-download/windows11")!
+    /// Y la de Windows 11 para ARM (la de las cápsulas de Windows en Apple Silicon).
+    static let descargaWindowsARM = URL(string: "https://www.microsoft.com/software-download/windows11arm64")!
+
+    static func descarga(_ config: ConfigCapsula) -> URL {
+        config.esWindowsARM ? descargaWindowsARM : descargaWindows
+    }
 
     var body: some View {
         let a = ajustes
@@ -425,13 +431,16 @@ struct ListaPrevuelo: View {
                             .font(.system(size: 13))
                             .foregroundStyle(tema.textoSuave)
                         if windows {
-                            Text(a.t("Para instalar Windows 11, descarga de Microsoft la imagen de disco (ISO) para dispositivos x64 y conéctala aquí.",
-                                     "To install Windows 11, download the disk image (ISO) for x64 devices from Microsoft and attach it here."))
+                            Text(c.esWindowsARM
+                                 ? a.t("Para instalar Windows 11, descarga de Microsoft la imagen de disco (ISO) para dispositivos Arm64 y conéctala aquí.",
+                                       "To install Windows 11, download the disk image (ISO) for Arm64 devices from Microsoft and attach it here.")
+                                 : a.t("Para instalar Windows 11, descarga de Microsoft la imagen de disco (ISO) para dispositivos x64 y conéctala aquí.",
+                                       "To install Windows 11, download the disk image (ISO) for x64 devices from Microsoft and attach it here."))
                                 .font(.system(size: 12))
                                 .foregroundStyle(tema.textoSuave)
                                 .fixedSize(horizontal: false, vertical: true)
                             Link(a.t("Abrir la página de descarga de Microsoft", "Open Microsoft's download page"),
-                                 destination: ListaPrevuelo.descargaWindows)
+                                 destination: ListaPrevuelo.descarga(c))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(tema.acento)
                                 .help(a.t("Se abre en tu navegador.", "Opens in your browser."))
@@ -445,7 +454,7 @@ struct ListaPrevuelo: View {
                 if windows {
                     SeccionPrevuelo(titulo: a.t("Controladores (virtio-win)", "Drivers (virtio-win)"),
                                     listo: controladores.estado == .listo && c.usaDiscoControladores) {
-                        EstadoControladoresWindows(conectado: enlaceControladores)
+                        EstadoControladoresWindows(conectado: enlaceControladores, arm: c.esWindowsARM)
                     }
                     SeccionPrevuelo(titulo: a.t("Carpeta compartida", "Shared folder"),
                                     listo: c.rutaCompartida != nil && carpetaWindows.encendido == true) {
@@ -464,7 +473,7 @@ struct ListaPrevuelo: View {
                         if BarraTactil.existe || qemu.muestra {
                             InterruptorTouchBarWindows()
                         }
-                        NotaWindows()
+                        NotaWindows(arm: c.esWindowsARM)
                     }
                 } else {
                     seccionesLinux(c)
