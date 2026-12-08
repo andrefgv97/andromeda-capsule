@@ -36,6 +36,12 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         let socketTPM: String
         var apagando = false
         var forzada = false
+        /// Guardando la memoria de Windows para suspender.
+        var suspendiendo = false
+        /// La memoria ya quedó guardada: QEMU se cierra y la cápsula queda suspendida.
+        var suspendida = false
+        /// Cargando la memoria guardada (QEMU arrancó con -incoming).
+        var continuando = false
 
         init(qemu: Process, tpm: Process?, registro: FileHandle?, socketQMP: String, socketTPM: String) {
             self.qemu = qemu
@@ -324,6 +330,8 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
 
     func activa(_ id: UUID) -> Bool { misiones[id] != nil || arrancando.contains(id) }
     func apagando(_ id: UUID) -> Bool { misiones[id]?.apagando ?? false }
+    func suspendiendo(_ id: UUID) -> Bool { misiones[id]?.suspendiendo ?? false }
+    func continuando(_ id: UUID) -> Bool { misiones[id]?.continuando ?? false }
     func inicio(_ id: UUID) -> Date? { misiones[id]?.inicio }
 
     static var carpetaRegistros: URL { MotorGPU.carpetaRegistros }
@@ -449,8 +457,11 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         let qemu = Process()
         qemu.executableURL = carpeta.appendingPathComponent(MotorQEMU.rutaQEMU)
         let controladores = config.usaDiscoControladores ? ControladoresWindows.compartido.iso : nil
+        // Una misión suspendida: QEMU arranca esperando la memoria guardada y, al cargarla, Windows sigue solo.
+        let estado = Rutas.estadoQEMU(id)
+        let continuar = config.puedeSuspenderWindows && FileManager.default.fileExists(atPath: estado.path)
         qemu.arguments = MotorQEMU.argumentos(config, carpeta: carpeta, socketTPM: socketTPM, socketQMP: socketQMP,
-                                              controladores: controladores)
+                                              controladores: controladores, continuar: continuar)
         qemu.standardInput = FileHandle.nullDevice
         if let registro {
             qemu.standardOutput = registro
@@ -471,9 +482,32 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
             control.objectWillChange.send()
             return
         }
-        misiones[id] = Mision(qemu: qemu, tpm: tpm, registro: registro, socketQMP: socketQMP, socketTPM: socketTPM)
+        let mision = Mision(qemu: qemu, tpm: tpm, registro: registro, socketQMP: socketQMP, socketTPM: socketTPM)
+        mision.continuando = continuar
+        misiones[id] = mision
         control.objectWillChange.send()
         Sonidos.reproducir(.quindarInicio)
+
+        if continuar {
+            DispatchQueue.global(qos: .userInitiated).async { [weak self, weak control] in
+                let falla = QMP.cargarMemoria(socketQMP, archivo: estado.path)
+                DispatchQueue.main.async {
+                    guard let self, let mision = self.misiones[id], mision.qemu.isRunning else { return }
+                    mision.continuando = false
+                    self.objectWillChange.send()
+                    if let falla {
+                        control?.aviso = a.t("QEMU no pudo cargar la memoria guardada de Windows (\(falla)). Si vuelve a pasar, descarta el estado guardado para arrancar desde cero.",
+                                             "QEMU couldn't load Windows's saved memory (\(falla)). If it happens again, discard the saved state to boot from scratch.")
+                    } else {
+                        // Windows ya sigue: la memoria guardada no se vuelve a usar.
+                        try? FileManager.default.removeItem(at: Rutas.estadoQEMU(id))
+                        try? FileManager.default.removeItem(at: Rutas.estadoQEMUInfo(id))
+                    }
+                    control?.objectWillChange.send()
+                }
+            }
+            return
+        }
 
         // Con la ISO puesta y el disco vacío, el DVD de Windows pide «Press any key to boot from CD or DVD»: la app
         // aprieta Enter por ti durante los primeros segundos.
@@ -482,27 +516,75 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         }
     }
 
-    /// Los argumentos de QEMU para una cápsula de Windows 11 con lo que Windows trae de fábrica: disco NVMe, red
-    /// e1000e, USB con tableta, sonido HDA, TPM 2.0 y video virtio-vga (VGA de fábrica; con los controladores
-    /// virtio de Windows, también cambia de resolución).
+    /// Guarda la memoria de Windows en el paquete de la cápsula y cierra QEMU, como Suspender en Apple Silicon. Al
+    /// lanzarla otra vez, QEMU la carga y Windows sigue donde estaba. Solo en cápsulas con disco SATA.
+    func suspender(_ control: ControladorCapsula) {
+        let a = Ajustes.compartidos
+        let id = control.config.id
+        guard control.config.puedeSuspenderWindows, let mision = misiones[id], mision.qemu.isRunning,
+              !mision.suspendiendo, !mision.apagando, !mision.continuando else { return }
+        mision.suspendiendo = true
+        objectWillChange.send()
+        let estado = Rutas.estadoQEMU(id)
+        try? FileManager.default.removeItem(at: estado)
+        let socket = mision.socketQMP
+        let version = MotorQEMU.info?.version ?? ""
+        DispatchQueue.global(qos: .userInitiated).async { [weak self, weak control] in
+            let falla = QMP.guardarMemoria(socket, archivo: estado.path)
+            DispatchQueue.main.async {
+                if let falla {
+                    // Un archivo a medias no sirve: se borra, y Windows sigue encendido (si QEMU sigue en pie).
+                    try? FileManager.default.removeItem(at: estado)
+                    if let self, let mision = self.misiones[id] {
+                        mision.suspendiendo = false
+                        self.objectWillChange.send()
+                    }
+                    control?.aviso = a.t("No pude suspender Windows: \(falla).", "Couldn't suspend Windows: \(falla).")
+                    control?.objectWillChange.send()
+                    return
+                }
+                guard let self, let mision = self.misiones[id] else { return }
+                // Con la memoria guardada, QEMU se cierra; al terminar, la cápsula queda suspendida.
+                let info: [String: Any] = ["paquete": version, "maquina": MotorQEMU.maquina, "fecha": Date().timeIntervalSince1970]
+                if let datos = try? JSONSerialization.data(withJSONObject: info) {
+                    try? datos.write(to: Rutas.estadoQEMUInfo(id), options: .atomic)
+                }
+                mision.suspendida = true
+                QMP.mandar(socket, [["execute": "quit"]])
+            }
+        }
+    }
+
+    /// El tipo de máquina, fijo: una memoria suspendida solo se carga en el mismo. Si algún día cambia la versión de
+    /// QEMU, este tipo sigue existiendo (QEMU conserva los anteriores) y las cápsulas siguen viendo el mismo equipo.
+    static let maquina = "pc-q35-10.2"
+
+    /// Los argumentos de QEMU para una cápsula de Windows 11 con lo que Windows trae de fábrica: disco NVMe o SATA,
+    /// red e1000e, USB con tableta, sonido HDA, TPM 2.0 y video virtio-vga (VGA de fábrica; con los controladores
+    /// virtio de Windows, también cambia de resolución). `continuar`: QEMU espera la memoria guardada (-incoming).
     static func argumentos(_ config: ConfigCapsula, carpeta: URL, socketTPM: String, socketQMP: String,
-                           controladores: URL? = nil) -> [String] {
+                           controladores: URL? = nil, continuar: Bool = false) -> [String] {
         // En las opciones de QEMU, una coma dentro de un valor se escribe doble.
         func valor(_ texto: String) -> String { texto.replacingOccurrences(of: ",", with: ",,") }
         let id = config.id
         var lista: [String] = [
             "-name", valor(config.nombre),
             "-L", carpeta.appendingPathComponent("share/qemu").path,
-            "-machine", "q35,smm=off,hpet=off",
+            "-machine", "\(maquina),smm=off,hpet=off",
             "-accel", "hvf",
-            "-cpu", "host",
+            // QEMU no guarda el estado de una CPU con TSC invariante: las cápsulas que se suspenden no lo tienen.
+            "-cpu", config.puedeSuspenderWindows ? "host,-invtsc" : "host",
             "-smp", "\(max(1, config.cpus))",
             "-m", "\(max(1024, config.memoriaMB))M",
             "-rtc", "base=localtime",
             "-drive", "if=pflash,format=raw,unit=0,readonly=on,file=" + valor(carpeta.appendingPathComponent("share/ovmf/OVMF_CODE_4M.fd").path),
             "-drive", "if=pflash,format=raw,unit=1,file=" + valor(Rutas.variablesUEFI(id).path),
             "-drive", "if=none,id=disco,format=raw,discard=unmap,detect-zeroes=unmap,file=" + valor(Rutas.disco(id).path),
-            "-device", "nvme,drive=disco,serial=andromeda,bootindex=1",
+            // NVMe no se puede suspender en QEMU; SATA (AHCI) sí, y Windows lo trae de fábrica. rotation_rate=1 le dice
+            // que es un SSD (así recorta el espacio libre).
+            "-device", config.interfazDiscoReal == .sata
+                ? "ide-hd,drive=disco,bus=ide.2,serial=andromeda,rotation_rate=1,bootindex=1"
+                : "nvme,drive=disco,serial=andromeda,bootindex=1",
             "-netdev", "user,id=red",
             "-device", "e1000e,netdev=red,mac=\(config.direccionMAC),romfile=",
             "-device", "qemu-xhci,id=xhci",
@@ -544,6 +626,9 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
                 "-chardev", "qemu-vdagent,id=vdagent,name=vdagent,clipboard=on,mouse=off",
                 "-device", "virtserialport,bus=serie.0,chardev=vdagent,name=com.redhat.spice.0",
             ]
+        }
+        if continuar {
+            lista += ["-incoming", "defer"]
         }
         return lista
     }
@@ -625,8 +710,14 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         }
         control?.objectWillChange.send()
         let a = Ajustes.compartidos
-        if mision?.forzada == true || proceso.terminationReason == .uncaughtSignal {
+        if mision?.suspendida == true {
+            // La memoria quedó en el paquete: «Continuar misión» la carga.
+            control?.aviso = nil
+        } else if mision?.forzada == true || proceso.terminationReason == .uncaughtSignal {
             control?.aviso = a.t("Se cortó la corriente de la cápsula (QEMU).", "The capsule's power was cut (QEMU).")
+        } else if mision?.continuando == true {
+            control?.aviso = a.t("QEMU no pudo cargar la memoria guardada de Windows. El detalle está en su registro; si vuelve a pasar, descarta el estado guardado para arrancar desde cero.",
+                                 "QEMU couldn't load Windows's saved memory. The details are in its log; if it happens again, discard the saved state to boot from scratch.")
         } else if proceso.terminationStatus != 0 {
             control?.aviso = a.t("QEMU no pudo arrancar la cápsula o se cerró con un error (código \(proceso.terminationStatus)). El detalle está en su registro.",
                                  "QEMU couldn't start the capsule or quit with an error (code \(proceso.terminationStatus)). The details are in its log.")
@@ -660,16 +751,18 @@ enum QMP {
         }
     }
 
-    /// nil si no se pudo conectar (para reintentar); true o false según QEMU aceptó los comandos.
-    private static func intentar(_ ruta: String, _ comandos: [[String: Any]], pausa: Double) -> Bool? {
+    /// Abre el socket de QMP (con 5 segundos de espera por lectura). nil si QEMU todavía no lo abre.
+    fileprivate static func conectar(_ ruta: String) -> Int32? {
         let descriptor = socket(AF_UNIX, SOCK_STREAM, 0)
         guard descriptor >= 0 else { return nil }
-        defer { close(descriptor) }
         var direccion = sockaddr_un()
         direccion.sun_family = sa_family_t(AF_UNIX)
         let bytes = Array(ruta.utf8)
         let capacidad = MemoryLayout.size(ofValue: direccion.sun_path)
-        guard !bytes.isEmpty, bytes.count < capacidad else { return false }
+        guard !bytes.isEmpty, bytes.count < capacidad else {
+            close(descriptor)
+            return nil
+        }
         withUnsafeMutableBytes(of: &direccion.sun_path) { espacio in
             for (indice, byte) in bytes.enumerated() {
                 espacio[indice] = byte
@@ -680,9 +773,19 @@ enum QMP {
         let conectado = withUnsafePointer(to: &direccion) { puntero in
             puntero.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(descriptor, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
         }
-        guard conectado == 0 else { return nil }
+        guard conectado == 0 else {
+            close(descriptor)
+            return nil
+        }
         var espera = timeval(tv_sec: 5, tv_usec: 0)
         _ = setsockopt(descriptor, SOL_SOCKET, SO_RCVTIMEO, &espera, socklen_t(MemoryLayout<timeval>.size))
+        return descriptor
+    }
+
+    /// nil si no se pudo conectar (para reintentar); true o false según QEMU aceptó los comandos.
+    private static func intentar(_ ruta: String, _ comandos: [[String: Any]], pausa: Double) -> Bool? {
+        guard let descriptor = conectar(ruta) else { return nil }
+        defer { close(descriptor) }
         var lector = LectorLineas(descriptor: descriptor)
         // QEMU saluda con una línea {"QMP": …}; luego hay que pedir el modo de comandos.
         guard lector.siguiente() != nil else { return false }
@@ -704,6 +807,156 @@ enum QMP {
             guard respondio else { return false }
         }
         return true
+    }
+
+    // MARK: - Suspender y continuar
+
+    /// El archivo de la memoria, como canal de migración de QEMU (así una coma o un espacio en la ruta no estorban).
+    private static func canal(_ archivo: String) -> [String: Any] {
+        ["channel-type": "main", "addr": ["transport": "file", "filename": archivo, "offset": 0]]
+    }
+
+    /// Detiene Windows y guarda su memoria en `archivo`. nil si quedó guardada (QEMU queda detenido, listo para
+    /// cerrarse); si no, el motivo, y Windows sigue.
+    static func guardarMemoria(_ ruta: String, archivo: String) -> String? {
+        guard let sesion = Sesion.abrir(ruta, intentos: 12) else { return "QEMU no contesta" }
+        guard sesion.ejecutar(["execute": "stop"]) != nil else { return sesion.error }
+        guard sesion.ejecutar(["execute": "migrate", "arguments": ["channels": [canal(archivo)]]]) != nil else {
+            let motivo = sesion.error
+            _ = sesion.ejecutar(["execute": "cont"])
+            return motivo
+        }
+        let limite = Date().addingTimeInterval(30 * 60)
+        while Date() < limite {
+            usleep(250_000)
+            guard let info = sesion.ejecutar(["execute": "query-migrate"], espera: 120) as? [String: Any] else {
+                return sesion.error
+            }
+            switch info["status"] as? String ?? "" {
+            case "completed":
+                return nil
+            case "failed", "cancelled":
+                _ = sesion.ejecutar(["execute": "cont"])
+                return info["error-desc"] as? String ?? "migración fallida"
+            default:
+                continue
+            }
+        }
+        _ = sesion.ejecutar(["execute": "migrate_cancel"])
+        _ = sesion.ejecutar(["execute": "cont"])
+        return "tardó demasiado"
+    }
+
+    /// QEMU arrancó con -incoming defer: le da el archivo con la memoria y espera a que Windows siga. nil si siguió.
+    static func cargarMemoria(_ ruta: String, archivo: String) -> String? {
+        guard let sesion = Sesion.abrir(ruta, intentos: 60) else { return "QEMU no contesta" }
+        guard sesion.ejecutar(["execute": "migrate-incoming", "arguments": ["channels": [canal(archivo)]]]) != nil else {
+            return sesion.error
+        }
+        let limite = Date().addingTimeInterval(30 * 60)
+        while Date() < limite {
+            usleep(250_000)
+            // Mientras lee el archivo, QEMU puede tardar en contestar: se le espera.
+            guard let info = sesion.ejecutar(["execute": "query-migrate"], espera: 600) as? [String: Any] else {
+                return sesion.error
+            }
+            switch info["status"] as? String ?? "" {
+            case "completed":
+                // Normalmente Windows sigue solo; si quedó en pausa, se le pide continuar.
+                if let estado = sesion.ejecutar(["execute": "query-status"]) as? [String: Any],
+                   (estado["running"] as? Bool) != true {
+                    _ = sesion.ejecutar(["execute": "cont"])
+                }
+                return nil
+            case "failed":
+                return info["error-desc"] as? String ?? "carga fallida"
+            default:
+                continue
+            }
+        }
+        return "tardó demasiado"
+    }
+
+    /// Una conversación con QEMU por QMP: cada comando con su respuesta (la parte «return»).
+    final class Sesion {
+        private let descriptor: Int32
+        private var pendiente = Data()
+        /// Lo que dijo QEMU en el último error (o por qué se cortó).
+        private(set) var error = "QEMU no contestó"
+
+        private init(descriptor: Int32) {
+            self.descriptor = descriptor
+        }
+
+        deinit {
+            close(descriptor)
+        }
+
+        /// Se conecta (reintentando cada cuarto de segundo), lee el saludo y pide el modo de comandos.
+        static func abrir(_ ruta: String, intentos: Int) -> Sesion? {
+            for intento in 0..<max(1, intentos) {
+                if intento > 0 { usleep(250_000) }
+                guard let descriptor = QMP.conectar(ruta) else { continue }
+                let sesion = Sesion(descriptor: descriptor)
+                guard sesion.linea(espera: 10) != nil,
+                      sesion.ejecutar(["execute": "qmp_capabilities"]) != nil else { continue }
+                return sesion
+            }
+            return nil
+        }
+
+        /// La respuesta de QEMU, o nil si contestó con un error, se cortó o no contestó en `espera` segundos.
+        func ejecutar(_ comando: [String: Any], espera: TimeInterval = 15) -> Any? {
+            guard var datos = try? JSONSerialization.data(withJSONObject: comando) else { return nil }
+            datos.append(0x0A)
+            let escritos = datos.withUnsafeBytes { write(descriptor, $0.baseAddress, $0.count) }
+            guard escritos == datos.count else {
+                error = "no pude escribirle a QEMU"
+                return nil
+            }
+            let limite = Date().addingTimeInterval(espera)
+            while let texto = linea(espera: max(0, limite.timeIntervalSinceNow)) {
+                guard let objeto = (try? JSONSerialization.jsonObject(with: Data(texto.utf8))) as? [String: Any] else { continue }
+                if let respuesta = objeto["return"] {
+                    return respuesta
+                }
+                if let falla = objeto["error"] as? [String: Any] {
+                    error = falla["desc"] as? String ?? "error de QEMU"
+                    return nil
+                }
+                // Un evento («event»): se salta.
+            }
+            return nil
+        }
+
+        /// La siguiente línea; nil si QEMU cerró el socket o si se acabó la espera.
+        private func linea(espera: TimeInterval) -> String? {
+            let limite = Date().addingTimeInterval(espera)
+            while true {
+                if let salto = pendiente.firstIndex(of: 0x0A) {
+                    let texto = pendiente[pendiente.startIndex..<salto]
+                    pendiente.removeSubrange(pendiente.startIndex...salto)
+                    return String(decoding: texto, as: UTF8.self)
+                }
+                var buffer = [UInt8](repeating: 0, count: 4096)
+                let capacidad = buffer.count
+                let leidos = read(descriptor, &buffer, capacidad)
+                if leidos > 0 {
+                    pendiente.append(contentsOf: buffer[0..<leidos])
+                    continue
+                }
+                if leidos == 0 {
+                    error = "QEMU se cerró"
+                    return nil
+                }
+                // Sin datos todavía (la espera del socket es de 5 segundos): se sigue esperando hasta el límite.
+                if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) && Date() < limite {
+                    continue
+                }
+                error = "QEMU no contestó a tiempo"
+                return nil
+            }
+        }
     }
 
     private struct LectorLineas {

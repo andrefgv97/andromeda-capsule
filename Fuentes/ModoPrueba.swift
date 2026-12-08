@@ -176,6 +176,12 @@ enum ModoPrueba {
             .accion { if let id = capsulaWindows { MotorQEMU.compartido.forzar(id) } },
             .esperar(1.6),
             .marca("7-windows-abortado"),
+            // Suspendida (disco SATA): un archivo de memoria de muestra; la consola ofrece continuar o descartarla.
+            .accion { simularWindowsSuspendida() },
+            .esperar(1.4),
+            .marca("7-windows-suspendida"),
+            .accion { if let id = capsulaWindows { Biblioteca.compartida.descartarEstado(id) } },
+            .esperar(0.6),
             .accion { MotorQEMU.compartido.muestra = false },
             .accion { CarpetaWindows.compartida.simular(nil) },
             .esperar(0.4),
@@ -259,6 +265,14 @@ enum ModoPrueba {
         var config = control.config
         config.rutaCompartida = carpeta.path
         Biblioteca.compartida.actualizar(config)
+    }
+
+    /// Deja un archivo de memoria de muestra en la cápsula de Windows, como si se hubiera suspendido.
+    private static func simularWindowsSuspendida() {
+        guard let id = capsulaWindows, let control = Biblioteca.compartida.control(id) else { return }
+        try? Data("muestra".utf8).write(to: Rutas.estadoQEMU(id))
+        control.objectWillChange.send()
+        Biblioteca.compartida.objectWillChange.send()
     }
 
     private static func simularMotorGPU() {

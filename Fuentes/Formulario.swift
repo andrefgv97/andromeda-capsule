@@ -178,11 +178,16 @@ struct FormularioCapsula: View {
             }
             GridRow {
                 etiqueta(a.t("Disco", "Disk"))
-                if esNueva {
-                    filaDisco
-                } else {
-                    Text(a.t("\(borrador.discoGB) GB (se fija al crearla)", "\(borrador.discoGB) GB (fixed at creation)"))
-                        .foregroundStyle(tema.textoSuave)
+                VStack(alignment: .leading, spacing: 8) {
+                    if esNueva {
+                        filaDisco
+                    } else {
+                        Text(a.t("\(borrador.discoGB) GB (se fija al crearla)", "\(borrador.discoGB) GB (fixed at creation)"))
+                            .foregroundStyle(tema.textoSuave)
+                    }
+                    if windows {
+                        filaSuspenderWindows
+                    }
                 }
             }
             GridRow {
@@ -373,6 +378,38 @@ struct FormularioCapsula: View {
     // MARK: - Disco
 
     /// El tamaño del disco se escribe en GB, con la cantidad exacta; las flechas suben y bajan de uno en uno.
+    /// Windows: disco SATA (se puede suspender) o NVMe. Solo al crearla: Windows no arranca si después cambia.
+    @ViewBuilder
+    private var filaSuspenderWindows: some View {
+        let a = ajustes
+        let tema = a.tema
+        if esNueva {
+            Toggle(a.t("Poder suspender Windows", "Allow suspending Windows"), isOn: suspenderWindows)
+                .toggleStyle(EstiloPalanca())
+            Text(borrador.interfazDiscoReal == .sata
+                 ? a.t("Disco SATA y reloj sin TSC invariante: así QEMU puede guardar la memoria de Windows. El disco va algo más lento que con NVMe. Se elige ahora: después no se puede cambiar.",
+                       "SATA disk and a clock without invariant TSC: that's how QEMU can save Windows's memory. The disk is somewhat slower than NVMe. You choose now: it can't change later.")
+                 : a.t("Disco NVMe, el más rápido, pero QEMU no puede guardar la memoria de Windows: no se podrá suspender. Se elige ahora: después no se puede cambiar.",
+                       "NVMe disk, the fastest, but QEMU can't save Windows's memory: it can't be suspended. You choose now: it can't change later."))
+                .font(.system(size: 12))
+                .foregroundStyle(tema.textoSuave)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text(borrador.interfazDiscoReal == .sata
+                 ? a.t("Disco SATA: Windows se puede suspender.", "SATA disk: Windows can be suspended.")
+                 : a.t("Disco NVMe: Windows no se puede suspender (se eligió al crearla).", "NVMe disk: Windows can't be suspended (chosen at creation)."))
+                .font(.system(size: 12))
+                .foregroundStyle(tema.textoSuave)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var suspenderWindows: Binding<Bool> {
+        Binding(
+            get: { borrador.interfazDiscoReal == .sata },
+            set: { borrador.interfazDisco = $0 ? .sata : .nvme })
+    }
+
     private var filaDisco: some View {
         let a = ajustes
         let tema = a.tema

@@ -84,8 +84,8 @@ struct NotaWindows: View {
 
     var body: some View {
         let a = ajustes
-        Text(a.t("Windows 11 usa aquí lo que trae de fábrica: disco NVMe, red, sonido, USB y un TPM 2.0. Con virtio-win-guest-tools (en el disco de controladores), además, cambia de resolución y copia y pega texto con la Mac. La carpeta compartida va por la red, con «Compartir archivos» de macOS. Todavía no hay esclusa.",
-                 "Windows 11 uses what it ships with here: NVMe disk, network, sound, USB and a TPM 2.0. With virtio-win-guest-tools (on the drivers disc) it can also change resolution and copy and paste text with the Mac. The shared folder goes over the network, with macOS File Sharing. There's no airlock yet."))
+        Text(a.t("Windows 11 usa aquí lo que trae de fábrica: disco NVMe, red, sonido, USB y un TPM 2.0. Con virtio-win-guest-tools (en el disco de controladores), además, cambia de resolución y copia y pega texto con la Mac. La carpeta compartida va por la red, con «Compartir archivos» de macOS. Las cápsulas con disco SATA se pueden suspender. Todavía no hay esclusa.",
+                 "Windows 11 uses what it ships with here: NVMe disk, network, sound, USB and a TPM 2.0. With virtio-win-guest-tools (on the drivers disc) it can also change resolution and copy and paste text with the Mac. The shared folder goes over the network, with macOS File Sharing. Capsules with a SATA disk can be suspended. There's no airlock yet."))
             .font(.system(size: 12))
             .foregroundStyle(ajustes.tema.textoSuave)
             .fixedSize(horizontal: false, vertical: true)
@@ -204,13 +204,24 @@ struct MandosMotorQEMU: View {
             motor.traerAlFrente(id)
         }
         .buttonStyle(EstiloBotonConsola(tono: .principal, ancho: 180))
+        let ocupado = motor.apagando(id) || motor.suspendiendo(id) || motor.continuando(id)
         Button(motor.apagando(id) ? a.t("Apagando…", "Shutting down…") : a.t("Apagar", "Shut down")) {
             motor.apagar(id)
         }
         .buttonStyle(EstiloBotonConsola(tono: .normal))
-        .disabled(motor.apagando(id) || motor.inicio(id) == nil)
+        .disabled(ocupado || motor.inicio(id) == nil)
         .help(a.t("Le pide a Windows que se apague solo, como el botón de encendido de una PC.",
                   "Asks Windows to shut itself down, like a PC's power button."))
+        Button(motor.suspendiendo(id) ? a.t("Suspendiendo…", "Suspending…") : a.t("Suspender", "Suspend")) {
+            motor.suspender(control)
+        }
+        .buttonStyle(EstiloBotonConsola(tono: .normal))
+        .disabled(!control.config.puedeSuspenderWindows || ocupado || motor.inicio(id) == nil)
+        .help(control.config.puedeSuspenderWindows
+              ? a.t("Guarda la memoria de Windows y cierra su ventana. Al lanzarla otra vez, sigue donde estaba.",
+                    "Saves Windows's memory and closes its window. Launch it again to continue where it left off.")
+              : a.t("Esta cápsula se creó con disco NVMe y QEMU no puede guardar su memoria. Las cápsulas de Windows creadas desde la 1.9 (con disco SATA) sí se suspenden.",
+                    "This capsule was created with an NVMe disk and QEMU can't save its memory. Windows capsules created since 1.9 (with a SATA disk) can be suspended."))
         Button(a.t("Registro", "Log")) {
             motor.mostrarRegistro(id)
         }
@@ -252,6 +263,21 @@ struct TarjetaMotorQEMU: View {
                     .font(.system(size: 14))
                     .foregroundStyle(tema.textoSuave)
                     .fixedSize(horizontal: false, vertical: true)
+                if motor.suspendiendo(id) || motor.continuando(id) {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text(motor.suspendiendo(id)
+                             ? a.t("Guardando la memoria de Windows… La ventana se cierra al terminar.",
+                                   "Saving Windows's memory… The window closes when it's done.")
+                             : a.t("Cargando la memoria guardada: Windows sigue donde estaba en unos segundos.",
+                                   "Loading the saved memory: Windows continues where it left off in a few seconds."))
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(tema.texto)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .notaConsola()
+                }
                 if c.rutaISO != nil {
                     Text(a.t("Si la ventana dice «Press any key to boot from CD or DVD», haz clic en ella y aprieta una tecla. Cuando Windows termine de instalarse, apágalo y quita la ISO.",
                              "If the window says “Press any key to boot from CD or DVD”, click it and press a key. When Windows finishes installing, shut it down and remove the ISO."))

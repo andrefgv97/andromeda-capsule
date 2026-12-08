@@ -65,7 +65,8 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
     }
 
     var tieneEstadoGuardado: Bool {
-        FileManager.default.fileExists(atPath: Rutas.estado(config.id).path)
+        let fm = FileManager.default
+        return fm.fileExists(atPath: Rutas.estado(config.id).path) || fm.fileExists(atPath: Rutas.estadoQEMU(config.id).path)
     }
 
     /// La cápsula corre con el motor GPU: lanzada desde esta app o, si la app se cerró y se volvió a abrir

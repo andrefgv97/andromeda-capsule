@@ -14,6 +14,12 @@ enum MotorCapsula: String, Codable, CaseIterable {
     case apple, gpu
 }
 
+/// Cómo ve Windows su disco con QEMU. NVMe es el de siempre; SATA (AHCI) permite suspender, porque QEMU no sabe
+/// guardar el estado de un disco NVMe. Se elige al crear la cápsula: Windows no arranca si después cambia.
+enum InterfazDisco: String, Codable {
+    case nvme, sata
+}
+
 /// Todo lo que define a una cápsula (una máquina virtual Linux). Se guarda como config.json dentro de su paquete.
 struct ConfigCapsula: Codable, Identifiable, Hashable {
     var id: UUID
@@ -43,6 +49,8 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
     var motor: MotorCapsula?
     /// Windows: si se conecta el disco de controladores virtio-win como un segundo CD. Si falta, sí.
     var discoControladores: Bool?
+    /// Windows: el disco por NVMe o por SATA (el que permite suspender). Si falta (cápsulas de antes de la 1.9), NVMe.
+    var interfazDisco: InterfazDisco?
 
     var usaEsclusa: Bool { esclusa ?? true }
     var adaptaPantalla: Bool { pantallaAdaptable ?? true }
@@ -52,6 +60,9 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
     /// Si «Lanzar» usa el motor GPU (cuando esta Mac lo tiene).
     var prefiereMotorGPU: Bool { motorReal == .gpu }
     var usaDiscoControladores: Bool { discoControladores ?? true }
+    var interfazDiscoReal: InterfazDisco { interfazDisco ?? .nvme }
+    /// Windows se puede suspender (QEMU guarda su memoria) si la cápsula se creó con disco SATA.
+    var puedeSuspenderWindows: Bool { esWindows && interfazDiscoReal == .sata }
 
     /// Una cápsula nueva con valores razonables para el Mac donde corre la app.
     static func borrador() -> ConfigCapsula {
@@ -97,9 +108,12 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
             rutaCompartida = nil
             portapapeles = true
             esclusa = false
+            // Las cápsulas nuevas de Windows se pueden suspender (disco SATA); el formulario deja elegir NVMe.
+            interfazDisco = .sata
         } else {
             esclusa = nil
             portapapeles = true
+            interfazDisco = nil
         }
     }
 
@@ -116,6 +130,8 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
             && audio == otra.audio
             && portapapeles == otra.portapapeles
             && usaEsclusa == otra.usaEsclusa
+            && usaDiscoControladores == otra.usaDiscoControladores
+            && interfazDiscoReal == otra.interfazDiscoReal
     }
 }
 
@@ -187,6 +203,9 @@ enum Rutas {
     /// Candado del disco: lo toma el motor que esté usando la cápsula (ver CandadoDisco).
     static func candado(_ id: UUID) -> URL { paquete(id).appendingPathComponent("motor.candado") }
     static func estado(_ id: UUID) -> URL { paquete(id).appendingPathComponent("estado.vzvmsave") }
+    /// La memoria de Windows guardada por QEMU al suspender, y la versión del paquete QEMU que la guardó.
+    static func estadoQEMU(_ id: UUID) -> URL { paquete(id).appendingPathComponent("estado-qemu.bin") }
+    static func estadoQEMUInfo(_ id: UUID) -> URL { paquete(id).appendingPathComponent("estado-qemu.json") }
     /// Marca de que el estado guardado se tomó con la esclusa conectada: al continuar se arma el mismo equipo.
     static func estadoConEsclusa(_ id: UUID) -> URL { paquete(id).appendingPathComponent("estado.esclusa") }
     static func instantaneas(_ id: UUID) -> URL {

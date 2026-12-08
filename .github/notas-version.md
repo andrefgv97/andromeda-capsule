@@ -10,9 +10,15 @@ También puedes quitar el aviso desde la Terminal:
 xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 ```
 
-Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon, y el motor GPU, que solo existe para Apple Silicon (con macOS 15 o más nuevo). Las cápsulas de Windows 11, por su parte, son solo para Mac con Intel y macOS 15 Sequoia o más nuevo.
+Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender Linux, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon (Windows con QEMU sí se suspende), y el motor GPU, que solo existe para Apple Silicon (con macOS 15 o más nuevo). Las cápsulas de Windows 11, por su parte, son solo para Mac con Intel y macOS 15 Sequoia o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** no hay que bajarlo a mano: la app lo descarga sola (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
+
+## Novedades de la 1.9
+
+- **Suspender Windows.** En la consola de una cápsula de Windows en órbita, **Suspender** guarda su memoria en la cápsula y cierra su ventana; **Continuar misión** la carga y Windows sigue donde estaba. Funciona en la MacBook con Intel.
+- QEMU solo sabe guardar la memoria con el disco **SATA** y sin el reloj TSC invariante. Por eso las cápsulas de Windows nuevas traen encendido **«Poder suspender Windows»** (al crearlas se puede elegir NVMe, más rápido, sin suspender). Las que ya tenías siguen con NVMe y no se pueden suspender: Windows no arranca si su disco cambia de tipo.
+- Si cambias el hardware de una cápsula suspendida (procesadores, RAM, ISO, controladores, pantalla, sonido o portapapeles), la memoria guardada se descarta, como en Linux.
 
 ## Novedades de la 1.8.1
 

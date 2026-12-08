@@ -211,8 +211,10 @@ final class Biblioteca: ObservableObject {
             return
         }
         if let anterior = anterior, !anterior.mismoHardware(que: config) {
-            // Con otro hardware virtual, la memoria suspendida ya no se puede restaurar.
+            // Con otro hardware virtual, la memoria suspendida ya no se puede restaurar (ni la de Windows).
             try? FileManager.default.removeItem(at: Rutas.estado(config.id))
+            try? FileManager.default.removeItem(at: Rutas.estadoQEMU(config.id))
+            try? FileManager.default.removeItem(at: Rutas.estadoQEMUInfo(config.id))
         }
         if let indice = capsulas.firstIndex(where: { $0.id == config.id }) {
             capsulas[indice] = config
@@ -250,6 +252,8 @@ final class Biblioteca: ObservableObject {
 
     func descartarEstado(_ id: UUID) {
         try? FileManager.default.removeItem(at: Rutas.estado(id))
+        try? FileManager.default.removeItem(at: Rutas.estadoQEMU(id))
+        try? FileManager.default.removeItem(at: Rutas.estadoQEMUInfo(id))
         objectWillChange.send()
         controles[id]?.objectWillChange.send()
     }
@@ -389,7 +393,10 @@ final class Biblioteca: ObservableObject {
             if FileManager.default.fileExists(atPath: tpmGuardado.path) {
                 try Biblioteca.copiar(tpmGuardado, a: Rutas.tpm(id))
             }
+            // La memoria suspendida corresponde al disco de antes: con otro disco ya no sirve.
             try? FileManager.default.removeItem(at: Rutas.estado(id))
+            try? FileManager.default.removeItem(at: Rutas.estadoQEMU(id))
+            try? FileManager.default.removeItem(at: Rutas.estadoQEMUInfo(id))
         } alTerminar: { [weak self] in
             self?.controles[id]?.objectWillChange.send()
         }

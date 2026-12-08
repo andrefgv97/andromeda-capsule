@@ -18,7 +18,7 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 - **Pantalla completa:** con la cápsula en órbita, Linux ocupa toda la pantalla de la Mac, sin la consola alrededor. Se sale llevando el cursor al borde de arriba.
 - **Medidor de oxígeno (RAM):** usa el globo de memoria de virtio. La aguja marca cuánta RAM le prestas a la cápsula; lo que baje regresa a tu Mac.
 - **Válvula automática:** cuando macOS reporta presión de memoria, la cápsula devuelve una cuarta parte de su RAM (presión alta) o la mitad (presión crítica). Nunca baja de 1 GB.
-- **Suspender y continuar** (Mac con Apple Silicon): guarda la memoria de la cápsula en disco y la apaga; al lanzarla, sigue donde estaba.
+- **Suspender y continuar** (Linux en Mac con Apple Silicon; Windows con disco SATA, también en Intel): guarda la memoria de la cápsula en disco y la apaga; al lanzarla, sigue donde estaba.
 - **Instantáneas:** copias del disco con la cápsula apagada. En APFS son clones: instantáneas y sin espacio extra hasta que algo cambia.
 - **Duplicar, exportar e importar** cápsulas (las de duplicar son clones de APFS, al instante).
 - **Consola de mando:** panel de anunciadores, tiempo de misión (T+), cuenta regresiva al lanzar, palancas, y ABORTAR bajo una tapa protectora para no cortar la corriente por accidente.
@@ -103,7 +103,7 @@ En una Mac con Intel y macOS 15 Sequoia o más nuevo, al crear una cápsula apar
 3. La primera vez, la lista de prevuelo ofrece **Descargar QEMU**: se baja una sola vez de Releases (`Andromeda-Capsule-QEMU-x86_64.zip`), se revisa contra la huella SHA-256 que trae la app y se guarda en `~/Library/Application Support/Andromeda Capsule/Motores/`.
 4. Pulsa **Lanzar**. Si el disco está vacío, la app aprieta la tecla de «Press any key to boot from CD or DVD». Instala Windows como en cualquier PC y, al terminar, quita la ISO.
 
-Lo que ve Windows, todo con sus propios controladores: disco NVMe, red Intel e1000e, sonido HDA, USB 3 con tableta (el puntero entra y sale sin capturarse), video virtio-vga con la resolución elegida y un TPM 2.0 de [swtpm](https://github.com/stefanberger/swtpm). El firmware es el OVMF de Debian, compatible con Arranque seguro (sin llaves cargadas). **Apagar** manda el botón de encendido por QMP; ABORTAR cierra QEMU.
+Lo que ve Windows, todo con sus propios controladores: disco NVMe (o SATA, en las cápsulas que se suspenden), red Intel e1000e, sonido HDA, USB 3 con tableta (el puntero entra y sale sin capturarse), video virtio-vga con la resolución elegida y un TPM 2.0 de [swtpm](https://github.com/stefanberger/swtpm). El firmware es el OVMF de Debian, compatible con Arranque seguro (sin llaves cargadas). **Apagar** manda el botón de encendido por QMP; ABORTAR cierra QEMU.
 
 **Controladores:** en la lista de prevuelo, **Descargar controladores** baja el ISO de [virtio-win](https://github.com/virtio-win/virtio-win-pkg-scripts) de Fedora (la versión fijada en `qemu/virtio-win.txt`; la compilación mide su tamaño y su SHA-256 con `qemu/medir-virtio-win.py` y los anota en la app) y lo conecta como un segundo CD. Dentro de Windows, ejecuta `virtio-win-guest-tools` desde esa unidad para poder cambiar la resolución y compartir el portapapeles.
 
@@ -118,6 +118,8 @@ net use Z: "\\10.0.2.2\<carpeta>" /user:<tu usuario de la Mac> /persistent:yes
 ```
 
 La lista de prevuelo revisa si «Compartir archivos» está encendido (si la Mac contesta en su puerto 445) y te da el comando ya escrito. Ojo: «Compartir archivos» también deja ver la carpeta a las computadoras de tu red que tengan tu contraseña.
+
+**Suspender (1.9):** QEMU guarda la memoria de Windows con una migración a un archivo (`stop` + `migrate` por QMP, al canal `file` `estado-qemu.bin` del paquete) y la carga en otro QEMU que arranca con `-incoming defer` (`migrate-incoming` y `cont`, porque se guardó detenida). QEMU no guarda el estado de un disco NVMe ni de una CPU con TSC invariante, así que las cápsulas que se suspenden usan disco SATA (`ide-hd` en el AHCI de q35, con `rotation_rate=1` para que Windows lo trate como SSD) y `-cpu host,-invtsc`. Se elige al crear la cápsula («Poder suspender Windows»): Windows no arranca si su disco cambia de tipo. El tipo de máquina va fijo (`pc-q35-10.2`) para que una memoria guardada se pueda cargar aunque cambie QEMU. La compilación prueba el ciclo completo con el emulador (`qemu/probar-suspender.py`).
 
 Lo que falta: la esclusa.
 
@@ -158,7 +160,7 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 - Windows 11 solo en Mac con Intel, con QEMU. En Apple Silicon haría falta Windows 11 para Arm.
 - Con el motor de Apple, gráficos 2D: el escritorio va fluido, pero no hay aceleración 3D para juegos. El motor GPU (experimental, Apple Silicon) es el camino para la aceleración 3D.
-- Suspender solo existe en Mac con Apple Silicon: macOS no permite guardar el estado de una máquina virtual en Mac con Intel. Tampoco está disponible con la ISO conectada.
+- Suspender Linux solo existe en Mac con Apple Silicon: macOS no permite guardar el estado de una máquina virtual en Mac con Intel. Tampoco está disponible con la ISO conectada. Windows (QEMU) se suspende en Intel si la cápsula tiene disco SATA.
 - Una cápsula de Apple Silicon no arranca en un Mac Intel, y al revés.
 - No desconectes el disco externo mientras su cápsula esté en órbita: macOS no deja expulsarlo, y si se desconecta de golpe, la cápsula se detiene.
 
@@ -172,4 +174,4 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
 
-Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Linux on Apple silicon; Windows capsules with a SATA disk on Intel too), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.

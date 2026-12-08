@@ -64,6 +64,16 @@ jobs:
           path: build-qemu/listo
           key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
 
+      # Suspender Windows: QEMU guarda la memoria de una cápsula con disco SATA en un archivo y otro QEMU la carga.
+      # Corre siempre (también con el paquete de la caché), con el emulador: los Mac de GitHub no tienen hipervisor.
+      - name: Probar Suspender con el paquete
+        run: |
+          set -o pipefail
+          rm -rf /tmp/paquete-qemu
+          mkdir -p /tmp/paquete-qemu
+          ditto -x -k build-qemu/listo/Andromeda-Capsule-QEMU-x86_64.zip /tmp/paquete-qemu
+          python3 -I qemu/probar-suspender.py /tmp/paquete-qemu/QEMU 2>&1 | tee suspender.log
+
       - name: Guardar el registro en la rama registro-qemu
         if: always() && steps.guardado.outputs.cache-hit != 'true'
         env:
@@ -73,6 +83,7 @@ jobs:
           REGISTRO=/tmp/registro-qemu
           mkdir -p "$REGISTRO"
           if [ -f qemu.log ]; then cp qemu.log "$REGISTRO/"; else echo "Sin registro" > "$REGISTRO/qemu.log"; fi
+          if [ -f suspender.log ]; then cp suspender.log "$REGISTRO/"; fi
           if [ -f build-qemu/listo/qemu.json ]; then cp build-qemu/listo/qemu.json "$REGISTRO/"; fi
           if [ -f build-qemu/QEMU/FUENTES.txt ]; then cp build-qemu/QEMU/FUENTES.txt "$REGISTRO/"; fi
           printf "resultado: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"

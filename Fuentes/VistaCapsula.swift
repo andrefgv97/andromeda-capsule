@@ -626,8 +626,11 @@ struct TarjetaSuspendida: View {
         HStack(alignment: .top, spacing: 12) {
             Anunciador(texto: a.t("Suspendida", "Suspended"), activo: true, color: tema.lectura)
             VStack(alignment: .leading, spacing: 8) {
-                Text(a.t("La cápsula guardó su memoria al suspenderse. Al lanzarla, continúa donde se quedó. Si cambias su hardware (CPU, RAM, ISO, carpeta, sonido, portapapeles o esclusa), ese estado se descarta.",
-                         "The capsule saved its memory when suspended. Launch it to continue where it left off. Changing its hardware (CPU, RAM, ISO, folder, sound, clipboard or airlock) discards that state."))
+                Text(control.config.esWindows
+                     ? a.t("Windows guardó su memoria al suspenderse. Al lanzar la cápsula, QEMU la carga y Windows sigue donde se quedó. Si cambias su hardware (CPU, RAM, ISO, controladores, pantalla, sonido o portapapeles), ese estado se descarta.",
+                           "Windows saved its memory when suspended. Launch the capsule and QEMU loads it, so Windows continues where it left off. Changing its hardware (CPU, RAM, ISO, drivers, display, sound or clipboard) discards that state.")
+                     : a.t("La cápsula guardó su memoria al suspenderse. Al lanzarla, continúa donde se quedó. Si cambias su hardware (CPU, RAM, ISO, carpeta, sonido, portapapeles o esclusa), ese estado se descarta.",
+                           "The capsule saved its memory when suspended. Launch it to continue where it left off. Changing its hardware (CPU, RAM, ISO, folder, sound, clipboard or airlock) discards that state."))
                     .font(.system(size: 13))
                     .foregroundStyle(tema.texto)
                     .fixedSize(horizontal: false, vertical: true)
