@@ -31,7 +31,18 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
     @Published private(set) var esclusaConectada = false
 
     /// La esclusa de carga de esta cápsula: la carpeta que comparten la Mac y Linux para pasarse archivos.
-    private(set) lazy var esclusa: Esclusa = Esclusa(idCapsula: config.id)
+    private(set) lazy var esclusa: Esclusa = {
+        let esclusa = Esclusa(idCapsula: self.config.id)
+        esclusa.carpetaPropia = { [weak self] in self?.carpetaEsclusaWindows }
+        return esclusa
+    }()
+
+    /// Windows solo ve la Mac por la red (SMB): su esclusa es la carpeta Esclusa de la carpeta compartida
+    /// (en Windows, Z:\Esclusa). Sin carpeta compartida, Windows no tiene esclusa.
+    var carpetaEsclusaWindows: URL? {
+        guard config.esWindows, let ruta = config.rutaCompartida, !ruta.isEmpty else { return nil }
+        return URL(fileURLWithPath: ruta, isDirectory: true).appendingPathComponent("Esclusa", isDirectory: true)
+    }
 
     /// La biblioteca se entera cuando la cápsula se enciende o se apaga.
     var alCambiarActividad: ((UUID, Bool) -> Void)?

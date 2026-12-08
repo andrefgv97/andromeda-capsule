@@ -86,10 +86,10 @@ struct NotaWindows: View {
     var body: some View {
         let a = ajustes
         Text(arm
-             ? a.t("Windows 11 para ARM (experimental) usa aquí lo que trae de fábrica: disco NVMe, teclado, tableta y sonido USB, la pantalla del firmware (a baja resolución) y un TPM 2.0. La red necesita el controlador NetKVM para ARM64 de virtio-win: conecta el disco de controladores antes de instalar. Para más resolución, pulsa Esc al arrancar y ve a Device Manager → OVMF Platform Configuration. Copiar y pegar necesita un agente SPICE para ARM64, que virtio-win no trae. La carpeta compartida va por la red, con «Compartir archivos» de macOS. Todavía no se puede suspender ni hay esclusa.",
-                   "Windows 11 for ARM (experimental) uses what it ships with here: NVMe disk, USB keyboard, tablet and sound, the firmware's display (at a low resolution) and a TPM 2.0. Networking needs virtio-win's NetKVM driver for ARM64: attach the driver disk before installing. For a higher resolution, press Esc at startup and go to Device Manager → OVMF Platform Configuration. Copy and paste needs a SPICE agent for ARM64, which virtio-win doesn't include. The shared folder goes over the network, with macOS File Sharing. It can't be suspended yet and there's no airlock.")
-             : a.t("Windows 11 usa aquí lo que trae de fábrica: disco NVMe, red, sonido, USB y un TPM 2.0. Con virtio-win-guest-tools (en el disco de controladores), además, cambia de resolución y copia y pega texto con la Mac. La carpeta compartida va por la red, con «Compartir archivos» de macOS. Las cápsulas con disco SATA se pueden suspender. Todavía no hay esclusa.",
-                 "Windows 11 uses what it ships with here: NVMe disk, network, sound, USB and a TPM 2.0. With virtio-win-guest-tools (on the drivers disc) it can also change resolution and copy and paste text with the Mac. The shared folder goes over the network, with macOS File Sharing. Capsules with a SATA disk can be suspended. There's no airlock yet."))
+             ? a.t("Windows 11 para ARM (experimental) usa aquí lo que trae de fábrica: disco NVMe, teclado, tableta y sonido USB, la pantalla del firmware (a baja resolución) y un TPM 2.0. La red necesita el controlador NetKVM para ARM64 de virtio-win: conecta el disco de controladores antes de instalar. Para más resolución, pulsa Esc al arrancar y ve a Device Manager → OVMF Platform Configuration. Copiar y pegar necesita un agente SPICE para ARM64, que virtio-win no trae. La carpeta compartida y la esclusa van por la red, con «Compartir archivos» de macOS. Todavía no se puede suspender.",
+                   "Windows 11 for ARM (experimental) uses what it ships with here: NVMe disk, USB keyboard, tablet and sound, the firmware's display (at a low resolution) and a TPM 2.0. Networking needs virtio-win's NetKVM driver for ARM64: attach the driver disk before installing. For a higher resolution, press Esc at startup and go to Device Manager → OVMF Platform Configuration. Copy and paste needs a SPICE agent for ARM64, which virtio-win doesn't include. The shared folder and the airlock go over the network, with macOS File Sharing. It can't be suspended yet.")
+             : a.t("Windows 11 usa aquí lo que trae de fábrica: disco NVMe, red, sonido, USB y un TPM 2.0. Con virtio-win-guest-tools (en el disco de controladores), además, cambia de resolución y copia y pega texto con la Mac. La carpeta compartida va por la red, con «Compartir archivos» de macOS, y dentro de ella está la esclusa. Las cápsulas con disco SATA se pueden suspender.",
+                 "Windows 11 uses what it ships with here: NVMe disk, network, sound, USB and a TPM 2.0. With virtio-win-guest-tools (on the drivers disc) it can also change resolution and copy and paste text with the Mac. The shared folder goes over the network, with macOS File Sharing, and the airlock lives inside it. Capsules with a SATA disk can be suspended."))
             .font(.system(size: 12))
             .foregroundStyle(ajustes.tema.textoSuave)
             .fixedSize(horizontal: false, vertical: true)
@@ -299,14 +299,20 @@ struct TarjetaMotorQEMU: View {
                         .notaConsola()
                 }
                 if c.rutaCompartida != nil {
+                    SeccionPrevuelo(titulo: a.t("Esclusa de carga", "Cargo airlock"), listo: carpeta.encendido == true) {
+                        ContenidoEsclusa(control: control, altoLista: 104, conTitulo: false)
+                    }
                     SeccionPrevuelo(titulo: a.t("Carpeta compartida", "Shared folder"), listo: carpeta.encendido == true) {
                         CarpetaCompartidaWindows(ruta: c.rutaCompartida)
                     }
                 }
                 if c.portapapeles {
-                    SeccionPrevuelo(titulo: a.t("Portapapeles", "Clipboard"), listo: true) {
-                        Text(a.t("El texto que copies en la Mac se pega en Windows, y al revés. Si no pasa nada, instala virtio-win-guest-tools en Windows (en el disco de controladores) y reinícialo.",
-                                 "Text you copy on the Mac pastes in Windows, and the other way around. If nothing happens, install virtio-win-guest-tools in Windows (on the drivers disc) and restart it."))
+                    SeccionPrevuelo(titulo: a.t("Portapapeles", "Clipboard"), listo: !c.esWindowsARM) {
+                        Text(c.esWindowsARM
+                             ? a.t("QEMU ofrece el canal del portapapeles, pero Windows para ARM necesita un agente SPICE para ARM64, que virtio-win no trae.",
+                                   "QEMU offers the clipboard channel, but Windows for ARM needs a SPICE agent for ARM64, which virtio-win doesn't include.")
+                             : a.t("El texto que copies en la Mac se pega en Windows, y al revés. Si no pasa nada, instala virtio-win-guest-tools en Windows (en el disco de controladores) y reinícialo.",
+                                   "Text you copy on the Mac pastes in Windows, and the other way around. If nothing happens, install virtio-win-guest-tools in Windows (on the drivers disc) and restart it."))
                             .font(.system(size: 13))
                             .foregroundStyle(tema.textoSuave)
                             .fixedSize(horizontal: false, vertical: true)

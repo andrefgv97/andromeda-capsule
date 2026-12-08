@@ -14,6 +14,11 @@ Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** (Intel) y **Andromeda-Capsule-QEMU-arm64.zip** (Apple Silicon) no hay que bajarlos a mano: la app descarga el de tu Mac (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
 
+## Novedades de la 1.13
+
+- **Esclusa de carga con Windows.** Windows solo ve la Mac por la red, así que su esclusa es la carpeta **Esclusa** dentro de la carpeta compartida (en Windows, `Z:\Esclusa`). Suelta archivos en la bandeja **Esclusa de carga** (en la lista de prevuelo o con Windows en órbita) y aparecen ahí; lo que Windows guarde en esa carpeta llega a la bandeja, listo para arrastrarlo al Finder. Necesita la carpeta compartida de la 1.8.
+- Con Windows para ARM, la sección Portapapeles en órbita ya no pide virtio-win-guest-tools (que es solo para x64).
+
 ## Novedades de la 1.12
 
 - **Windows 11 para ARM en Mac con Apple Silicon (experimental).** Con macOS 15 o más nuevo, **Sistema: Windows 11** ya aparece también en Apple Silicon y crea una cápsula de Windows 11 para ARM, con su propio QEMU (la app lo descarga sola la primera vez) y la ISO Arm64 de Microsoft.

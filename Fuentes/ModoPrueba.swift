@@ -154,6 +154,9 @@ enum ModoPrueba {
             // La carpeta compartida por la red: con «Compartir archivos» de macOS apagado y encendido.
             .accion { CarpetaWindows.compartida.simular(false) },
             .accion { compartirCarpeta(capsulaWindows) },
+            .esperar(0.6),
+            // La esclusa de Windows: la carpeta Esclusa dentro de la compartida, con un archivo de muestra.
+            .accion { llenarEsclusa(capsulaWindows) },
             .esperar(1.4),
             .marca("7-windows-carpeta"),
             .accion { editarCapsulaWindows() },
@@ -261,9 +264,9 @@ enum ModoPrueba {
         Biblioteca.compartida.crear(config)
     }
 
-    /// Deja un archivo de muestra en la esclusa de la cápsula de prueba, como si se hubiera soltado desde el Finder.
-    private static func llenarEsclusa() {
-        guard let carpeta = carpeta, let id = capsulaDePrueba, let control = Biblioteca.compartida.control(id) else { return }
+    /// Deja un archivo de muestra en la esclusa de una cápsula de prueba, como si se hubiera soltado desde el Finder.
+    private static func llenarEsclusa(_ cual: UUID? = nil) {
+        guard let carpeta = carpeta, let id = cual ?? capsulaDePrueba, let control = Biblioteca.compartida.control(id) else { return }
         let muestra = carpeta.appendingPathComponent("Carta de navegación.txt")
         try? "Archivo de muestra de la prueba de arranque.\n".write(to: muestra, atomically: true, encoding: .utf8)
         control.esclusa.enviar([muestra])

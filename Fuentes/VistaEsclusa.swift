@@ -1,11 +1,13 @@
 import SwiftUI
 import AppKit
 
-/// La bandeja de la esclusa de carga: recibe lo que sueltas desde la Mac y muestra lo que llega de Linux.
+/// La bandeja de la esclusa de carga: recibe lo que sueltas desde la Mac y muestra lo que llega de Linux
+/// (o de Windows, por la carpeta compartida).
 struct ContenidoEsclusa: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
     @ObservedObject var esclusa: Esclusa
+    @ObservedObject private var qemu = MotorQEMU.compartido
     /// Cuántas filas caben antes de que la lista se desplace.
     var altoLista: CGFloat = 132
     /// En la lista de prevuelo el título ya lo pone la sección.
@@ -75,16 +77,19 @@ struct ContenidoEsclusa: View {
                 .disabled(esclusa.cargas.isEmpty)
                 .help(a.t("Manda a la Papelera todo lo que hay en la esclusa.", "Moves everything in the airlock to the Trash."))
             }
-            Button(verComando
-                   ? a.t("Ocultar el comando", "Hide the command")
-                   : a.t("Conectarla en Linux (una sola vez)…", "Connect it in Linux (just once)…")) {
-                verComando.toggle()
-            }
-            .buttonStyle(.plain)
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(tema.acento)
-            if verComando {
-                ComandoEsclusa()
+            // Windows la ve en cuanto conecta la carpeta compartida (net use): no hay comando aparte.
+            if !windows {
+                Button(verComando
+                       ? a.t("Ocultar el comando", "Hide the command")
+                       : a.t("Conectarla en Linux (una sola vez)…", "Connect it in Linux (just once)…")) {
+                    verComando.toggle()
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(tema.acento)
+                if verComando {
+                    ComandoEsclusa()
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,15 +116,37 @@ struct ContenidoEsclusa: View {
             }
             Button(a.t("Cancelar", "Cancel"), role: .cancel) { }
         } message: {
-            Text(a.t("Lo que hay en la esclusa se va a la Papelera de tu Mac y deja de verse en Linux.",
-                     "Everything in the airlock goes to your Mac's Trash and disappears from Linux."))
+            Text(windows
+                 ? a.t("Lo que hay en la esclusa se va a la Papelera de tu Mac y deja de verse en Windows.",
+                       "Everything in the airlock goes to your Mac's Trash and disappears from Windows.")
+                 : a.t("Lo que hay en la esclusa se va a la Papelera de tu Mac y deja de verse en Linux.",
+                       "Everything in the airlock goes to your Mac's Trash and disappears from Linux."))
         }
         .onAppear { esclusa.empezarAVigilar() }
         .onDisappear { esclusa.dejarDeVigilar() }
     }
 
+    /// La esclusa de una cápsula de Windows (la carpeta Esclusa de la carpeta compartida).
+    private var windows: Bool { control.config.esWindows }
+
     private var textoEstado: String {
         let a = ajustes
+        if windows {
+            let ruta = CarpetaWindows.unidad + "\\Esclusa"
+            if esclusa.enviando > 0 {
+                return a.t("Enviando a Windows…", "Sending to Windows…")
+            }
+            if !esclusa.cargas.isEmpty {
+                return a.t("Arrastra de aquí al Finder lo que quieras sacar. Lo que guardes en \(ruta) en Windows llega a esta lista.",
+                           "Drag whatever you want out from here to the Finder. Whatever you save in \(ruta) in Windows lands on this list.")
+            }
+            if qemu.activa(control.config.id) {
+                return a.t("Suelta archivos aquí: llegan a \(ruta) en Windows (la carpeta Esclusa dentro de la compartida).",
+                           "Drop files here: they land in \(ruta) in Windows (the Esclusa folder inside the shared one).")
+            }
+            return a.t("Suelta archivos aquí: estarán en \(ruta) cuando Windows conecte la carpeta compartida.",
+                       "Drop files here: they'll be in \(ruta) once Windows connects the shared folder.")
+        }
         if esclusa.enviando > 0 {
             return a.t("Enviando a Linux…", "Sending to Linux…")
         }

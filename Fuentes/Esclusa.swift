@@ -21,6 +21,7 @@ struct Carga: Identifiable, Equatable {
 /// La esclusa de carga de una cápsula: una carpeta que la Mac y Linux ven al mismo tiempo.
 /// Lo que sueltas sobre la pantalla de la cápsula se copia aquí y aparece dentro de Linux;
 /// lo que Linux guarda aquí aparece en la bandeja de la app, lista para arrastrarla al Finder.
+/// En Windows, que solo ve la Mac por la red (SMB), la esclusa es la carpeta Esclusa de la carpeta compartida.
 final class Esclusa: ObservableObject {
     /// El nombre con el que Linux encuentra la carpeta (la etiqueta de virtiofs).
     static let etiqueta = "esclusa"
@@ -32,6 +33,8 @@ final class Esclusa: ObservableObject {
         + "sudo mount /mnt/esclusa; ln -sfn /mnt/esclusa ~/Esclusa"
 
     let idCapsula: UUID
+    /// En Windows, dónde está la esclusa (dentro de la carpeta compartida). En Linux, nil: va en el paquete.
+    var carpetaPropia: () -> URL? = { nil }
     @Published private(set) var cargas: [Carga] = []
     /// Cuántos archivos se están copiando hacia la esclusa en este momento.
     @Published private(set) var enviando = 0
@@ -57,6 +60,24 @@ final class Esclusa: ObservableObject {
         Rutas.paquete(id).appendingPathComponent("esclusa", isDirectory: true)
     }
 
+    /// La carpeta de esta esclusa: la del paquete (Linux) o la de la carpeta compartida (Windows).
+    var carpeta: URL { carpetaPropia() ?? Esclusa.ubicacion(idCapsula) }
+
+    /// Crea la carpeta si falta, como `preparar(_:)`. En Windows, solo si la carpeta compartida existe.
+    private func prepararCarpeta() -> URL? {
+        guard let propia = carpetaPropia() else { return Esclusa.preparar(idCapsula) }
+        let fm = FileManager.default
+        var esCarpeta: ObjCBool = false
+        guard fm.fileExists(atPath: propia.deletingLastPathComponent().path, isDirectory: &esCarpeta),
+              esCarpeta.boolValue else { return nil }
+        do {
+            try fm.createDirectory(at: propia, withIntermediateDirectories: true)
+        } catch {
+            return nil
+        }
+        return propia
+    }
+
     /// Crea la carpeta si falta. Linux entra con otro número de usuario, así que queda abierta para todos.
     /// Devuelve nil si la cápsula no está a la mano (por ejemplo, su disco está desconectado).
     @discardableResult
@@ -74,9 +95,8 @@ final class Esclusa: ObservableObject {
     }
 
     /// Lo que hay en la esclusa, lo más nuevo primero.
-    private static func listar(_ id: UUID) -> [Carga] {
+    private static func listar(_ carpeta: URL) -> [Carga] {
         let claves: [URLResourceKey] = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey, .addedToDirectoryDateKey]
-        let carpeta = ubicacion(id)
         let urls = (try? FileManager.default.contentsOfDirectory(
             at: carpeta, includingPropertiesForKeys: claves, options: [.skipsHiddenFiles])) ?? []
         let cargas: [Carga] = urls.map { url in
@@ -112,9 +132,9 @@ final class Esclusa: ObservableObject {
     }
 
     func recargar() {
-        let id = idCapsula
+        let carpeta = self.carpeta
         cola.async { [weak self] in
-            let nuevas = Esclusa.listar(id)
+            let nuevas = Esclusa.listar(carpeta)
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 if nuevas != self.cargas {
@@ -126,14 +146,17 @@ final class Esclusa: ObservableObject {
 
     // MARK: - De la Mac a Linux
 
-    /// Copia archivos o carpetas de la Mac a la esclusa, donde Linux los ve.
+    /// Copia archivos o carpetas de la Mac a la esclusa, donde Linux (o Windows) los ve.
     func enviar(_ urls: [URL]) {
-        let dentro = Esclusa.ubicacion(idCapsula).standardizedFileURL.path + "/"
+        let dentro = carpeta.standardizedFileURL.path + "/"
         let origenes = urls.filter { $0.isFileURL && !$0.standardizedFileURL.path.hasPrefix(dentro) }
         guard !origenes.isEmpty else { return }
-        guard let destino = Esclusa.preparar(idCapsula) else {
-            falla = a.t("No encuentro la carpeta de esta cápsula. Si vive en un disco externo, conéctalo.",
-                        "Can't find this capsule's folder. If it lives on an external disk, connect it.")
+        guard let destino = prepararCarpeta() else {
+            falla = carpetaPropia() != nil
+                ? a.t("No encuentro la carpeta compartida con Windows. Si vive en un disco externo, conéctalo.",
+                      "Can't find the folder shared with Windows. If it lives on an external disk, connect it.")
+                : a.t("No encuentro la carpeta de esta cápsula. Si vive en un disco externo, conéctalo.",
+                      "Can't find this capsule's folder. If it lives on an external disk, connect it.")
             return
         }
         falla = nil
@@ -167,10 +190,15 @@ final class Esclusa: ObservableObject {
             falla = a.t("No pude copiar todo a la esclusa: ", "Couldn't copy everything to the airlock: ") + problema
         }
         if copiados > 0 {
-            let texto = copiados == 1
-                ? a.t("1 archivo enviado. En Linux está en la carpeta Esclusa.", "1 item sent. In Linux it's in the Esclusa folder.")
-                : a.t("\(copiados) archivos enviados. En Linux están en la carpeta Esclusa.",
-                      "\(copiados) items sent. In Linux they're in the Esclusa folder.")
+            let ruta = CarpetaWindows.unidad + "\\Esclusa"
+            let texto = carpetaPropia() != nil
+                ? (copiados == 1
+                   ? a.t("1 archivo enviado. En Windows está en \(ruta).", "1 item sent. In Windows it's in \(ruta).")
+                   : a.t("\(copiados) archivos enviados. En Windows están en \(ruta).", "\(copiados) items sent. In Windows they're in \(ruta)."))
+                : (copiados == 1
+                   ? a.t("1 archivo enviado. En Linux está en la carpeta Esclusa.", "1 item sent. In Linux it's in the Esclusa folder.")
+                   : a.t("\(copiados) archivos enviados. En Linux están en la carpeta Esclusa.",
+                         "\(copiados) items sent. In Linux they're in the Esclusa folder."))
             aviso = texto
             Sonidos.reproducir(.palanca)
             DispatchQueue.main.asyncAfter(deadline: .now() + 7) { [weak self] in
@@ -256,7 +284,7 @@ final class Esclusa: ObservableObject {
     }
 
     func abrirCarpeta() {
-        if let carpeta = Esclusa.preparar(idCapsula) {
+        if let carpeta = prepararCarpeta() {
             NSWorkspace.shared.open(carpeta)
         }
     }

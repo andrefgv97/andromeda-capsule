@@ -462,6 +462,19 @@ struct ListaPrevuelo: View {
                             cambiar { $0.rutaCompartida = nueva }
                         }
                     }
+                    // Windows solo ve la Mac por la red: la esclusa es la carpeta Esclusa de la carpeta compartida.
+                    SeccionPrevuelo(titulo: a.t("Esclusa de carga", "Cargo airlock"),
+                                    listo: c.rutaCompartida != nil && carpetaWindows.encendido == true) {
+                        if c.rutaCompartida != nil {
+                            ContenidoEsclusa(control: control, conTitulo: false)
+                        } else {
+                            Text(a.t("La esclusa de Windows es la carpeta Esclusa dentro de la carpeta compartida (en Windows, \(CarpetaWindows.unidad)\\Esclusa): primero comparte una carpeta.",
+                                     "Windows's airlock is the Esclusa folder inside the shared folder (\(CarpetaWindows.unidad)\\Esclusa in Windows): share a folder first."))
+                                .font(.system(size: 13))
+                                .foregroundStyle(tema.textoSuave)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                     SeccionPrevuelo(titulo: a.t("Integración", "Integration"), listo: true) {
                         Toggle(a.t("Sonido de Windows en las bocinas del Mac", "Windows sound on the Mac's speakers"), isOn: enlace(\.audio))
                             .toggleStyle(EstiloPalanca())

@@ -4,7 +4,7 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.12** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.13** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
@@ -13,7 +13,7 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 - **Motor GPU (experimental, Mac con Apple Silicon y macOS 15 o más nuevo):** arranca una cápsula con [libkrun](https://github.com/containers/libkrun) en vez del hipervisor de Apple, en su propia ventana, con una tarjeta de video virtual que puede llevar los gráficos 3D de Linux (Vulkan, con Venus) a la GPU de la Mac, red, portapapeles, carpeta compartida y esclusa.
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
-- **Esclusa de carga:** arrastra archivos del Finder sobre la pantalla de la cápsula y aparecen dentro de Linux; lo que Linux guarda en su carpeta Esclusa llega a una bandeja de la app, lista para arrastrarla al Finder.
+- **Esclusa de carga:** arrastra archivos del Finder sobre la pantalla de la cápsula y aparecen dentro de Linux; lo que Linux guarda en su carpeta Esclusa llega a una bandeja de la app, lista para arrastrarla al Finder. Con Windows, la esclusa es la carpeta Esclusa de la carpeta compartida (`Z:\Esclusa`).
 - **Touch Bar con F1–F12:** en una MacBook con Touch Bar, mientras escribes en Linux, la Touch Bar muestra las teclas de función y las manda a Linux.
 - **Pantalla completa:** con la cápsula en órbita, Linux ocupa toda la pantalla de la Mac, sin la consola alrededor. Se sale llevando el cursor al borde de arriba.
 - **Medidor de oxígeno (RAM):** usa el globo de memoria de virtio. La aguja marca cuánta RAM le prestas a la cápsula; lo que baje regresa a tu Mac.
@@ -131,7 +131,7 @@ La lista de prevuelo revisa si «Compartir archivos» está encendido (si la Mac
 
 **Suspender (1.9):** QEMU guarda la memoria de Windows con una migración a un archivo (`stop` + `migrate` por QMP, al canal `file` `estado-qemu.bin` del paquete) y la carga en otro QEMU que arranca con `-incoming defer` (`migrate-incoming` y `cont`, porque se guardó detenida). QEMU no guarda el estado de un disco NVMe ni de una CPU con TSC invariante, así que las cápsulas que se suspenden usan disco SATA (`ide-hd` en el AHCI de q35, con `rotation_rate=1` para que Windows lo trate como SSD) y `-cpu host,-invtsc`. Se elige al crear la cápsula («Poder suspender Windows»): Windows no arranca si su disco cambia de tipo. El tipo de máquina va fijo (`pc-q35-10.2`) para que una memoria guardada se pueda cargar aunque cambie QEMU. La compilación prueba el ciclo completo con el emulador (`qemu/probar-suspender.py`).
 
-Lo que falta: la esclusa.
+**Esclusa (1.13):** Windows solo ve la Mac por la red, así que su esclusa es la carpeta `Esclusa` dentro de la carpeta compartida (en Windows, `Z:\Esclusa`). Lo que sueltas en la bandeja **Esclusa de carga** (en la lista de prevuelo o con Windows en órbita) se copia ahí; lo que Windows guarda ahí aparece en la bandeja, listo para arrastrarlo al Finder. La ventana de QEMU no recibe archivos: se sueltan en la bandeja. Sin carpeta compartida no hay esclusa.
 
 El paquete se arma en GitHub con `qemu/construir-qemu.sh`: compila QEMU 10.2.1 solo para x86_64 con HVF y Cocoa, junta sus bibliotecas de Homebrew, firma `qemu-system-x86_64` con el permiso `com.apple.security.hypervisor` y arranca OVMF en una prueba. Las licencias van en `LICENCIAS/` y `FUENTES.txt` dice de dónde sale el código de cada pieza.
 
@@ -149,9 +149,9 @@ Lo que falta o cambia respecto a Intel:
 
 - **Resolución:** Windows usa la pantalla del firmware, a baja resolución, y la resolución de los ajustes no se aplica. Para subirla, pulsa **Esc** al arrancar y ve a **Device Manager → OVMF Platform Configuration**; se guarda en las variables UEFI de la cápsula.
 - **Copiar y pegar:** QEMU ofrece el mismo canal (`qemu-vdagent`), pero dentro de Windows hace falta un agente SPICE para ARM64, y virtio-win solo trae el de x64.
-- **Suspender** todavía no: QEMU no guarda el estado de un disco NVMe, y las cápsulas de ARM usan NVMe. Tampoco hay esclusa.
+- **Suspender** todavía no: QEMU no guarda el estado de un disco NVMe, y las cápsulas de ARM usan NVMe.
 - Sin aceleración 3D, como en Intel.
-- La carpeta compartida va por la red, igual que en Intel (`\\10.0.2.2\<carpeta>`).
+- La carpeta compartida y la esclusa van por la red, igual que en Intel (`\\10.0.2.2\<carpeta>`).
 - Una cápsula de Windows para ARM no arranca en una Mac con Intel, y una de Windows x64 no arranca en Apple Silicon: la app lo avisa.
 
 El paquete se arma en un Mac con Apple Silicon de GitHub con `qemu/construir-qemu-arm.sh`: QEMU 10.2.1 solo para aarch64 con HVF y Cocoa, swtpm, el AAVMF de Debian (sacado del `.deb` y comprobado con el índice de Debian) y sus bibliotecas de Homebrew, firmado y probado con el emulador (los Mac de GitHub no tienen hipervisor). Su registro queda en la rama `registro-qemu-arm`.
@@ -176,6 +176,7 @@ Cada cápsula tiene una carpeta que ven los dos sistemas a la vez (va dentro de 
 - **De Linux a la Mac:** en Linux, arrastra o guarda el archivo en la carpeta Esclusa. Aparece en la bandeja de la app; de ahí se arrastra al Finder, al escritorio o a otra app.
 - Lo que no se puede: sacar un archivo arrastrándolo directo desde la ventana de Linux hasta el escritorio de la Mac. Para eso haría falta un programa ayudante dentro de Linux, como el que instala Parallels; el motor de Apple no lo trae.
 - Se apaga por cápsula en **Lista de prevuelo → Integración**.
+- **Con Windows (1.13):** la esclusa es la carpeta `Esclusa` de la carpeta compartida, que Windows ve por la red como `Z:\Esclusa`. Los archivos se sueltan en la bandeja (no en la ventana de QEMU).
 
 ## Dónde se guardan las cápsulas
 
@@ -205,4 +206,4 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
 
-Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar) and, experimentally, Windows 11 for Arm on Apple silicon (qemu-system-aarch64 with HVF, Debian's AAVMF, NVMe, USB input and sound, virtio-net with NetKVM, TPM 2.0), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, clipboard, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Linux on Apple silicon; Windows capsules with a SATA disk on Intel too), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar) and, experimentally, Windows 11 for Arm on Apple silicon (qemu-system-aarch64 with HVF, Debian's AAVMF, NVMe, USB input and sound, virtio-net with NetKVM, TPM 2.0), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, clipboard, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Linux on Apple silicon; Windows capsules with a SATA disk on Intel too), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux (and Windows, through the shared folder), self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
