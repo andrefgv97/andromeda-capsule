@@ -549,7 +549,8 @@ struct FormularioCapsula: View {
         let a = ajustes
         let maximo = borrador.discoGB
         let valores = try? Rutas.disco(borrador.id).resourceValues(forKeys: [.totalFileAllocatedSizeKey])
-        if let usados = valores?.totalFileAllocatedSize {
+        // Una cápsula que nunca ha despegado no ocupa casi nada: ahí no se dice «ocupa cero KB».
+        if let usados = valores?.totalFileAllocatedSize, usados >= 1_048_576 {
             let ocupa = Formato.bytes(Int64(usados))
             return a.t("Hasta \(maximo) GB. Hoy ocupa \(ocupa) en tu disco y crece conforme lo llenas; el máximo se elige al crearla.",
                        "Up to \(maximo) GB. It takes \(ocupa) on your disk today and grows as you fill it; the maximum is chosen at creation.")

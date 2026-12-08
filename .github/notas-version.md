@@ -14,6 +14,10 @@ Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** (Intel) y **Andromeda-Capsule-QEMU-arm64.zip** (Apple Silicon) no hay que bajarlos a mano: la app descarga el de tu Mac (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
 
+## Novedades de la 1.14.2
+
+- En una cápsula que todavía no ha despegado, la fila **Disco** ya no dice que ocupa «cero KB».
+
 ## Novedades de la 1.14.1
 
 - En **Editar ajustes**, la fila **Disco** ya no dice solo «se fija al crearla», que parecía decir que el disco deja de crecer. Ahora dice el máximo, lo que ocupa hoy y que crece conforme lo llenas (el máximo sigue eligiéndose al crearla).
