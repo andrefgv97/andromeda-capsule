@@ -17,7 +17,7 @@ struct VistaTutorial: View {
         let tema = a.tema
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 16) {
-                Bip(tamano: 110)
+                ParcheMision(nombre: "Andromeda", tamano: 96)
                 VStack(alignment: .leading, spacing: 4) {
                     Rotulo(texto: a.t("Manual de vuelo", "Flight manual"))
                     Text(a.t("Primeros pasos", "Getting started"))

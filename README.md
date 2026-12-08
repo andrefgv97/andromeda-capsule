@@ -4,7 +4,7 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.4.1** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.4.2** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
@@ -20,7 +20,7 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 - **Exportar e importar** cápsulas como carpetas `.capsula`.
 - **Consola de mando:** panel de anunciadores, tiempo de misión (T+), cuenta regresiva al lanzar, palancas, y ABORTAR bajo una tapa protectora para no cortar la corriente por accidente.
 - **Siete temas** con fondo animado que se puede apagar y paneles con transparencia ajustable: Sala de control 1969, Nebulosa Andromeda, Lluvia de código, Steampunk, Sakura, Kintsugi y Vaporwave.
-- **Español e inglés**, tonos Quindar (los pitidos de las transmisiones del Apollo) y Bip, el satélite de la tripulación.
+- **Español e inglés** y tonos Quindar (los pitidos de las transmisiones del Apollo).
 
 ## Descargar la app ya compilada
 

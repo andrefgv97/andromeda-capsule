@@ -85,7 +85,7 @@ struct VistaPrincipal: View {
     }
 }
 
-/// Plataforma vacía: Bip espera a la primera cápsula.
+/// Plataforma vacía: el parche de la misión espera a la primera cápsula.
 struct VistaVacia: View {
     @EnvironmentObject var biblioteca: Biblioteca
     @EnvironmentObject var ajustes: Ajustes
@@ -95,7 +95,7 @@ struct VistaVacia: View {
         let a = ajustes
         let tema = a.tema
         HStack(alignment: .center, spacing: 36) {
-            Bip(tamano: 240)
+            ParcheMision(nombre: "Andromeda", tamano: 220)
             VStack(alignment: .leading, spacing: 14) {
                 Rotulo(texto: a.t("Plataforma libre", "Pad is clear"))
                 Text(a.t("Prepara tu primera cápsula", "Prepare your first capsule"))

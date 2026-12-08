@@ -526,7 +526,10 @@ struct TarjetaDesconectada: View {
         let paquete = Rutas.paquete(id)
         let disco = Discos.nombre(de: paquete)
         HStack(alignment: .center, spacing: 32) {
-            Bip(tamano: 170)
+            // El parche de la cápsula, apagado: sin disco no hay señal.
+            ParcheMision(nombre: control.config.nombre, tamano: 170)
+                .saturation(0.2)
+                .opacity(0.75)
             VStack(alignment: .leading, spacing: 12) {
                 Anunciador(texto: a.t("Sin señal", "No signal"), activo: true, color: tema.peligro, parpadea: true)
                 Text(a.t("Pérdida de señal", "Loss of signal"))

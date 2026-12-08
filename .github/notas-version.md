@@ -12,6 +12,10 @@ xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 
 Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon.
 
+## Novedades de la 1.4.2
+
+- **Sin mascota.** Bip ya no aparece. Su lugar lo toma el parche de la misión: en la plataforma vacía, en el manual de vuelo y, apagado, cuando el disco de una cápsula no está conectado.
+
 ## Novedades de la 1.4.1
 
 - **Se actualiza sin llave.** El repositorio ya es público: la app recibe las versiones nuevas sola, sin pedir una llave de GitHub. Si guardaste una antes, se borra de tu Mac porque ya no hace falta.
