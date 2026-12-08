@@ -58,7 +58,7 @@ final class DelegadoApp: NSObject, NSApplicationDelegate {
     /// Si hay cápsulas encendidas, pregunta antes de salir: cerrar la app las apaga de golpe.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let conMotorApple = !Biblioteca.compartida.capsulasActivas.isEmpty
-        let conMotorGPU = !MotorGPU.compartido.misiones.isEmpty
+        let conMotorGPU = !MotorGPU.compartido.misiones.isEmpty || !MotorQEMU.compartido.misiones.isEmpty
         if !conMotorApple && !conMotorGPU {
             return .terminateNow
         }
@@ -73,11 +73,11 @@ final class DelegadoApp: NSObject, NSApplicationDelegate {
             alerta.addButton(withTitle: a.t("Cancelar", "Cancel"))
             alerta.addButton(withTitle: a.t("Salir de todos modos", "Quit anyway"))
         } else {
-            // Las del motor GPU viven en su propia ventana y siguen encendidas aunque la app se cierre.
-            alerta.messageText = a.t("Hay cápsulas con el motor GPU", "Some capsules are running on the GPU engine")
+            // Las del motor GPU y las de QEMU viven en su propia ventana y siguen encendidas aunque la app se cierre.
+            alerta.messageText = a.t("Hay cápsulas en su propia ventana", "Some capsules are running in their own window")
             alerta.informativeText = a.t(
-                "Siguen encendidas en su propia ventana aunque salgas. Cuando termines, apágalas desde Linux o cerrando su ventana.",
-                "They keep running in their own window after you quit. When you're done, shut them down from Linux or by closing their window.")
+                "Siguen encendidas en su propia ventana aunque salgas. Cuando termines, apágalas desde su propio sistema (Linux o Windows).",
+                "They keep running in their own window after you quit. When you're done, shut them down from their own system (Linux or Windows).")
             alerta.addButton(withTitle: a.t("Cancelar", "Cancel"))
             alerta.addButton(withTitle: a.t("Salir", "Quit"))
         }

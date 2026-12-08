@@ -70,6 +70,7 @@ struct FilaCapsula: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
     @ObservedObject private var motor = MotorGPU.compartido
+    @ObservedObject private var qemu = MotorQEMU.compartido
     let seleccionada: Bool
     let accion: () -> Void
 
@@ -107,10 +108,11 @@ struct LuzEstado: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
     @ObservedObject private var motor = MotorGPU.compartido
+    @ObservedObject private var qemu = MotorQEMU.compartido
 
     var body: some View {
         let color = colorLuz(ajustes.tema)
-        let encendida = control.estaActiva || motor.activa(control.config.id)
+        let encendida = control.estaActiva || motor.activa(control.config.id) || qemu.activa(control.config.id)
         Circle()
             .fill(RadialGradient(colors: [Color.white.opacity(0.9), color], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 7))
             .frame(width: 11, height: 11)
@@ -119,8 +121,11 @@ struct LuzEstado: View {
     }
 
     private func colorLuz(_ tema: Tema) -> Color {
-        // Con el motor GPU la cápsula está en órbita aunque el motor de Apple siga apagado.
-        if motor.activa(control.config.id) { return tema.exito }
+        // Con el motor GPU o con QEMU la cápsula está en órbita aunque el motor de Apple siga apagado;
+        // mientras QEMU arranca o Windows se apaga, ámbar.
+        let id = control.config.id
+        if qemu.activa(id) { return qemu.inicio(id) == nil || qemu.apagando(id) ? tema.acento : tema.exito }
+        if motor.activa(id) { return tema.exito }
         switch control.estado {
         case .running:
             return tema.exito

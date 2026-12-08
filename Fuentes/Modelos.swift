@@ -1,6 +1,13 @@
 import Foundation
 import Virtualization
 
+/// El sistema de una cápsula. Linux corre con el motor de Apple; Windows 11, con QEMU (por ahora, en Mac con Intel).
+enum Sistema: String, Codable, CaseIterable {
+    case linux, windows
+
+    var nombre: String { self == .windows ? "Windows 11" : "Linux" }
+}
+
 /// Todo lo que define a una cápsula (una máquina virtual Linux). Se guarda como config.json dentro de su paquete.
 struct ConfigCapsula: Codable, Identifiable, Hashable {
     var id: UUID
@@ -24,9 +31,13 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
     /// La resolución de Linux sigue el tamaño de la ventana (o de la pantalla completa). Si falta, cuenta como sí.
     /// Apagada, Linux se queda con la resolución elegida y la app la amplía para llenar el espacio.
     var pantallaAdaptable: Bool?
+    /// Linux o Windows. Si falta (cápsulas de antes de la 1.6), es Linux.
+    var sistema: Sistema?
 
     var usaEsclusa: Bool { esclusa ?? true }
     var adaptaPantalla: Bool { pantallaAdaptable ?? true }
+    var sistemaReal: Sistema { sistema ?? .linux }
+    var esWindows: Bool { sistemaReal == .windows }
 
     /// Una cápsula nueva con valores razonables para el Mac donde corre la app.
     static func borrador() -> ConfigCapsula {
@@ -52,7 +63,30 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
     }
 
     var resumen: String {
-        "Linux · \(cpus) CPU · \(Formato.memoria(memoriaMB)) RAM · \(discoGB) GB"
+        "\(sistemaReal.nombre) · \(cpus) CPU · \(Formato.memoria(memoriaMB)) RAM · \(discoGB) GB"
+    }
+
+    /// Lo que pide Windows 11: al menos 4 GB de RAM y 64 GB de disco, y dos procesadores.
+    static let memoriaMinimaWindowsMB = 4096
+    static let discoMinimoWindowsGB = 64
+
+    /// Pasa el borrador a Windows (o de vuelta a Linux) con valores que le sirvan.
+    mutating func cambiarSistema(_ nuevo: Sistema) {
+        sistema = nuevo
+        if nuevo == .windows {
+            cpus = max(2, min(4, Limites.nucleosFisicos))
+            memoriaMB = max(ConfigCapsula.memoriaMinimaWindowsMB,
+                            min(8192, (Limites.memoriaFisicaMB / 2) / 1024 * 1024))
+            discoGB = max(discoGB, 128)
+            anchoPantalla = 1920
+            altoPantalla = 1080
+            rutaCompartida = nil
+            portapapeles = false
+            esclusa = false
+        } else {
+            esclusa = nil
+            portapapeles = true
+        }
     }
 
     /// Indica si dos configuraciones describen el mismo hardware virtual.
@@ -132,6 +166,10 @@ enum Rutas {
     static func config(_ id: UUID) -> URL { paquete(id).appendingPathComponent("config.json") }
     static func disco(_ id: UUID) -> URL { paquete(id).appendingPathComponent("disco.img") }
     static func nvram(_ id: UUID) -> URL { paquete(id).appendingPathComponent("nvram.bin") }
+    /// Las variables UEFI de una cápsula de Windows (QEMU).
+    static func variablesUEFI(_ id: UUID) -> URL { paquete(id).appendingPathComponent("efi-vars.fd") }
+    /// El estado del TPM 2.0 de una cápsula de Windows (swtpm).
+    static func tpm(_ id: UUID) -> URL { paquete(id).appendingPathComponent("tpm", isDirectory: true) }
     /// Candado del disco: lo toma el motor que esté usando la cápsula (ver CandadoDisco).
     static func candado(_ id: UUID) -> URL { paquete(id).appendingPathComponent("motor.candado") }
     static func estado(_ id: UUID) -> URL { paquete(id).appendingPathComponent("estado.vzvmsave") }
@@ -176,7 +214,7 @@ enum Limites {
         return ProcessInfo.processInfo.processorCount
     }()
 
-    /// El disco virtual se elige en GB enteros dentro de este rango.
+    /// El disco virtual se elige en GB enteros dentro de este rango (Windows pide al menos 64).
     static let discoMinimoGB = 8
     static let discoMaximoGB = 4096
 

@@ -10,7 +10,18 @@ También puedes quitar el aviso desde la Terminal:
 xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 ```
 
-Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon, y el motor GPU, que solo existe para Apple Silicon (con macOS 15 o más nuevo).
+Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon, y el motor GPU, que solo existe para Apple Silicon (con macOS 15 o más nuevo). Las cápsulas de Windows 11, por su parte, son solo para Mac con Intel.
+
+**Andromeda-Capsule-QEMU-x86_64.zip** no hay que bajarlo a mano: la app lo descarga sola (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
+
+## Novedades de la 1.6
+
+- **Windows 11 en Mac con Intel.** Al crear una cápsula, elige **Windows 11** en «Sistema». Corre con QEMU (sobre el hipervisor de Apple), en su propia ventana, con firmware UEFI compatible con Arranque seguro y un TPM 2.0 virtual: lo que pide Windows 11 para instalarse sin trucos.
+- **QEMU se descarga al usarlo.** La app no crece: la primera vez que lanzas una cápsula de Windows, la lista de prevuelo ofrece **Descargar QEMU**. Se baja una sola vez desde esta misma versión en GitHub, se revisa contra la huella que trae la app y queda en tu Mac.
+- **Para instalar:** descarga de Microsoft la ISO de Windows 11 para dispositivos x64 (hay un botón en la lista de prevuelo), conéctala y pulsa **Lanzar**. La app aprieta por ti la tecla de «Press any key to boot from CD or DVD».
+- Windows trae red, sonido, USB y la pantalla con la resolución que elijas. Para cambiar la resolución desde Windows, instala dentro los controladores virtio (virtio-win). Todavía no hay carpeta compartida, esclusa ni portapapeles con Windows.
+- **Apagar** le pide a Windows que se apague, como el botón de una PC. ABORTAR corta la corriente. Lo que dice QEMU queda en **Registro**.
+- Las instantáneas de una cápsula de Windows también guardan su firmware y su TPM.
 
 ## Novedades de la 1.5
 

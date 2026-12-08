@@ -8,6 +8,7 @@ struct VistaCapsula: View {
     @ObservedObject var control: ControladorCapsula
     @ObservedObject private var modo = ModoPantallaCompleta.compartido
     @ObservedObject private var motor = MotorGPU.compartido
+    @ObservedObject private var qemu = MotorQEMU.compartido
 
     var body: some View {
         // A pantalla completa solo queda la pantalla de Linux. La cabecera, los instrumentos y los mandos se
@@ -46,6 +47,13 @@ struct VistaCapsula: View {
             } else if control.desconectada {
                 TarjetaDesconectada(control: control)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if qemu.activa(control.config.id) {
+                HStack(alignment: .top, spacing: 14) {
+                    TarjetaMotorQEMU(control: control)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ColumnaTierra(control: control)
+                        .frame(width: 310)
+                }
             } else if motor.activa(control.config.id) {
                 HStack(alignment: .top, spacing: 14) {
                     TarjetaMotorGPU(control: control)
@@ -78,6 +86,7 @@ struct Cabecera: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
     @ObservedObject private var motor = MotorGPU.compartido
+    @ObservedObject private var qemu = MotorQEMU.compartido
 
     var body: some View {
         let a = ajustes
@@ -123,17 +132,24 @@ struct Cabecera: View {
 struct PanelAnunciadores: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
+    @ObservedObject private var gpu = MotorGPU.compartido
+    @ObservedObject private var qemu = MotorQEMU.compartido
 
     var body: some View {
         let a = ajustes
         let tema = a.tema
+        let id = control.config.id
         let transiciones: [VZVirtualMachine.State] = [.starting, .pausing, .resuming, .stopping, .saving, .restoring]
-        let enTransicion = transiciones.contains(control.estado)
+        // En la ventana de otro motor: con energía desde que arranca; en órbita cuando ya corre.
+        let enOtraVentana = gpu.activa(id) || qemu.activa(id)
+        let corriendoFuera = gpu.inicio(id) != nil || qemu.inicio(id) != nil
+        let cambiandoFuera = (enOtraVentana && !corriendoFuera) || gpu.apagando(id) || qemu.apagando(id)
+        let enTransicion = transiciones.contains(control.estado) || cambiandoFuera
         let globoInflado = control.estaActiva && control.objetivoMB < control.config.memoriaMB
         let alerta = control.aviso != nil || control.estado == .error || control.presion == .critica
         HStack(spacing: 6) {
-            Anunciador(texto: a.t("Energía", "Power"), activo: control.estaActiva, color: tema.exito)
-            Anunciador(texto: a.t("Órbita", "Orbit"), activo: control.estado == .running, color: tema.exito)
+            Anunciador(texto: a.t("Energía", "Power"), activo: control.estaActiva || enOtraVentana, color: tema.exito)
+            Anunciador(texto: a.t("Órbita", "Orbit"), activo: control.estado == .running || corriendoFuera, color: tema.exito)
             Anunciador(texto: a.t("Pausa", "Hold"), activo: control.estado == .paused || enTransicion,
                        color: tema.acento, parpadea: enTransicion)
             Anunciador(texto: a.t("Globo", "Balloon"), activo: globoInflado, color: tema.lectura)
@@ -149,9 +165,12 @@ struct BarraMandos: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
     @ObservedObject private var motor = MotorGPU.compartido
+    @ObservedObject private var qemu = MotorQEMU.compartido
 
     var body: some View {
         let a = ajustes
+        let windows = control.config.esWindows
+        let conBotonesGPU = motor.visible && !windows
         HStack(spacing: 10) {
             if control.estaActiva {
                 if control.estado == .paused {
@@ -188,6 +207,8 @@ struct BarraMandos: View {
                 BotonAbortar(titulo: a.t("Abortar", "Abort")) {
                     control.abortar()
                 }
+            } else if qemu.activa(control.config.id) {
+                MandosMotorQEMU(control: control)
             } else if motor.activa(control.config.id) {
                 MandosMotorGPU(control: control)
             } else {
@@ -195,16 +216,19 @@ struct BarraMandos: View {
                     control.lanzar()
                 }
                 .buttonStyle(EstiloBotonConsola(tono: .principal, ancho: 180))
-                .disabled(biblioteca.trabajando != nil || control.desconectada)
+                .disabled(biblioteca.trabajando != nil || control.desconectada || (windows && !qemu.listo))
                 .keyboardShortcut(.return, modifiers: .command)
+                .help(windows && !qemu.listo
+                      ? a.t("Primero descarga QEMU en la lista de prevuelo.", "Download QEMU in the pre-flight checklist first.")
+                      : "")
                 // Con los mandos del motor GPU no cabe la pista del atajo; el atajo sigue funcionando.
-                if !motor.visible {
+                if !conBotonesGPU {
                     Text(a.t("⌘↩ también lanza", "⌘↩ also launches"))
                         .font(.system(size: 12))
                         .foregroundStyle(ajustes.tema.textoSuave)
                 }
                 Spacer(minLength: 10)
-                if motor.visible {
+                if conBotonesGPU {
                     BotonesMotorGPU(control: control)
                 }
             }
@@ -330,16 +354,27 @@ struct ListaPrevuelo: View {
     @EnvironmentObject var biblioteca: Biblioteca
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
+    @ObservedObject private var qemu = MotorQEMU.compartido
+
+    /// Donde Microsoft publica la ISO de Windows 11 para PC con Intel o AMD (x64).
+    static let descargaWindows = URL(string: "https://www.microsoft.com/software-download/windows11")!
 
     var body: some View {
         let a = ajustes
         let tema = a.tema
         let c = control.config
+        let windows = c.esWindows
+        let sistema = c.sistemaReal.nombre
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Rotulo(texto: a.t("Lista de prevuelo", "Pre-flight checklist"))
                 if control.tieneEstadoGuardado {
                     TarjetaSuspendida(control: control)
+                }
+                if windows {
+                    SeccionPrevuelo(titulo: a.t("Motor QEMU", "QEMU engine"), listo: qemu.listo) {
+                        EstadoPaqueteQEMU()
+                    }
                 }
                 SeccionPrevuelo(titulo: a.t("Medio de instalación", "Installation media"), listo: c.rutaISO != nil) {
                     if let iso = c.rutaISO {
@@ -351,8 +386,8 @@ struct ListaPrevuelo: View {
                             .foregroundStyle(tema.textoSuave)
                             .lineLimit(1)
                             .truncationMode(.middle)
-                        Text(a.t("Cuando termines de instalar Linux, quita la ISO para que la cápsula arranque desde su disco.",
-                                 "Once Linux is installed, remove the ISO so the capsule boots from its own disk."))
+                        Text(a.t("Cuando termines de instalar \(sistema), quita la ISO para que la cápsula arranque desde su disco.",
+                                 "Once \(sistema) is installed, remove the ISO so the capsule boots from its own disk."))
                             .font(.system(size: 12))
                             .foregroundStyle(tema.textoSuave)
                             .fixedSize(horizontal: false, vertical: true)
@@ -370,64 +405,36 @@ struct ListaPrevuelo: View {
                         Text(a.t("Sin ISO: la cápsula arranca desde su propio disco.", "No ISO: the capsule boots from its own disk."))
                             .font(.system(size: 13))
                             .foregroundStyle(tema.textoSuave)
-                        Button(a.t("Conectar ISO…", "Attach ISO…")) {
-                            if let ruta = Elegir.iso(a) { cambiar { $0.rutaISO = ruta } }
+                        if windows {
+                            Text(a.t("Para instalar Windows 11, descarga de Microsoft la imagen de disco (ISO) para dispositivos x64 y conéctala aquí.",
+                                     "To install Windows 11, download the disk image (ISO) for x64 devices from Microsoft and attach it here."))
+                                .font(.system(size: 12))
+                                .foregroundStyle(tema.textoSuave)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .buttonStyle(EstiloBotonConsola(tono: .normal))
-                    }
-                }
-                SeccionPrevuelo(titulo: a.t("Carpeta compartida", "Shared folder"), listo: c.rutaCompartida != nil) {
-                    if let ruta = c.rutaCompartida {
-                        Text(ruta)
-                            .font(.system(size: 13))
-                            .foregroundStyle(tema.texto)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        Toggle(a.t("Solo lectura para Linux", "Read-only for Linux"), isOn: enlace(\.compartidaSoloLectura))
-                            .toggleStyle(EstiloPalanca())
-                        AvisoCarpetaAmplia(ruta: ruta, soloLectura: c.compartidaSoloLectura)
                         HStack(spacing: 8) {
-                            Button(a.t("Cambiar carpeta…", "Change folder…")) {
-                                if let nueva = Elegir.carpeta(a) { cambiar { $0.rutaCompartida = nueva } }
+                            Button(a.t("Conectar ISO…", "Attach ISO…")) {
+                                if let ruta = Elegir.iso(a) { cambiar { $0.rutaISO = ruta } }
                             }
                             .buttonStyle(EstiloBotonConsola(tono: .normal))
-                            Button(a.t("Dejar de compartir", "Stop sharing")) {
-                                cambiar { $0.rutaCompartida = nil }
+                            if windows {
+                                Button(a.t("Descargar Windows 11…", "Download Windows 11…")) {
+                                    _ = NSWorkspace.shared.open(ListaPrevuelo.descargaWindows)
+                                }
+                                .buttonStyle(EstiloBotonConsola(tono: .normal))
+                                .help(a.t("Abre la página de Microsoft en tu navegador.", "Opens Microsoft's page in your browser."))
                             }
-                            .buttonStyle(EstiloBotonConsola(tono: .normal))
                         }
-                    } else {
-                        Text(a.t("Ninguna carpeta de tu Mac está a la vista de Linux.", "No folder from your Mac is visible to Linux."))
-                            .font(.system(size: 13))
-                            .foregroundStyle(tema.textoSuave)
-                        Button(a.t("Compartir una carpeta…", "Share a folder…")) {
-                            if let nueva = Elegir.carpeta(a) { cambiar { $0.rutaCompartida = nueva } }
-                        }
-                        .buttonStyle(EstiloBotonConsola(tono: .normal))
                     }
                 }
-                SeccionPrevuelo(titulo: a.t("Esclusa de carga", "Cargo airlock"), listo: c.usaEsclusa) {
-                    if c.usaEsclusa {
-                        ContenidoEsclusa(control: control, conTitulo: false)
-                    } else {
-                        Text(a.t("Desconectada: no se pueden arrastrar archivos entre la Mac y Linux. Conéctala abajo, en Integración.",
-                                 "Disconnected: files can't be dragged between the Mac and Linux. Connect it below, under Integration."))
-                            .font(.system(size: 13))
-                            .foregroundStyle(tema.textoSuave)
-                            .fixedSize(horizontal: false, vertical: true)
+                if windows {
+                    SeccionPrevuelo(titulo: a.t("Integración", "Integration"), listo: true) {
+                        Toggle(a.t("Sonido de Windows en las bocinas del Mac", "Windows sound on the Mac's speakers"), isOn: enlace(\.audio))
+                            .toggleStyle(EstiloPalanca())
+                        NotaWindows()
                     }
-                }
-                SeccionPrevuelo(titulo: a.t("Integración", "Integration"), listo: true) {
-                    Toggle(a.t("Sonido de Linux en las bocinas del Mac", "Linux sound on the Mac's speakers"), isOn: enlace(\.audio))
-                        .toggleStyle(EstiloPalanca())
-                    Toggle(a.t("Copiar y pegar entre Mac y Linux", "Copy and paste between Mac and Linux"), isOn: enlace(\.portapapeles))
-                        .toggleStyle(EstiloPalanca())
-                    Toggle(a.t("Esclusa de carga: arrastrar archivos entre Mac y Linux", "Cargo airlock: drag files between Mac and Linux"),
-                           isOn: enlaceEsclusa)
-                        .toggleStyle(EstiloPalanca())
-                    Toggle(a.t("Mandar a Linux los atajos del sistema (⌘Tab y similares)", "Send system shortcuts to Linux (⌘Tab and similar)"),
-                           isOn: enlace(\.atajosDelSistema))
-                        .toggleStyle(EstiloPalanca())
+                } else {
+                    seccionesLinux(c)
                 }
                 HStack(spacing: 10) {
                     Lectura(etiqueta: a.t("Procesadores", "Processors"), valor: "\(c.cpus)")
@@ -438,6 +445,66 @@ struct ListaPrevuelo: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .panelConsola()
+    }
+
+    /// Lo que solo tienen las cápsulas de Linux: carpeta compartida, esclusa y el resto de la integración.
+    @ViewBuilder
+    private func seccionesLinux(_ c: ConfigCapsula) -> some View {
+        let a = ajustes
+        let tema = a.tema
+        SeccionPrevuelo(titulo: a.t("Carpeta compartida", "Shared folder"), listo: c.rutaCompartida != nil) {
+            if let ruta = c.rutaCompartida {
+                Text(ruta)
+                    .font(.system(size: 13))
+                    .foregroundStyle(tema.texto)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Toggle(a.t("Solo lectura para Linux", "Read-only for Linux"), isOn: enlace(\.compartidaSoloLectura))
+                    .toggleStyle(EstiloPalanca())
+                AvisoCarpetaAmplia(ruta: ruta, soloLectura: c.compartidaSoloLectura)
+                HStack(spacing: 8) {
+                    Button(a.t("Cambiar carpeta…", "Change folder…")) {
+                        if let nueva = Elegir.carpeta(a) { cambiar { $0.rutaCompartida = nueva } }
+                    }
+                    .buttonStyle(EstiloBotonConsola(tono: .normal))
+                    Button(a.t("Dejar de compartir", "Stop sharing")) {
+                        cambiar { $0.rutaCompartida = nil }
+                    }
+                    .buttonStyle(EstiloBotonConsola(tono: .normal))
+                }
+            } else {
+                Text(a.t("Ninguna carpeta de tu Mac está a la vista de Linux.", "No folder from your Mac is visible to Linux."))
+                    .font(.system(size: 13))
+                    .foregroundStyle(tema.textoSuave)
+                Button(a.t("Compartir una carpeta…", "Share a folder…")) {
+                    if let nueva = Elegir.carpeta(a) { cambiar { $0.rutaCompartida = nueva } }
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal))
+            }
+        }
+        SeccionPrevuelo(titulo: a.t("Esclusa de carga", "Cargo airlock"), listo: c.usaEsclusa) {
+            if c.usaEsclusa {
+                ContenidoEsclusa(control: control, conTitulo: false)
+            } else {
+                Text(a.t("Desconectada: no se pueden arrastrar archivos entre la Mac y Linux. Conéctala abajo, en Integración.",
+                         "Disconnected: files can't be dragged between the Mac and Linux. Connect it below, under Integration."))
+                    .font(.system(size: 13))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        SeccionPrevuelo(titulo: a.t("Integración", "Integration"), listo: true) {
+            Toggle(a.t("Sonido de Linux en las bocinas del Mac", "Linux sound on the Mac's speakers"), isOn: enlace(\.audio))
+                .toggleStyle(EstiloPalanca())
+            Toggle(a.t("Copiar y pegar entre Mac y Linux", "Copy and paste between Mac and Linux"), isOn: enlace(\.portapapeles))
+                .toggleStyle(EstiloPalanca())
+            Toggle(a.t("Esclusa de carga: arrastrar archivos entre Mac y Linux", "Cargo airlock: drag files between Mac and Linux"),
+                   isOn: enlaceEsclusa)
+                .toggleStyle(EstiloPalanca())
+            Toggle(a.t("Mandar a Linux los atajos del sistema (⌘Tab y similares)", "Send system shortcuts to Linux (⌘Tab and similar)"),
+                   isOn: enlace(\.atajosDelSistema))
+                .toggleStyle(EstiloPalanca())
+        }
     }
 
     private func cambiar(_ cambio: (inout ConfigCapsula) -> Void) {

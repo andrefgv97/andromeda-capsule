@@ -7,6 +7,9 @@
 # - El motor GPU (libkrun, solo para Apple Silicon) se compila en el mismo Mac y va dentro de la app. libkrun
 #   tarda unos minutos y solo se recompila cuando cambia su receta (motor/construir-libkrun.sh); el resto del
 #   tiempo sale de la caché de GitHub.
+# - El paquete QEMU para Mac con Intel (cápsulas de Windows 11) se arma en un Mac Intel de GitHub y va a Releases
+#   junto a la app, que lo descarga la primera vez que hace falta. También sale de la caché mientras no cambie su
+#   receta (qemu/construir-qemu.sh); su registro queda en la rama registro-qemu.
 # - En paralelo, el trabajo «Probar la app» la abre en un Mac con Apple Silicon y la hace recorrer todos los
 #   temas. Si la app se cierra sola, la versión nueva no se publica.
 # - El registro de la última compilación queda en la rama registro-compilacion; el de la prueba, con una
@@ -24,13 +27,65 @@ permissions:
   contents: write
   actions: read
 
+# Una compilación nueva espera a que termine la que está en curso, en vez de cancelarla: la primera vez el
+# paquete QEMU puede tardar horas (Homebrew compila en Intel) y cancelarlo tiraría ese trabajo.
 concurrency:
   group: compilar-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  qemu:
+    name: Paquete QEMU para Mac Intel
+    runs-on: macos-15-intel
+    # La primera vez Homebrew puede tener que compilar bibliotecas (ya no hace botellas para Intel) y QEMU tarda.
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Recuperar el paquete ya armado
+        id: guardado
+        uses: actions/cache/restore@v5
+        with:
+          path: build-qemu/listo
+          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements') }}
+
+      - name: Armar QEMU (solo cuando cambia su receta)
+        id: armar
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          sw_vers
+          qemu/construir-qemu.sh build-qemu 2>&1 | tee qemu.log
+
+      - name: Guardar el paquete para las próximas compilaciones
+        if: steps.guardado.outputs.cache-hit != 'true' && steps.armar.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: build-qemu/listo
+          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements') }}
+
+      - name: Guardar el registro en la rama registro-qemu
+        if: always() && steps.guardado.outputs.cache-hit != 'true'
+        env:
+          TOKEN: ${{ github.token }}
+          RESULTADO: ${{ steps.armar.outcome }}
+        run: |
+          REGISTRO=/tmp/registro-qemu
+          mkdir -p "$REGISTRO"
+          if [ -f qemu.log ]; then cp qemu.log "$REGISTRO/"; else echo "Sin registro" > "$REGISTRO/qemu.log"; fi
+          if [ -f build-qemu/listo/qemu.json ]; then cp build-qemu/listo/qemu.json "$REGISTRO/"; fi
+          if [ -f build-qemu/QEMU/FUENTES.txt ]; then cp build-qemu/QEMU/FUENTES.txt "$REGISTRO/"; fi
+          printf "resultado: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
+          cd "$REGISTRO"
+          git init -q -b registro-qemu
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Paquete QEMU ${GITHUB_SHA::7}: $RESULTADO"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:registro-qemu
+
   compilar:
     name: Compilar Andromeda Capsule
+    needs: qemu
     # Apple Silicon: el motor GPU (libkrun) solo existe para arm64. La app sigue siendo una sola para los dos tipos de Mac.
     runs-on: macos-15
     timeout-minutes: 75
@@ -63,6 +118,29 @@ jobs:
         with:
           path: build-motor/libkrun
           key: libkrun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('motor/construir-libkrun.sh') }}
+
+      - name: Recuperar el paquete QEMU
+        uses: actions/cache/restore@v5
+        with:
+          path: build-qemu/listo
+          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements') }}
+          fail-on-cache-miss: true
+
+      # La app lleva el nombre, la huella y el tamaño del paquete QEMU de su versión: lo descarga de su propio
+      # Release y lo revisa antes de usarlo.
+      - name: Anotar el paquete QEMU en la app
+        run: |
+          python3 - <<'PY'
+          import json, plistlib
+          datos = json.load(open("build-qemu/listo/qemu.json"))
+          with open("Recursos/Info.plist", "rb") as f:
+              info = plistlib.load(f)
+          info["AndromedaQEMU"] = {"archivo": datos["archivo"], "sha256": datos["sha256"],
+                                   "tamano": int(datos["tamano"]), "version": datos["version"]}
+          with open("Recursos/Info.plist", "wb") as f:
+              plistlib.dump(info, f)
+          print("Paquete QEMU:", info["AndromedaQEMU"])
+          PY
 
       - name: Compilar el motor GPU
         id: motor
@@ -128,7 +206,7 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ETIQUETA="$GITHUB_REF_NAME"; else ETIQUETA="v$VERSION"; fi
           if gh release view "$ETIQUETA" > /dev/null 2>&1; then
             if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-              gh release upload "$ETIQUETA" Andromeda-Capsule-mac.zip --clobber
+              gh release upload "$ETIQUETA" Andromeda-Capsule-mac.zip build-qemu/listo/Andromeda-Capsule-QEMU-x86_64.zip --clobber
             else
               echo "La versión $ETIQUETA ya está en Releases. Para publicar otra, sube CFBundleShortVersionString en Recursos/Info.plist."
             fi
@@ -155,7 +233,7 @@ jobs:
               *)
                 echo "::warning title=Publicada sin prueba de arranque::La prueba no terminó a tiempo ($PRUEBA)." ;;
             esac
-            gh release create "$ETIQUETA" Andromeda-Capsule-mac.zip \
+            gh release create "$ETIQUETA" Andromeda-Capsule-mac.zip build-qemu/listo/Andromeda-Capsule-QEMU-x86_64.zip \
               --target "$GITHUB_SHA" \
               --title "Andromeda Capsule ${ETIQUETA#v}" \
               --notes-file .github/notas-version.md

@@ -283,6 +283,14 @@ final class Biblioteca: ObservableObject {
             if FileManager.default.fileExists(atPath: Rutas.nvram(id).path) {
                 try Biblioteca.copiar(Rutas.nvram(id), a: destino.appendingPathComponent("nvram.bin"))
             }
+            // Windows (QEMU): sus variables UEFI y su TPM van con el disco; sin ellos, BitLocker o Windows Hello
+            // podrían no reconocer la máquina al volver.
+            if FileManager.default.fileExists(atPath: Rutas.variablesUEFI(id).path) {
+                try Biblioteca.copiar(Rutas.variablesUEFI(id), a: destino.appendingPathComponent("efi-vars.fd"))
+            }
+            if FileManager.default.fileExists(atPath: Rutas.tpm(id).path) {
+                try Biblioteca.copiar(Rutas.tpm(id), a: destino.appendingPathComponent("tpm", isDirectory: true))
+            }
             let datos = try CodificacionJSON.codificador.encode(info)
             try datos.write(to: destino.appendingPathComponent("info.json"), options: .atomic)
         } alTerminar: { [weak self] in
@@ -298,6 +306,14 @@ final class Biblioteca: ObservableObject {
             let nvramGuardada = origen.appendingPathComponent("nvram.bin")
             if FileManager.default.fileExists(atPath: nvramGuardada.path) {
                 try Biblioteca.copiar(nvramGuardada, a: Rutas.nvram(id))
+            }
+            let variablesGuardadas = origen.appendingPathComponent("efi-vars.fd")
+            if FileManager.default.fileExists(atPath: variablesGuardadas.path) {
+                try Biblioteca.copiar(variablesGuardadas, a: Rutas.variablesUEFI(id))
+            }
+            let tpmGuardado = origen.appendingPathComponent("tpm", isDirectory: true)
+            if FileManager.default.fileExists(atPath: tpmGuardado.path) {
+                try Biblioteca.copiar(tpmGuardado, a: Rutas.tpm(id))
             }
             try? FileManager.default.removeItem(at: Rutas.estado(id))
         } alTerminar: { [weak self] in

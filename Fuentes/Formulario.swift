@@ -6,6 +6,7 @@ struct FormularioCapsula: View {
     @EnvironmentObject var biblioteca: Biblioteca
     @EnvironmentObject var ajustes: Ajustes
     @Environment(\.dismiss) private var cerrar
+    @ObservedObject private var qemu = MotorQEMU.compartido
     let original: ConfigCapsula?
     @State private var borrador: ConfigCapsula
     /// Lo que está escrito en el campo del disco; el borrador solo lo toma cuando es un tamaño válido.
@@ -24,6 +25,11 @@ struct FormularioCapsula: View {
 
     private var esNueva: Bool { original == nil }
 
+    private var windows: Bool { borrador.esWindows }
+
+    /// Windows 11 pide al menos 64 GB de disco; Linux se conforma con menos.
+    private var discoMinimo: Int { windows ? ConfigCapsula.discoMinimoWindowsGB : Limites.discoMinimoGB }
+
     private var nombreValido: Bool {
         !borrador.nombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -32,7 +38,7 @@ struct FormularioCapsula: View {
     private var discoValido: Bool {
         guard esNueva else { return true }
         guard let gb = Int(textoDisco) else { return false }
-        return (Limites.discoMinimoGB...Limites.discoMaximoGB).contains(gb)
+        return (discoMinimo...Limites.discoMaximoGB).contains(gb)
     }
 
     private var suspendida: Bool {
@@ -114,9 +120,39 @@ struct FormularioCapsula: View {
         let a = ajustes
         let tema = a.tema
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 14) {
+            if esNueva && qemu.visible {
+                GridRow {
+                    etiqueta(a.t("Sistema", "System"))
+                    VStack(alignment: .leading, spacing: 6) {
+                        Picker(a.t("Sistema", "System"), selection: sistema) {
+                            ForEach(Sistema.allCases, id: \.self) { opcion in
+                                Text(opcion.nombre).tag(opcion)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(width: 260)
+                        if windows {
+                            Text(a.t("Windows 11 corre con QEMU, en su propia ventana. La app descarga QEMU la primera vez.",
+                                     "Windows 11 runs on QEMU, in its own window. The app downloads QEMU the first time."))
+                                .font(.system(size: 12))
+                                .foregroundStyle(tema.textoSuave)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            } else if windows {
+                GridRow {
+                    etiqueta(a.t("Sistema", "System"))
+                    Text(a.t("Windows 11 · con QEMU", "Windows 11 · on QEMU"))
+                        .foregroundStyle(tema.textoSuave)
+                }
+            }
             GridRow {
                 etiqueta(a.t("Nombre", "Name"))
-                TextField(a.t("Por ejemplo: Ubuntu de pruebas", "For example: Test Ubuntu"), text: $borrador.nombre)
+                TextField(windows ? a.t("Por ejemplo: Windows de trabajo", "For example: Work Windows")
+                                  : a.t("Por ejemplo: Ubuntu de pruebas", "For example: Test Ubuntu"),
+                          text: $borrador.nombre)
                     .textFieldStyle(.roundedBorder)
             }
             GridRow {
@@ -126,7 +162,7 @@ struct FormularioCapsula: View {
             GridRow {
                 etiqueta("RAM")
                 HStack(spacing: 10) {
-                    Slider(value: memoriaGB, in: 2...Double(Limites.memoriaMaximaMB / 1024), step: 1)
+                    Slider(value: memoriaGB, in: Double(memoriaMinimaGB)...Double(memoriaMaximaGB), step: 1)
                     Text(Formato.memoria(borrador.memoriaMB))
                         .font(.system(size: 13, design: .monospaced))
                         .foregroundStyle(tema.texto)
@@ -172,30 +208,15 @@ struct FormularioCapsula: View {
                         .font(.system(size: 12))
                         .foregroundStyle(tema.textoSuave)
                         .fixedSize(horizontal: false, vertical: true)
+                    if windows {
+                        Link(a.t("Abrir la página de descarga de Microsoft", "Open Microsoft's download page"),
+                             destination: ListaPrevuelo.descargaWindows)
+                            .font(.system(size: 12, weight: .medium))
+                    }
                 }
             }
-            GridRow {
-                etiqueta(a.t("Carpeta compartida", "Shared folder"))
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Text(borrador.rutaCompartida ?? a.t("Ninguna", "None"))
-                            .foregroundStyle(tema.texto)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        Spacer(minLength: 8)
-                        Button(a.t("Elegir…", "Choose…")) {
-                            if let ruta = Elegir.carpeta(a) { borrador.rutaCompartida = ruta }
-                        }
-                        if borrador.rutaCompartida != nil {
-                            Button(a.t("Quitar", "Remove")) { borrador.rutaCompartida = nil }
-                        }
-                    }
-                    if borrador.rutaCompartida != nil {
-                        Toggle(a.t("Solo lectura para Linux", "Read-only for Linux"), isOn: $borrador.compartidaSoloLectura)
-                            .toggleStyle(EstiloPalanca())
-                        AvisoCarpetaAmplia(ruta: borrador.rutaCompartida, soloLectura: borrador.compartidaSoloLectura)
-                    }
-                }
+            if !windows {
+                filaCarpeta
             }
             GridRow {
                 etiqueta(a.t("Pantalla", "Display"))
@@ -207,22 +228,64 @@ struct FormularioCapsula: View {
                     }
                     .labelsHidden()
                     .frame(width: 160)
-                    Toggle(a.t("Ajustar la resolución al tamaño de la ventana", "Match the resolution to the window size"),
-                           isOn: pantallaAdaptable)
-                        .toggleStyle(EstiloPalanca())
-                        .help(a.t("Encendida, Linux cambia de resolución con la ventana y con la pantalla completa. Apágala si se ve diminuto o va lento: usará la resolución de arriba, ampliada.",
-                                  "On, Linux changes resolution with the window and with full screen. Turn it off if it looks tiny or runs slowly: it will use the resolution above, scaled up."))
+                    if windows {
+                        Text(a.t("Windows arranca con esta resolución. Para cambiarla desde Windows, instala dentro los controladores virtio (virtio-win).",
+                                 "Windows starts at this resolution. To change it from Windows, install the virtio drivers (virtio-win) inside it."))
+                            .font(.system(size: 12))
+                            .foregroundStyle(tema.textoSuave)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Toggle(a.t("Ajustar la resolución al tamaño de la ventana", "Match the resolution to the window size"),
+                               isOn: pantallaAdaptable)
+                            .toggleStyle(EstiloPalanca())
+                            .help(a.t("Encendida, Linux cambia de resolución con la ventana y con la pantalla completa. Apágala si se ve diminuto o va lento: usará la resolución de arriba, ampliada.",
+                                      "On, Linux changes resolution with the window and with full screen. Turn it off if it looks tiny or runs slowly: it will use the resolution above, scaled up."))
+                    }
                 }
             }
             GridRow {
                 etiqueta(a.t("Integración", "Integration"))
                 VStack(alignment: .leading, spacing: 2) {
-                    Toggle(a.t("Sonido de Linux en las bocinas del Mac", "Linux sound on the Mac's speakers"), isOn: $borrador.audio)
+                    if windows {
+                        Toggle(a.t("Sonido de Windows en las bocinas del Mac", "Windows sound on the Mac's speakers"), isOn: $borrador.audio)
+                            .toggleStyle(EstiloPalanca())
+                    } else {
+                        Toggle(a.t("Sonido de Linux en las bocinas del Mac", "Linux sound on the Mac's speakers"), isOn: $borrador.audio)
+                            .toggleStyle(EstiloPalanca())
+                        Toggle(a.t("Copiar y pegar entre Mac y Linux", "Copy and paste between Mac and Linux"), isOn: $borrador.portapapeles)
+                            .toggleStyle(EstiloPalanca())
+                        Toggle(a.t("Mandar a Linux los atajos del sistema", "Send system shortcuts to Linux"), isOn: $borrador.atajosDelSistema)
+                            .toggleStyle(EstiloPalanca())
+                    }
+                }
+            }
+        }
+    }
+
+    /// La carpeta de la Mac que Linux ve (Windows todavía no tiene).
+    private var filaCarpeta: some View {
+        let a = ajustes
+        let tema = a.tema
+        return GridRow {
+            etiqueta(a.t("Carpeta compartida", "Shared folder"))
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(borrador.rutaCompartida ?? a.t("Ninguna", "None"))
+                        .foregroundStyle(tema.texto)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 8)
+                    Button(a.t("Elegir…", "Choose…")) {
+                        if let ruta = Elegir.carpeta(a) { borrador.rutaCompartida = ruta }
+                    }
+                    if borrador.rutaCompartida != nil {
+                        Button(a.t("Quitar", "Remove")) { borrador.rutaCompartida = nil }
+                    }
+                }
+                if borrador.rutaCompartida != nil {
+                    Toggle(a.t("Solo lectura para Linux", "Read-only for Linux"), isOn: $borrador.compartidaSoloLectura)
                         .toggleStyle(EstiloPalanca())
-                    Toggle(a.t("Copiar y pegar entre Mac y Linux", "Copy and paste between Mac and Linux"), isOn: $borrador.portapapeles)
-                        .toggleStyle(EstiloPalanca())
-                    Toggle(a.t("Mandar a Linux los atajos del sistema", "Send system shortcuts to Linux"), isOn: $borrador.atajosDelSistema)
-                        .toggleStyle(EstiloPalanca())
+                    AvisoCarpetaAmplia(ruta: borrador.rutaCompartida, soloLectura: borrador.compartidaSoloLectura)
                 }
             }
         }
@@ -247,7 +310,7 @@ struct FormularioCapsula: View {
             ? a.t("\(borrador.cpus) de \(hilos) hilos · \(fisicos) núcleos", "\(borrador.cpus) of \(hilos) threads · \(fisicos) cores")
             : a.t("\(borrador.cpus) de \(hilos) núcleos", "\(borrador.cpus) of \(hilos) cores")
         return VStack(alignment: .leading, spacing: 6) {
-            Stepper(value: $borrador.cpus, in: 1...Limites.cpuMaximo) {
+            Stepper(value: $borrador.cpus, in: min(windows ? 2 : 1, Limites.cpuMaximo)...Limites.cpuMaximo) {
                 Text(texto)
                     .foregroundStyle(tema.texto)
             }
@@ -281,15 +344,15 @@ struct FormularioCapsula: View {
                 Text("GB")
                     .font(.system(size: 13, design: .monospaced))
                     .foregroundStyle(tema.texto)
-                Stepper(a.t("Tamaño del disco", "Disk size"), value: discoConFlechas, in: Limites.discoMinimoGB...Limites.discoMaximoGB)
+                Stepper(a.t("Tamaño del disco", "Disk size"), value: discoConFlechas, in: discoMinimo...Limites.discoMaximoGB)
                     .labelsHidden()
                 Text(a.t("Crece conforme lo llenas.", "Grows as you fill it."))
                     .font(.system(size: 12))
                     .foregroundStyle(tema.textoSuave)
             }
             if !discoValido {
-                Text(a.t("Escribe un número entero entre \(Limites.discoMinimoGB) y \(Limites.discoMaximoGB).",
-                         "Type a whole number between \(Limites.discoMinimoGB) and \(Limites.discoMaximoGB)."))
+                Text(a.t("Escribe un número entero entre \(discoMinimo) y \(Limites.discoMaximoGB)." + (windows ? " Windows 11 pide al menos \(discoMinimo) GB." : ""),
+                         "Type a whole number between \(discoMinimo) and \(Limites.discoMaximoGB)." + (windows ? " Windows 11 needs at least \(discoMinimo) GB." : "")))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(tema.peligro)
                     .fixedSize(horizontal: false, vertical: true)
@@ -304,7 +367,7 @@ struct FormularioCapsula: View {
             textoDisco = digitos
             return
         }
-        if let gb = Int(digitos), (Limites.discoMinimoGB...Limites.discoMaximoGB).contains(gb) {
+        if let gb = Int(digitos), (discoMinimo...Limites.discoMaximoGB).contains(gb) {
             borrador.discoGB = gb
         }
     }
@@ -313,7 +376,7 @@ struct FormularioCapsula: View {
         Binding(
             get: { borrador.discoGB },
             set: { valor in
-                let gb = min(max(valor, Limites.discoMinimoGB), Limites.discoMaximoGB)
+                let gb = min(max(valor, discoMinimo), Limites.discoMaximoGB)
                 borrador.discoGB = gb
                 textoDisco = String(gb)
             })
@@ -387,6 +450,11 @@ struct FormularioCapsula: View {
     }
 
     private var pistaArquitectura: String {
+        if windows {
+            return ajustes.t(
+                "Usa la ISO de Windows 11 para dispositivos x64 que publica Microsoft (no la de Arm64).",
+                "Use the Windows 11 ISO for x64 devices that Microsoft publishes (not the Arm64 one).")
+        }
         #if arch(arm64)
         return ajustes.t(
             "Tu Mac tiene Apple Silicon: usa una ISO ARM64 (aarch64), como Ubuntu Desktop para ARM o Fedora Workstation aarch64.",
@@ -396,6 +464,22 @@ struct FormularioCapsula: View {
             "Tu Mac es Intel: usa una ISO x86_64 (amd64), como Ubuntu Desktop o Fedora Workstation.",
             "Your Mac is Intel: use an x86_64 (amd64) ISO, such as Ubuntu Desktop or Fedora Workstation.")
         #endif
+    }
+
+    /// Windows 11 pide al menos 4 GB de RAM.
+    private var memoriaMinimaGB: Int { windows ? ConfigCapsula.memoriaMinimaWindowsMB / 1024 : 2 }
+
+    private var memoriaMaximaGB: Int { max(Limites.memoriaMaximaMB / 1024, memoriaMinimaGB + 1) }
+
+    /// Al cambiar de sistema, el borrador toma los valores que le sirven a ese sistema.
+    private var sistema: Binding<Sistema> {
+        Binding(
+            get: { borrador.sistemaReal },
+            set: { nuevo in
+                guard nuevo != borrador.sistemaReal else { return }
+                borrador.cambiarSistema(nuevo)
+                textoDisco = String(borrador.discoGB)
+            })
     }
 
     private var memoriaGB: Binding<Double> {

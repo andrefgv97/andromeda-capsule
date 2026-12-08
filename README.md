@@ -4,11 +4,12 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.5** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.6** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
 - **Se actualiza sola:** descarga, revisa e instala las versiones nuevas de Releases sin reinstalar a mano.
+- **Windows 11 (Mac con Intel):** cápsulas de Windows que corren con [QEMU](https://www.qemu.org) en su propia ventana, con UEFI compatible con Arranque seguro y TPM 2.0. QEMU se descarga la primera vez que se usa.
 - **Motor GPU (experimental, Mac con Apple Silicon y macOS 15 o más nuevo):** arranca una cápsula con [libkrun](https://github.com/containers/libkrun) en vez del hipervisor de Apple, en su propia ventana, con una tarjeta de video virtual que puede llevar los gráficos 3D de Linux (Vulkan, con Venus) a la GPU de la Mac.
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
@@ -91,6 +92,21 @@ Lo que falta: red, carpeta compartida, esclusa, sonido y portapapeles, y Mesa co
 
 El motor es una app aparte dentro de la principal (`Contents/Helpers/Motor GPU.app`, firmada con el permiso `com.apple.security.hypervisor`). `motor/construir-libkrun.sh` compila libkrun 1.19.8 y junta sus bibliotecas (virglrenderer, libepoxy, MoltenVK) y el firmware EFI de krunkit; `motor/construir-motor.sh` compila el motor y comprueba que cargue. Las licencias de cada pieza van dentro del motor, en `Resources/LICENCIAS` y `Resources/AVISOS.txt`.
 
+## Windows 11 (Mac con Intel)
+
+En una Mac con Intel, al crear una cápsula aparece **Sistema: Linux / Windows 11**. Una cápsula de Windows corre con QEMU (acelerado con Hypervisor.framework) en su propia ventana, no con el motor de Apple, que solo arranca Linux.
+
+1. Descarga de Microsoft la [ISO de Windows 11](https://www.microsoft.com/software-download/windows11) para dispositivos x64.
+2. Crea la cápsula con **Windows 11**: la app sugiere 2–4 procesadores, 8 GB de RAM y un disco de 128 GB (Windows pide al menos 4 GB y 64 GB). Conecta la ISO.
+3. La primera vez, la lista de prevuelo ofrece **Descargar QEMU**: se baja una sola vez de Releases (`Andromeda-Capsule-QEMU-x86_64.zip`), se revisa contra la huella SHA-256 que trae la app y se guarda en `~/Library/Application Support/Andromeda Capsule/Motores/`.
+4. Pulsa **Lanzar**. Si el disco está vacío, la app aprieta la tecla de «Press any key to boot from CD or DVD». Instala Windows como en cualquier PC y, al terminar, quita la ISO.
+
+Lo que ve Windows, todo con sus propios controladores: disco NVMe, red Intel e1000e, sonido HDA, USB 3 con tableta (el puntero entra y sale sin capturarse), video virtio-vga con la resolución elegida y un TPM 2.0 de [swtpm](https://github.com/stefanberger/swtpm). El firmware es el OVMF de Debian, compatible con Arranque seguro (sin llaves cargadas). **Apagar** manda el botón de encendido por QMP; ABORTAR cierra QEMU.
+
+Lo que falta: carpeta compartida, esclusa y portapapeles. Para cambiar la resolución desde Windows, instala los controladores [virtio-win](https://github.com/virtio-win/virtio-win-pkg-scripts) dentro de Windows.
+
+El paquete se arma en GitHub con `qemu/construir-qemu.sh`: compila QEMU 10.2.1 solo para x86_64 con HVF y Cocoa, junta sus bibliotecas de Homebrew, firma `qemu-system-x86_64` con el permiso `com.apple.security.hypervisor` y arranca OVMF en una prueba. Las licencias van en `LICENCIAS/` y `FUENTES.txt` dice de dónde sale el código de cada pieza.
+
 ## Pantalla completa
 
 Con la cápsula en órbita, pulsa **Pantalla completa** en la barra de mandos, el botón verde de la ventana o ⌃⌘F: Linux ocupa toda la pantalla y la consola se quita de alrededor.
@@ -112,7 +128,7 @@ Cada cápsula tiene una carpeta que ven los dos sistemas a la vez (va dentro de 
 
 `~/Library/Application Support/Andromeda Capsule/Capsulas/<id>.capsula/`
 
-Cada paquete tiene `config.json`, `disco.img`, `nvram.bin`, el estado suspendido (si hay) y la carpeta `instantaneas/`.
+Cada paquete tiene `config.json`, `disco.img`, `nvram.bin`, el estado suspendido (si hay) y la carpeta `instantaneas/`. Las de Windows tienen además `efi-vars.fd` (las variables UEFI) y `tpm/` (el estado de su TPM).
 
 Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `Nombre.capsula`, y la app guarda un enlace `<id>.enlace` en su carpeta para encontrarlas aunque el disco cambie de nombre. Conviene que el disco tenga formato **APFS**: así el disco virtual crece poco a poco y las instantáneas son clones. En exFAT o Mac OS Plus, el disco virtual ocupa todo su tamaño desde el principio; en FAT32 no cabe, porque no admite archivos de más de 4 GB, y los discos NTFS de Windows son de solo lectura en macOS.
 
@@ -120,7 +136,7 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 ## Límites
 
-- Solo Linux. Windows llegará en una versión siguiente, con QEMU.
+- Windows 11 solo en Mac con Intel, con QEMU. En Apple Silicon haría falta Windows 11 para Arm.
 - Con el motor de Apple, gráficos 2D: el escritorio va fluido, pero no hay aceleración 3D para juegos. El motor GPU (experimental, Apple Silicon) es el camino para la aceleración 3D.
 - Suspender solo existe en Mac con Apple Silicon: macOS no permite guardar el estado de una máquina virtual en Mac con Intel. Tampoco está disponible con la ISO conectada.
 - Una cápsula de Apple Silicon no arranca en un Mac Intel, y al revés.
@@ -136,4 +152,4 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
 
-Highlights: an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus, in its own window), EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus, in its own window), EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.

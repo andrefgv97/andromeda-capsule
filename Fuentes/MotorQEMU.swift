@@ -1,0 +1,682 @@
+import AppKit
+import CryptoKit
+import Foundation
+
+/// QEMU para las cápsulas de Windows 11 en Mac con Intel. No viene dentro de la app: la primera vez se descarga del
+/// Release de la misma versión de la app, se revisa (tamaño, huella SHA-256 y firmas) y se guarda en
+/// ~/Library/Application Support/Andromeda Capsule/Motores. Cada cápsula corre en la ventana propia de QEMU, con
+/// el hipervisor de Apple (HVF), un TPM 2.0 (swtpm) y un firmware UEFI capaz de Secure Boot.
+final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
+    static let compartido = MotorQEMU()
+
+    enum EstadoPaquete: Equatable {
+        /// Esta Mac o esta compilación de la app no tienen paquete QEMU.
+        case noDisponible
+        case faltaDescargar
+        case descargando(Double)
+        case instalando
+        case listo
+        case falla(String)
+    }
+
+    struct InfoPaquete {
+        let archivo: String
+        let sha256: String
+        let tamano: Int64
+        let version: String
+    }
+
+    /// Una cápsula encendida con QEMU (y su TPM).
+    final class Mision {
+        let qemu: Process
+        let tpm: Process?
+        let inicio = Date()
+        let registro: FileHandle?
+        let socketQMP: String
+        let socketTPM: String
+        var apagando = false
+        var forzada = false
+
+        init(qemu: Process, tpm: Process?, registro: FileHandle?, socketQMP: String, socketTPM: String) {
+            self.qemu = qemu
+            self.tpm = tpm
+            self.registro = registro
+            self.socketQMP = socketQMP
+            self.socketTPM = socketTPM
+        }
+    }
+
+    @Published private(set) var paquete: EstadoPaquete = .noDisponible
+    @Published private(set) var misiones: [UUID: Mision] = [:]
+    /// Cápsulas cuyo TPM ya arrancó y esperan a QEMU.
+    @Published private(set) var arrancando: Set<UUID> = []
+    /// En la prueba automática de GitHub (Mac con Apple Silicon, sin paquete) se enseñan los mandos de Windows.
+    @Published var muestra = false
+
+    private var sesion: URLSession?
+    private var tarea: URLSessionDownloadTask?
+
+    override init() {
+        super.init()
+        revisarPaquete()
+    }
+
+    // MARK: - El paquete
+
+    /// Lo que la compilación de GitHub anotó en Info.plist: el paquete QEMU que va con esta versión de la app.
+    static let info: InfoPaquete? = {
+        guard let datos = Bundle.main.object(forInfoDictionaryKey: "AndromedaQEMU") as? [String: Any],
+              let archivo = datos["archivo"] as? String,
+              let sha256 = datos["sha256"] as? String,
+              let version = datos["version"] as? String else { return nil }
+        let tamano = (datos["tamano"] as? NSNumber)?.int64Value ?? 0
+        return InfoPaquete(archivo: archivo, sha256: sha256.lowercased(), tamano: tamano, version: version)
+    }()
+
+    /// Por ahora, las cápsulas de Windows con QEMU solo existen en Mac con Intel.
+    static var existeEnEstaMac: Bool {
+        #if arch(x86_64)
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    /// Si la app enseña lo de Windows (en esta Mac, o en la prueba automática).
+    var visible: Bool { MotorQEMU.existeEnEstaMac || muestra }
+
+    var listo: Bool { paquete == .listo }
+
+    static var carpetaMotores: URL {
+        Rutas.raiz.deletingLastPathComponent().appendingPathComponent("Motores", isDirectory: true)
+    }
+
+    static func carpeta(_ info: InfoPaquete) -> URL {
+        carpetaMotores.appendingPathComponent("QEMU-\(info.version)", isDirectory: true)
+    }
+
+    /// La carpeta del paquete instalado. Con CAPSULE_QEMU=<carpeta> se puede probar un paquete armado a mano.
+    var carpetaInstalada: URL? {
+        if let propia = ProcessInfo.processInfo.environment["CAPSULE_QEMU"], !propia.isEmpty {
+            return URL(fileURLWithPath: propia, isDirectory: true)
+        }
+        guard let info = MotorQEMU.info else { return nil }
+        let carpeta = MotorQEMU.carpeta(info)
+        return FileManager.default.isExecutableFile(atPath: carpeta.appendingPathComponent("bin/qemu-system-x86_64").path)
+            ? carpeta : nil
+    }
+
+    func revisarPaquete() {
+        guard MotorQEMU.existeEnEstaMac else {
+            paquete = .noDisponible
+            return
+        }
+        if carpetaInstalada != nil {
+            paquete = .listo
+        } else if MotorQEMU.info == nil {
+            paquete = .noDisponible
+        } else {
+            paquete = .faltaDescargar
+        }
+    }
+
+    /// Lo que pesa la descarga, para decirlo antes de empezar.
+    var textoTamano: String {
+        guard let tamano = MotorQEMU.info?.tamano, tamano > 0 else { return "" }
+        return Formato.bytes(tamano)
+    }
+
+    // MARK: - Descargar
+
+    func descargar() {
+        let a = Ajustes.compartidos
+        guard let info = MotorQEMU.info, MotorQEMU.existeEnEstaMac else { return }
+        switch paquete {
+        case .descargando, .instalando, .listo:
+            return
+        default:
+            break
+        }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        guard let url = URL(string: "https://github.com/andrefgv97/andromeda-capsule/releases/download/v\(version)/\(info.archivo)") else {
+            paquete = .falla(a.t("No sé de dónde descargar QEMU.", "I don't know where to download QEMU from."))
+            return
+        }
+        paquete = .descargando(0)
+        let configuracion = URLSessionConfiguration.ephemeral
+        configuracion.timeoutIntervalForRequest = 60
+        configuracion.timeoutIntervalForResource = 3 * 3600
+        let sesion = URLSession(configuration: configuracion, delegate: self, delegateQueue: nil)
+        var peticion = URLRequest(url: url)
+        peticion.setValue("AndromedaCapsule/\(version)", forHTTPHeaderField: "User-Agent")
+        let tarea = sesion.downloadTask(with: peticion)
+        self.sesion = sesion
+        self.tarea = tarea
+        tarea.resume()
+    }
+
+    func cancelarDescarga() {
+        tarea?.cancel()
+        sesion?.invalidateAndCancel()
+        tarea = nil
+        sesion = nil
+        revisarPaquete()
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+                    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        let total = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : (MotorQEMU.info?.tamano ?? 0)
+        guard total > 0 else { return }
+        let fraccion = min(1, Double(totalBytesWritten) / Double(total))
+        DispatchQueue.main.async {
+            if case .descargando = self.paquete {
+                self.paquete = .descargando(fraccion)
+            }
+        }
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        let a = Ajustes.compartidos
+        let codigo = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
+        guard codigo == 200, let info = MotorQEMU.info else {
+            let mensaje = codigo == 404
+                ? a.t("Esta versión de la app aún no tiene su paquete QEMU en GitHub.", "This version of the app doesn't have its QEMU package on GitHub yet.")
+                : a.t("GitHub respondió \(codigo) al descargar QEMU.", "GitHub answered \(codigo) while downloading QEMU.")
+            DispatchQueue.main.async { self.paquete = .falla(mensaje) }
+            return
+        }
+        // El archivo temporal se borra en cuanto esta función regresa: se mueve antes.
+        let zip = FileManager.default.temporaryDirectory.appendingPathComponent("andromeda-qemu-\(UUID().uuidString).zip")
+        do {
+            try FileManager.default.moveItem(at: location, to: zip)
+        } catch {
+            DispatchQueue.main.async { self.paquete = .falla(error.localizedDescription) }
+            return
+        }
+        DispatchQueue.main.async { self.paquete = .instalando }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let falla = MotorQEMU.instalar(zip: zip, info: info)
+            try? FileManager.default.removeItem(at: zip)
+            DispatchQueue.main.async {
+                if let falla {
+                    self.paquete = .falla(falla)
+                } else {
+                    self.revisarPaquete()
+                }
+            }
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        session.finishTasksAndInvalidate()
+        guard let error else { return }
+        if (error as NSError).code == NSURLErrorCancelled { return }
+        let a = Ajustes.compartidos
+        DispatchQueue.main.async {
+            self.paquete = .falla(a.t("No pude descargar QEMU: ", "Couldn't download QEMU: ") + error.localizedDescription)
+            self.sesion = nil
+            self.tarea = nil
+        }
+    }
+
+    /// Revisa el zip descargado y lo deja en su carpeta. Devuelve el problema, o nil si todo salió bien.
+    private static func instalar(zip: URL, info: InfoPaquete) -> String? {
+        let a = Ajustes.compartidos
+        let fm = FileManager.default
+        let revision = a.t("La descarga de QEMU no pasó la revisión, así que no la instalé.",
+                           "The QEMU download didn't pass the check, so I didn't install it.")
+        let tamano = ((try? fm.attributesOfItem(atPath: zip.path))?[.size] as? NSNumber)?.int64Value ?? -1
+        guard info.tamano <= 0 || tamano == info.tamano else { return revision }
+        guard let huella = huellaSHA256(zip), huella == info.sha256 else { return revision }
+
+        let temporal = carpetaMotores.appendingPathComponent(".descarga-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fm.removeItem(at: temporal) }
+        do {
+            try fm.createDirectory(at: temporal, withIntermediateDirectories: true)
+        } catch {
+            return error.localizedDescription
+        }
+        guard ejecutar("/usr/bin/ditto", ["-x", "-k", zip.path, temporal.path]) == 0 else { return revision }
+        let extraida = temporal.appendingPathComponent("QEMU", isDirectory: true)
+        let programas = ["qemu-system-x86_64", "qemu-img", "swtpm"].map { extraida.appendingPathComponent("bin/\($0)").path }
+        for programa in programas {
+            guard fm.isExecutableFile(atPath: programa),
+                  ejecutar("/usr/bin/codesign", ["--verify", "--strict", programa]) == 0 else { return revision }
+        }
+        let destino = carpeta(info)
+        do {
+            if fm.fileExists(atPath: destino.path) {
+                try fm.removeItem(at: destino)
+            }
+            try fm.moveItem(at: extraida, to: destino)
+        } catch {
+            return error.localizedDescription
+        }
+        // Los paquetes de versiones anteriores ya no hacen falta.
+        let otros = (try? fm.contentsOfDirectory(at: carpetaMotores, includingPropertiesForKeys: nil)) ?? []
+        for otro in otros where otro.lastPathComponent.hasPrefix("QEMU-") && otro.lastPathComponent != destino.lastPathComponent {
+            try? fm.removeItem(at: otro)
+        }
+        return nil
+    }
+
+    private static func huellaSHA256(_ url: URL) -> String? {
+        guard let manejador = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? manejador.close() }
+        var calculo = SHA256()
+        while true {
+            guard let bloque = try? manejador.read(upToCount: 1 << 20) else { return nil }
+            if bloque.isEmpty { break }
+            calculo.update(data: bloque)
+        }
+        return calculo.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    @discardableResult
+    private static func ejecutar(_ programa: String, _ argumentos: [String]) -> Int32 {
+        let proceso = Process()
+        proceso.executableURL = URL(fileURLWithPath: programa)
+        proceso.arguments = argumentos
+        proceso.standardInput = FileHandle.nullDevice
+        proceso.standardOutput = FileHandle.nullDevice
+        proceso.standardError = FileHandle.nullDevice
+        do {
+            try proceso.run()
+        } catch {
+            return -1
+        }
+        proceso.waitUntilExit()
+        return proceso.terminationStatus
+    }
+
+    // MARK: - Misiones
+
+    func activa(_ id: UUID) -> Bool { misiones[id] != nil || arrancando.contains(id) }
+    func apagando(_ id: UUID) -> Bool { misiones[id]?.apagando ?? false }
+    func inicio(_ id: UUID) -> Date? { misiones[id]?.inicio }
+
+    static var carpetaRegistros: URL { MotorGPU.carpetaRegistros }
+
+    static func registro(_ id: UUID) -> URL {
+        carpetaRegistros.appendingPathComponent("qemu-\(id.uuidString).log")
+    }
+
+    func lanzar(_ control: ControladorCapsula) {
+        let a = Ajustes.compartidos
+        let config = control.config
+        let id = config.id
+        if activa(id) {
+            traerAlFrente(id)
+            return
+        }
+        guard MotorQEMU.existeEnEstaMac else {
+            control.aviso = a.t("Por ahora, Windows funciona en Mac con Intel.", "For now, Windows works on Intel Macs.")
+            return
+        }
+        guard let carpeta = carpetaInstalada else {
+            control.aviso = a.t("Primero descarga QEMU: está en la lista de prevuelo.", "Download QEMU first: it's in the pre-flight checklist.")
+            return
+        }
+        if control.desconectada {
+            control.aviso = a.t("Conecta el disco de esta cápsula para lanzarla.", "Connect this capsule's disk to launch it.")
+            return
+        }
+
+        let fm = FileManager.default
+        // Las variables UEFI de la cápsula (empiezan vacías: Secure Boot disponible pero apagado) y el estado del TPM.
+        let variables = Rutas.variablesUEFI(id)
+        let carpetaTPM = Rutas.tpm(id)
+        do {
+            if !fm.fileExists(atPath: variables.path) {
+                try fm.copyItem(at: carpeta.appendingPathComponent("share/ovmf/OVMF_VARS_4M.fd"), to: variables)
+            }
+            try fm.createDirectory(at: carpetaTPM, withIntermediateDirectories: true)
+            try fm.createDirectory(at: MotorQEMU.carpetaRegistros, withIntermediateDirectories: true)
+        } catch {
+            control.aviso = a.t("No pude preparar la cápsula: ", "Couldn't prepare the capsule: ") + error.localizedDescription
+            return
+        }
+
+        let rutaRegistro = MotorQEMU.registro(id)
+        if !fm.fileExists(atPath: rutaRegistro.path) {
+            fm.createFile(atPath: rutaRegistro.path, contents: nil)
+        }
+        let registro = try? FileHandle(forWritingTo: rutaRegistro)
+        _ = try? registro?.seekToEnd()
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        registro?.write("\n=== \(Date()) · Andromeda Capsule \(version) · \(config.nombre) ===\n".data(using: .utf8) ?? Data())
+
+        // Los sockets van en la carpeta temporal: macOS no acepta rutas de socket de más de 104 caracteres.
+        let corto = String(id.uuidString.prefix(8)).lowercased()
+        let socketTPM = fm.temporaryDirectory.appendingPathComponent("acq-\(corto)-tpm.sock").path
+        let socketQMP = fm.temporaryDirectory.appendingPathComponent("acq-\(corto)-qmp.sock").path
+        try? fm.removeItem(atPath: socketTPM)
+        try? fm.removeItem(atPath: socketQMP)
+
+        // swtpm separa sus opciones con comas y no deja escribirlas dentro de una ruta: si la carpeta de la cápsula
+        // lleva una (en su nombre, por ejemplo), swtpm recibe un atajo sin comas en la carpeta temporal.
+        var rutaTPM = carpetaTPM.path
+        if rutaTPM.contains(",") {
+            let atajo = fm.temporaryDirectory.appendingPathComponent("acq-\(corto)-estado").path
+            try? fm.removeItem(atPath: atajo)
+            if (try? fm.createSymbolicLink(atPath: atajo, withDestinationPath: rutaTPM)) != nil {
+                rutaTPM = atajo
+            }
+        }
+
+        let tpm = Process()
+        tpm.executableURL = carpeta.appendingPathComponent("bin/swtpm")
+        tpm.arguments = ["socket", "--tpm2", "--tpmstate", "dir=\(rutaTPM)",
+                         "--ctrl", "type=unixio,path=\(socketTPM)", "--terminate"]
+        tpm.standardInput = FileHandle.nullDevice
+        if let registro {
+            tpm.standardOutput = registro
+            tpm.standardError = registro
+        }
+        do {
+            try tpm.run()
+        } catch {
+            try? registro?.close()
+            control.aviso = a.t("No pude abrir el TPM de la cápsula: ", "Couldn't start the capsule's TPM: ") + error.localizedDescription
+            return
+        }
+        arrancando.insert(id)
+        control.aviso = nil
+        control.objectWillChange.send()
+
+        // QEMU se conecta al TPM al arrancar: primero se espera a que exista su socket (unos segundos como mucho).
+        DispatchQueue.global(qos: .userInitiated).async { [weak self, weak control] in
+            var listo = false
+            for _ in 0..<100 {
+                if fm.fileExists(atPath: socketTPM) {
+                    listo = true
+                    break
+                }
+                usleep(50_000)
+            }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.arrancando.remove(id)
+                guard let control, listo, tpm.isRunning else {
+                    tpm.terminate()
+                    try? registro?.close()
+                    control?.aviso = a.t("El TPM de la cápsula no arrancó. El detalle está en el registro.",
+                                         "The capsule's TPM didn't start. The details are in the log.")
+                    control?.objectWillChange.send()
+                    return
+                }
+                self.arrancarQEMU(control, carpeta: carpeta, tpm: tpm, registro: registro, socketTPM: socketTPM, socketQMP: socketQMP)
+            }
+        }
+    }
+
+    private func arrancarQEMU(_ control: ControladorCapsula, carpeta: URL, tpm: Process, registro: FileHandle?,
+                              socketTPM: String, socketQMP: String) {
+        let a = Ajustes.compartidos
+        let config = control.config
+        let id = config.id
+        let qemu = Process()
+        qemu.executableURL = carpeta.appendingPathComponent("bin/qemu-system-x86_64")
+        qemu.arguments = MotorQEMU.argumentos(config, carpeta: carpeta, socketTPM: socketTPM, socketQMP: socketQMP)
+        qemu.standardInput = FileHandle.nullDevice
+        if let registro {
+            qemu.standardOutput = registro
+            qemu.standardError = registro
+            registro.write(("qemu-system-x86_64 " + (qemu.arguments ?? []).joined(separator: " ") + "\n").data(using: .utf8) ?? Data())
+        }
+        qemu.terminationHandler = { [weak self, weak control] terminado in
+            DispatchQueue.main.async {
+                self?.termino(id, terminado, control)
+            }
+        }
+        do {
+            try qemu.run()
+        } catch {
+            tpm.terminate()
+            try? registro?.close()
+            control.aviso = a.t("No pude abrir QEMU: ", "Couldn't open QEMU: ") + error.localizedDescription
+            control.objectWillChange.send()
+            return
+        }
+        misiones[id] = Mision(qemu: qemu, tpm: tpm, registro: registro, socketQMP: socketQMP, socketTPM: socketTPM)
+        control.objectWillChange.send()
+        Sonidos.reproducir(.quindarInicio)
+
+        // Con la ISO puesta y el disco vacío, el DVD de Windows pide «Press any key to boot from CD or DVD»: la app
+        // aprieta Enter por ti durante los primeros segundos.
+        if let iso = config.rutaISO, !iso.isEmpty, MotorQEMU.discoVacio(Rutas.disco(id)) {
+            QMP.mandar(socketQMP, Array(repeating: QMP.tecla("ret"), count: 36), pausa: 0.5, esperaInicial: 2)
+        }
+    }
+
+    /// Los argumentos de QEMU para una cápsula de Windows 11 con lo que Windows trae de fábrica: disco NVMe, red
+    /// e1000e, USB con tableta, sonido HDA, TPM 2.0 y video virtio-vga (VGA de fábrica; con los controladores
+    /// virtio de Windows, también cambia de resolución).
+    static func argumentos(_ config: ConfigCapsula, carpeta: URL, socketTPM: String, socketQMP: String) -> [String] {
+        // En las opciones de QEMU, una coma dentro de un valor se escribe doble.
+        func valor(_ texto: String) -> String { texto.replacingOccurrences(of: ",", with: ",,") }
+        let id = config.id
+        var lista: [String] = [
+            "-name", valor(config.nombre),
+            "-L", carpeta.appendingPathComponent("share/qemu").path,
+            "-machine", "q35,smm=off,hpet=off",
+            "-accel", "hvf",
+            "-cpu", "host",
+            "-smp", "\(max(1, config.cpus))",
+            "-m", "\(max(1024, config.memoriaMB))M",
+            "-rtc", "base=localtime",
+            "-drive", "if=pflash,format=raw,unit=0,readonly=on,file=" + valor(carpeta.appendingPathComponent("share/ovmf/OVMF_CODE_4M.fd").path),
+            "-drive", "if=pflash,format=raw,unit=1,file=" + valor(Rutas.variablesUEFI(id).path),
+            "-drive", "if=none,id=disco,format=raw,discard=unmap,detect-zeroes=unmap,file=" + valor(Rutas.disco(id).path),
+            "-device", "nvme,drive=disco,serial=andromeda,bootindex=1",
+            "-netdev", "user,id=red",
+            "-device", "e1000e,netdev=red,mac=\(config.direccionMAC),romfile=",
+            "-device", "qemu-xhci,id=xhci",
+            "-device", "usb-tablet,bus=xhci.0",
+            "-device", "virtio-vga,xres=\(config.anchoPantalla),yres=\(config.altoPantalla)",
+            "-chardev", "socket,id=chrtpm,path=" + valor(socketTPM),
+            "-tpmdev", "emulator,id=tpm0,chardev=chrtpm",
+            "-device", "tpm-tis,tpmdev=tpm0",
+            "-global", "ICH9-LPC.disable_s3=1",
+            "-global", "ICH9-LPC.disable_s4=1",
+            "-qmp", "unix:" + valor(socketQMP) + ",server=on,wait=off",
+            "-display", "cocoa,zoom-to-fit=on",
+        ]
+        if let iso = config.rutaISO, !iso.isEmpty {
+            lista += [
+                "-drive", "if=none,id=dvd,format=raw,media=cdrom,readonly=on,file=" + valor(iso),
+                "-device", "ide-cd,drive=dvd,bus=ide.0,bootindex=0",
+            ]
+        }
+        if config.audio {
+            lista += [
+                "-audiodev", "coreaudio,id=sonido",
+                "-device", "ich9-intel-hda",
+                "-device", "hda-output,audiodev=sonido",
+            ]
+        }
+        return lista
+    }
+
+    /// Si el disco no tiene nada todavía (ni siquiera una tabla de particiones).
+    static func discoVacio(_ disco: URL) -> Bool {
+        guard let manejador = try? FileHandle(forReadingFrom: disco) else { return false }
+        defer { try? manejador.close() }
+        guard let inicio = try? manejador.read(upToCount: 1 << 20) else { return false }
+        return inicio.allSatisfy { $0 == 0 }
+    }
+
+    /// Le pide a Windows que se apague solo, como el botón de encendido de una PC.
+    func apagar(_ id: UUID) {
+        guard let mision = misiones[id], mision.qemu.isRunning else { return }
+        mision.apagando = true
+        objectWillChange.send()
+        QMP.mandar(mision.socketQMP, [["execute": "system_powerdown"]]) { [weak self] bien in
+            guard !bien, let self, let mision = self.misiones[id] else { return }
+            mision.apagando = false
+            self.objectWillChange.send()
+        }
+    }
+
+    /// Le corta la corriente a la cápsula: QEMU se cierra al momento (como desenchufar la PC).
+    func forzar(_ id: UUID) {
+        guard let mision = misiones[id], mision.qemu.isRunning else { return }
+        mision.forzada = true
+        mision.qemu.terminate()
+    }
+
+    func traerAlFrente(_ id: UUID) {
+        guard let mision = misiones[id],
+              let app = NSRunningApplication(processIdentifier: mision.qemu.processIdentifier) else { return }
+        _ = app.activate(options: [])
+    }
+
+    func mostrarRegistro(_ id: UUID) {
+        let ruta = MotorQEMU.registro(id)
+        if FileManager.default.fileExists(atPath: ruta.path) {
+            NSWorkspace.shared.activateFileViewerSelecting([ruta])
+        } else {
+            NSWorkspace.shared.open(MotorQEMU.carpetaRegistros)
+        }
+    }
+
+    /// Solo para la prueba automática de GitHub: el paquete en el estado que se quiera fotografiar.
+    func simularPaquete(_ estado: EstadoPaquete) {
+        guard ModoPrueba.activo else { return }
+        paquete = estado
+    }
+
+    /// Solo para la prueba automática de GitHub: una misión de muestra (un proceso que solo espera).
+    func simular(_ control: ControladorCapsula) {
+        let id = control.config.id
+        guard ModoPrueba.activo, misiones[id] == nil else { return }
+        let proceso = Process()
+        proceso.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        proceso.arguments = ["600"]
+        proceso.terminationHandler = { [weak self, weak control] terminado in
+            DispatchQueue.main.async {
+                self?.termino(id, terminado, control)
+            }
+        }
+        guard (try? proceso.run()) != nil else { return }
+        control.objectWillChange.send()
+        misiones[id] = Mision(qemu: proceso, tpm: nil, registro: nil, socketQMP: "", socketTPM: "")
+    }
+
+    private func termino(_ id: UUID, _ proceso: Process, _ control: ControladorCapsula?) {
+        let mision = misiones.removeValue(forKey: id)
+        if let tpm = mision?.tpm, tpm.isRunning {
+            tpm.terminate()
+        }
+        try? mision?.registro?.close()
+        if let mision {
+            try? FileManager.default.removeItem(atPath: mision.socketQMP)
+            try? FileManager.default.removeItem(atPath: mision.socketTPM)
+        }
+        control?.objectWillChange.send()
+        let a = Ajustes.compartidos
+        if mision?.forzada == true || proceso.terminationReason == .uncaughtSignal {
+            control?.aviso = a.t("Se cortó la corriente de la cápsula (QEMU).", "The capsule's power was cut (QEMU).")
+        } else if proceso.terminationStatus != 0 {
+            control?.aviso = a.t("QEMU no pudo arrancar la cápsula o se cerró con un error (código \(proceso.terminationStatus)). El detalle está en su registro.",
+                                 "QEMU couldn't start the capsule or quit with an error (code \(proceso.terminationStatus)). The details are in its log.")
+        }
+        Sonidos.reproducir(.quindarFin)
+    }
+}
+
+/// Un cliente mínimo del protocolo QMP de QEMU (JSON por un socket Unix): para apagar y para apretar teclas.
+enum QMP {
+    static func tecla(_ codigo: String) -> [String: Any] {
+        ["execute": "send-key", "arguments": ["keys": [["type": "qcode", "data": codigo]]]]
+    }
+
+    /// Manda los comandos en orden, fuera del hilo principal. Si QEMU aún no abre su socket, lo reintenta unos segundos.
+    static func mandar(_ ruta: String, _ comandos: [[String: Any]], pausa: Double = 0, esperaInicial: Double = 0,
+                       alTerminar: ((Bool) -> Void)? = nil) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            if esperaInicial > 0 { usleep(useconds_t(esperaInicial * 1_000_000)) }
+            var bien = false
+            for _ in 0..<20 {
+                if let resultado = intentar(ruta, comandos, pausa: pausa) {
+                    bien = resultado
+                    break
+                }
+                usleep(250_000)
+            }
+            if let alTerminar {
+                DispatchQueue.main.async { alTerminar(bien) }
+            }
+        }
+    }
+
+    /// nil si no se pudo conectar (para reintentar); true o false según QEMU aceptó los comandos.
+    private static func intentar(_ ruta: String, _ comandos: [[String: Any]], pausa: Double) -> Bool? {
+        let descriptor = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard descriptor >= 0 else { return nil }
+        defer { close(descriptor) }
+        var direccion = sockaddr_un()
+        direccion.sun_family = sa_family_t(AF_UNIX)
+        let bytes = Array(ruta.utf8)
+        let capacidad = MemoryLayout.size(ofValue: direccion.sun_path)
+        guard !bytes.isEmpty, bytes.count < capacidad else { return false }
+        withUnsafeMutableBytes(of: &direccion.sun_path) { espacio in
+            for (indice, byte) in bytes.enumerated() {
+                espacio[indice] = byte
+            }
+            espacio[bytes.count] = 0
+        }
+        direccion.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
+        let conectado = withUnsafePointer(to: &direccion) { puntero in
+            puntero.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(descriptor, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+        }
+        guard conectado == 0 else { return nil }
+        var espera = timeval(tv_sec: 5, tv_usec: 0)
+        _ = setsockopt(descriptor, SOL_SOCKET, SO_RCVTIMEO, &espera, socklen_t(MemoryLayout<timeval>.size))
+        var lector = LectorLineas(descriptor: descriptor)
+        // QEMU saluda con una línea {"QMP": …}; luego hay que pedir el modo de comandos.
+        guard lector.siguiente() != nil else { return false }
+        for (indice, comando) in ([["execute": "qmp_capabilities"]] + comandos).enumerated() {
+            if indice > 1 && pausa > 0 { usleep(useconds_t(pausa * 1_000_000)) }
+            guard var datos = try? JSONSerialization.data(withJSONObject: comando) else { return false }
+            datos.append(0x0A)
+            let escritos = datos.withUnsafeBytes { write(descriptor, $0.baseAddress, $0.count) }
+            guard escritos == datos.count else { return false }
+            // La respuesta es la primera línea con "return" o "error"; los eventos se saltan.
+            var respondio = false
+            while let linea = lector.siguiente() {
+                if linea.contains("\"return\"") {
+                    respondio = true
+                    break
+                }
+                if linea.contains("\"error\"") { return false }
+            }
+            guard respondio else { return false }
+        }
+        return true
+    }
+
+    private struct LectorLineas {
+        let descriptor: Int32
+        var pendiente = Data()
+
+        init(descriptor: Int32) {
+            self.descriptor = descriptor
+        }
+
+        mutating func siguiente() -> String? {
+            while true {
+                if let salto = pendiente.firstIndex(of: 0x0A) {
+                    let linea = pendiente[pendiente.startIndex..<salto]
+                    pendiente.removeSubrange(pendiente.startIndex...salto)
+                    return String(decoding: linea, as: UTF8.self)
+                }
+                var buffer = [UInt8](repeating: 0, count: 4096)
+                let capacidad = buffer.count
+                let leidos = read(descriptor, &buffer, capacidad)
+                guard leidos > 0 else { return nil }
+                pendiente.append(contentsOf: buffer[0..<leidos])
+            }
+        }
+    }
+}

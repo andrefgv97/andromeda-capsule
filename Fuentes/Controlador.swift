@@ -76,8 +76,11 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
         return CandadoDisco.ocupadoPorOtro(config.id)
     }
 
-    /// Encendida con cualquiera de los dos motores: mientras tanto no se cambian sus ajustes ni su disco.
-    var ocupada: Bool { estaActiva || enMotorGPU }
+    /// Corre en la ventana de QEMU (las cápsulas de Windows).
+    var enQEMU: Bool { MotorQEMU.compartido.activa(config.id) }
+
+    /// Encendida con cualquier motor: mientras tanto no se cambian sus ajustes ni su disco.
+    var ocupada: Bool { estaActiva || enQEMU || (!config.esWindows && enMotorGPU) }
 
     /// La válvula nunca deja a la cápsula con menos de 1 GB ni con menos de una cuarta parte de su RAM.
     var minimoMB: Int {
@@ -197,6 +200,11 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
 
     func lanzar(conservarAviso: Bool = false) {
         guard !estaActiva else { return }
+        // Windows no corre con el motor de Apple: sus cápsulas van con QEMU, en su propia ventana.
+        if config.esWindows {
+            MotorQEMU.compartido.lanzar(self)
+            return
+        }
         if !conservarAviso { aviso = nil }
         if desconectada {
             aviso = Ajustes.compartidos.t("Conecta el disco de esta cápsula para lanzarla.", "Connect this capsule's disk to launch it.")
@@ -494,6 +502,7 @@ extension ControladorCapsula {
         case .stopped:
             if desconectada { return a.t("Disco desconectado", "Disk disconnected") }
             if MotorGPU.compartido.activa(config.id) { return a.t("En órbita · motor GPU", "In orbit · GPU engine") }
+            if MotorQEMU.compartido.activa(config.id) { return a.t("En órbita · QEMU", "In orbit · QEMU") }
             return tieneEstadoGuardado ? a.t("Suspendida", "Suspended") : a.t("En tierra", "On the pad")
         case .starting:
             return a.t("Cuenta regresiva", "Countdown")

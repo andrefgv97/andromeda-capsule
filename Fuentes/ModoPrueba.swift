@@ -23,6 +23,7 @@ enum ModoPrueba {
 
     private static var pasos: [Paso] = []
     private static var capsulaDePrueba: UUID?
+    private static var capsulaWindows: UUID?
 
     static func arrancar() {
         guard let carpeta = carpeta else { return }
@@ -98,6 +99,45 @@ enum ModoPrueba {
             .esperar(1.6),
             .marca("6-motor-gpu-abortado"),
             .accion { MotorGPU.compartido.muestra = false },
+            .esperar(0.4),
+        ]
+        // 7. Windows con QEMU: una cápsula de Windows con el paquete por descargar (en un tema oscuro y en uno
+        //    claro), descargando y listo; sus ajustes y el formulario nuevo con la opción de sistema; y una misión
+        //    de muestra en órbita y al abortarla. La Mac de prueba (Apple Silicon) no corre QEMU: se enseña en modo
+        //    de muestra, y la misión es un proceso que solo espera.
+        lista += [
+            .tema(.nebulosa),
+            .accion { MotorQEMU.compartido.muestra = true },
+            .accion { MotorQEMU.compartido.simularPaquete(.faltaDescargar) },
+            .accion { crearCapsulaWindows() },
+            .esperar(2.0),
+            .marca("7-windows-prevuelo-nebulosa"),
+            .tema(.sakura), .esperar(1.4),
+            .marca("7-windows-prevuelo-sakura"),
+            .accion { MotorQEMU.compartido.simularPaquete(.descargando(0.42)) },
+            .esperar(0.8),
+            .marca("7-windows-descargando"),
+            .tema(.sala),
+            .accion { MotorQEMU.compartido.simularPaquete(.listo) },
+            .esperar(1.4),
+            .marca("7-windows-listo"),
+            .accion { editarCapsulaWindows() },
+            .esperar(1.8),
+            .marca("7-windows-ajustes"),
+            .accion { Biblioteca.compartida.capsulaEnEdicion = nil },
+            .esperar(0.8),
+            .accion { Biblioteca.compartida.mostrarNuevaCapsula = true },
+            .esperar(1.8),
+            .marca("7-formulario-con-sistema"),
+            .accion { Biblioteca.compartida.mostrarNuevaCapsula = false },
+            .esperar(0.8),
+            .accion { simularQEMU() },
+            .esperar(1.6),
+            .marca("7-windows-en-orbita"),
+            .accion { if let id = capsulaWindows { MotorQEMU.compartido.forzar(id) } },
+            .esperar(1.6),
+            .marca("7-windows-abortado"),
+            .accion { MotorQEMU.compartido.muestra = false },
             .esperar(0.4),
         ]
         // 9. Limpieza y cierre normal.
@@ -178,8 +218,28 @@ enum ModoPrueba {
         MotorGPU.compartido.simular(control)
     }
 
+    private static func crearCapsulaWindows() {
+        var config = ConfigCapsula.borrador()
+        config.nombre = "Windows de prueba"
+        config.cambiarSistema(.windows)
+        config.discoGB = ConfigCapsula.discoMinimoWindowsGB
+        capsulaWindows = config.id
+        Biblioteca.compartida.crear(config)
+    }
+
+    private static func editarCapsulaWindows() {
+        guard let id = capsulaWindows, let control = Biblioteca.compartida.control(id) else { return }
+        Biblioteca.compartida.capsulaEnEdicion = control.config
+    }
+
+    private static func simularQEMU() {
+        guard let id = capsulaWindows, let control = Biblioteca.compartida.control(id) else { return }
+        MotorQEMU.compartido.simular(control)
+    }
+
+    /// Manda las dos cápsulas de prueba a la Papelera.
     private static func borrarCapsula() {
-        if let id = capsulaDePrueba {
+        for id in [capsulaWindows, capsulaDePrueba].compactMap({ $0 }) {
             Biblioteca.compartida.eliminar(id)
         }
     }
