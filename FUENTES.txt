@@ -1,0 +1,24 @@
+Paquete QEMU de Andromeda Capsule (Mac con Apple Silicon, Windows para ARM)
+
+Este paquete se armó con qemu/construir-qemu-arm.sh, en la repo andrefgv97/andromeda-capsule.
+QEMU se distribuye bajo la GPL-2.0; el código exacto de cada pieza está en estas fuentes:
+
+QEMU 10.2.1
+  https://download.qemu.org/qemu-10.2.1.tar.xz
+  sha256 a3717477d8e2c84d630bfffbc20f6cd3293eb45aa1e6dac6d0cc27689991c9e1
+  configure --prefix=/Users/runner/work/andromeda-capsule/andromeda-capsule/build-qemu-arm/prefijo --target-list=aarch64-softmmu --extra-ldflags=-Wl,-headerpad_max_install_names --enable-hvf --enable-cocoa --enable-slirp --enable-tools --enable-coreaudio --enable-spice-protocol --disable-docs --disable-gettext --disable-guest-agent --disable-gnutls --disable-nettle --disable-gcrypt --disable-curl --disable-libssh --disable-capstone --disable-sdl --disable-gtk --disable-vnc --disable-spice --disable-libusb --disable-usb-redir --disable-smartcard --disable-snappy --disable-lzo --disable-zstd --disable-bzip2 --disable-curses --disable-opengl --disable-dbus-display --disable-png --disable-xkbcommon
+
+Firmware UEFI (paquete qemu-efi-aarch64 de Debian, EDK2, BSD-2-Clause-Patent)
+  2025.02-8+deb13u1 https://deb.debian.org/debian/pool/main/e/edk2/qemu-efi-aarch64_2025.02-8+deb13u1_all.deb sha256 a00b2411a79c8aeafd95a7c868ac3cd1aab592f1af9fff965f02d81a625276ed
+
+Bibliotecas y swtpm (Homebrew, sin cambios):
+  gettext 1.0 · GPL-3.0-or-later AND LGPL-2.1-or-later · https://ftpmirror.gnu.org/gettext/gettext-1.0.tar.gz
+  glib 2.90.2 · LGPL-2.1-or-later · https://download.gnome.org/sources/glib/2.90/glib-2.90.2.tar.xz
+  json-glib 1.10.8 · LGPL-2.1-or-later · https://download.gnome.org/sources/json-glib/1.10/json-glib-1.10.8.tar.xz
+  libslirp 4.9.7 · BSD-3-Clause · https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v4.9.7/libslirp-v4.9.7.tar.gz
+  libtpms 0.10.2 · BSD-2-Clause · https://github.com/stefanberger/libtpms/archive/refs/tags/v0.10.2.tar.gz
+  openssl@4 4.1.0 · Apache-2.0 · https://github.com/openssl/openssl/releases/download/openssl-4.1.0/openssl-4.1.0.tar.gz
+  pcre2 10.49 · BSD-3-Clause · https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2
+  pixman 0.46.4 · MIT · https://cairographics.org/releases/pixman-0.46.4.tar.gz
+  spice-protocol 0.14.5 · BSD-3-Clause · https://www.spice-space.org/download/releases/spice-protocol-0.14.5.tar.xz
+  swtpm 0.10.2 · BSD-3-Clause · https://github.com/stefanberger/swtpm/archive/refs/tags/v0.10.2.tar.gz
