@@ -254,7 +254,7 @@ printf '{"version": "%s", "qemu": "%s", "ovmf": "%s"}\n' "$VERSION_PAQUETE" "$VE
 #     En los Mac de GitHub no hay hipervisor, así que el arranque de prueba usa el emulador (TCG).
 "$PAQ/bin/qemu-system-x86_64" --version
 "$PAQ/bin/qemu-img" --version
-"$PAQ/bin/swtpm" socket --version
+"$PAQ/bin/swtpm" socket --print-capabilities
 PRUEBA="$(mktemp -d /tmp/aqp.XXXX)"
 "$PAQ/bin/qemu-img" create -f raw "$PRUEBA/disco.img" 1G > /dev/null
 cp "$PAQ/share/ovmf/OVMF_VARS_4M.fd" "$PRUEBA/vars.fd"

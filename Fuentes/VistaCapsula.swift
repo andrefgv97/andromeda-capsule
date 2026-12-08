@@ -414,7 +414,7 @@ struct ListaPrevuelo: View {
                             Link(a.t("Abrir la página de descarga de Microsoft", "Open Microsoft's download page"),
                                  destination: ListaPrevuelo.descargaWindows)
                                 .font(.system(size: 12, weight: .semibold))
-                                .tint(tema.acento)
+                                .foregroundStyle(tema.acento)
                                 .help(a.t("Se abre en tu navegador.", "Opens in your browser."))
                         }
                         Button(a.t("Conectar ISO…", "Attach ISO…")) {

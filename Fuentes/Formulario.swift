@@ -211,7 +211,8 @@ struct FormularioCapsula: View {
                     if windows {
                         Link(a.t("Abrir la página de descarga de Microsoft", "Open Microsoft's download page"),
                              destination: ListaPrevuelo.descargaWindows)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(tema.acento)
                     }
                 }
             }
