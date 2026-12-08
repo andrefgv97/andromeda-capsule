@@ -334,7 +334,10 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
             try? fm.removeItem(at: otro)
         }
         // Caben la ISO entera y una parte suelta (la que se está revisando), con medio GB de holgura.
-        let falta = m.tamano - AndromedaLinux.tamano(parcial) + (m.partes.map(\.tamano).max() ?? 0) + 512 * 1024 * 1024
+        let yaBajado: Int64 = AndromedaLinux.tamano(parcial)
+        let parteMayor: Int64 = m.partes.map { $0.tamano }.max() ?? 0
+        let holgura: Int64 = 512 * 1024 * 1024
+        let falta: Int64 = m.tamano - yaBajado + parteMayor + holgura
         let valores = try? AndromedaLinux.carpeta.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         if let libres = valores?.volumeAvailableCapacityForImportantUsage, libres < falta {
             estado = .falla(a.t("Para descargar Andromeda Linux hacen falta \(Formato.bytes(falta)) libres en esta Mac, y hay \(Formato.bytes(libres)).",
