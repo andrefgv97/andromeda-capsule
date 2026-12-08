@@ -212,15 +212,19 @@ struct CarpetaCompartidaWindows: View {
             a.t("En «Opciones…», marca tu cuenta (\(NSUserName())) en «Compartir archivos de Windows». Te pide la contraseña de tu Mac.",
                 "In “Options…”, check your account (\(NSUserName())) under Windows File Sharing. It asks for your Mac's password."),
         ]
+        let encendido = carpeta.encendido == true
         return VStack(alignment: .leading, spacing: 5) {
             ForEach(Array(lista.enumerated()), id: \.offset) { indice, texto in
+                let hecho = indice == 0 && encendido
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(indice + 1).")
+                    Text(hecho ? "✓" : "\(indice + 1).")
                         .font(.system(size: 12, weight: .bold).monospacedDigit())
-                        .foregroundStyle(tema.acento)
+                        .foregroundStyle(hecho ? tema.exito : tema.acento)
+                        .frame(minWidth: 14, alignment: .leading)
                     Text(texto)
                         .font(.system(size: 12))
-                        .foregroundStyle(tema.textoSuave)
+                        .foregroundStyle(tema.textoSuave.opacity(hecho ? 0.6 : 1))
+                        .strikethrough(hecho, color: tema.textoSuave.opacity(0.6))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

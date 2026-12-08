@@ -208,8 +208,15 @@ enum Red {
     static func detener() {
         if let proceso, proceso.isRunning {
             proceso.terminate()
+            // gvproxy borra su socket y su archivo con el PID al salir: se le da un momento (un segundo como mucho).
+            var espera = 0
+            while proceso.isRunning && espera < 20 {
+                usleep(50_000)
+                espera += 1
+            }
         }
         proceso = nil
+        // Lo que haya quedado.
         if !socketActual.isEmpty {
             unlink(socketActual)
         }

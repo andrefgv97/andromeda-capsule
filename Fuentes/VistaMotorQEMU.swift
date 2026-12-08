@@ -275,6 +275,7 @@ struct TarjetaMotorQEMU: View {
                     }
                 }
             }
+            .padding(.trailing, 12)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

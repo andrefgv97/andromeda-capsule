@@ -159,6 +159,7 @@ struct TarjetaMotorGPU: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .notaConsola()
             }
+            .padding(.trailing, 12)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

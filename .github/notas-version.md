@@ -14,6 +14,12 @@ Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** no hay que bajarlo a mano: la app lo descarga sola (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
 
+## Novedades de la 1.8.1
+
+- En órbita, los textos de la consola de Windows y del motor GPU ya no corren bajo la barra de desplazamiento.
+- Con «Compartir archivos» encendido, el primer paso de la carpeta compartida con Windows aparece hecho (✓).
+- El motor GPU espera a que su red (gvproxy) se cierre sola al apagar Linux.
+
 ## Novedades de la 1.8
 
 - **Copiar y pegar texto con Windows.** Con virtio-win-guest-tools instalado dentro de Windows (viene en el disco de controladores), el texto que copias en la Mac se pega en Windows y al revés. Se enciende en Integración; las cápsulas de Windows nuevas ya lo traen encendido. Por eso esta versión descarga un QEMU nuevo la próxima vez que lances Windows (unos 14 MB); el anterior se borra.
