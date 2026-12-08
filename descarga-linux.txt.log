@@ -1,0 +1,18 @@
+[    0 s] Arquitectura: aarch64. Carpeta: /Users/runner/Library/Application Support/Andromeda Capsule/ISOs
+[    1 s] Estado: buscando
+[    3 s] Versión 0.1: 5069930496 bytes en 3 partes. Descargando.
+[   17 s] Estado: descargando(parte: 0, hecho: 1600845087)
+[   32 s] Estado: uniendo(parte: 0, hecho: 1992294400)
+[   38 s] Corto la descarga a propósito en la parte 2 y la retomo.
+[   47 s] Estado: revisando
+[   63 s] Estado: descargando(parte: 1, hecho: 3627349895)
+[   79 s] Estado: uniendo(parte: 1, hecho: 3984588800)
+[   94 s] Estado: uniendo(parte: 2, hecho: 5069930496)
+[  100 s] Revisando la ISO por mi cuenta…
+[  133 s] ok
+version: 0.1
+arquitectura: aarch64
+iso: /Users/runner/Library/Application Support/Andromeda Capsule/ISOs/andromeda-linux-0.1-aarch64.iso
+tamano: 5069930496
+sha256: f585be184940885be89912eb3bda70e55c5ece2448072dea62dc77ea774c30c3
+retomada: true

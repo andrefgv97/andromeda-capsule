@@ -1,0 +1,7 @@
+ok
+version: 0.1
+arquitectura: aarch64
+iso: /Users/runner/Library/Application Support/Andromeda Capsule/ISOs/andromeda-linux-0.1-aarch64.iso
+tamano: 5069930496
+sha256: f585be184940885be89912eb3bda70e55c5ece2448072dea62dc77ea774c30c3
+retomada: true

@@ -1,0 +1,6 @@
+prueba: success
+descarga: success
+commit: 1dc4de65ee816ec4a3198ca2bdbea7e79170c89f
+rama: descarga-linux
+macos: 26.7.2
+fecha: Tue Dec  8 18:52:40 UTC 2026
