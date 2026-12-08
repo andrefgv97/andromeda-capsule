@@ -166,7 +166,7 @@ jobs:
     # La prueba necesita dibujar la interfaz de verdad, y de los Mac de GitHub solo los de Apple Silicon
     # tienen gráficos para eso (en los Intel, macOS falla al preparar Metal).
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
 

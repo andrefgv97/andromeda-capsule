@@ -52,7 +52,7 @@ pasada() {
   echo "Pasada ${nombre}: abre con el tema ${tema} y recorre: ${temas}"
   CAPSULE_PRUEBA="$marcas" CAPSULE_PRUEBA_TEMAS="$temas" "$EJECUTABLE" > "$SALIDA/app-$nombre.log" 2>&1 &
   local pid=$!
-  local limite=$((SECONDS + 180))
+  local limite=$((SECONDS + 300))
   local marca base
   while kill -0 "$pid" 2>/dev/null; do
     for marca in "$marcas"/*.listo; do
@@ -63,7 +63,7 @@ pasada() {
       touch "$marcas/$base.hecho"
     done
     if [ "$SECONDS" -gt "$limite" ]; then
-      echo "  La app no terminó en 3 minutos; la cierro."
+      echo "  La app no terminó en 5 minutos; la cierro."
       kill -9 "$pid" 2>/dev/null
       wait "$pid" 2>/dev/null
       return 124

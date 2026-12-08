@@ -77,6 +77,7 @@ struct VistaCapsula: View {
 struct Cabecera: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
+    @ObservedObject private var motor = MotorGPU.compartido
 
     var body: some View {
         let a = ajustes
@@ -196,9 +197,12 @@ struct BarraMandos: View {
                 .buttonStyle(EstiloBotonConsola(tono: .principal, ancho: 180))
                 .disabled(biblioteca.trabajando != nil || control.desconectada)
                 .keyboardShortcut(.return, modifiers: .command)
-                Text(a.t("⌘↩ también lanza", "⌘↩ also launches"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(ajustes.tema.textoSuave)
+                // Con los mandos del motor GPU no cabe la pista del atajo; el atajo sigue funcionando.
+                if !motor.visible {
+                    Text(a.t("⌘↩ también lanza", "⌘↩ also launches"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(ajustes.tema.textoSuave)
+                }
                 Spacer(minLength: 10)
                 if motor.visible {
                     BotonesMotorGPU(control: control)

@@ -50,7 +50,7 @@ struct MandosMotorGPU: View {
     var body: some View {
         let a = ajustes
         let id = control.config.id
-        Button(a.t("Ver su ventana", "Show its window")) {
+        Button(a.t("Ver ventana", "Show window")) {
             motor.traerAlFrente(id)
         }
         .buttonStyle(EstiloBotonConsola(tono: .principal, ancho: 180))
@@ -192,7 +192,7 @@ struct HojaMotorGPU: View {
                 comando: HojaMotorGPU.comandoPreparar),
             VistaTutorial.Paso(
                 titulo: a.t("Apaga Linux", "Shut Linux down"),
-                texto: a.t("Desde su menú o con Apagar. Las dos cápsulas no pueden usar el mismo disco a la vez: mientras una corre, el otro motor espera.",
+                texto: a.t("Desde su menú o con Apagar. Los dos motores no pueden usar el mismo disco a la vez: mientras uno corre, el otro espera.",
                            "From its menu or with Shut down. The two engines can't use the same disk at once: while one runs, the other waits."),
                 comando: nil),
             VistaTutorial.Paso(

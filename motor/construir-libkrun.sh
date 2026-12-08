@@ -73,6 +73,8 @@ git -C "$TRABAJO" checkout -q -f --detach "$COMMIT_LIBKRUN"
   cd "$TRABAJO"
   export MACOSX_DEPLOYMENT_TARGET=15.0
   export PKG_CONFIG_PATH="$BREW/lib/pkgconfig"
+  # pkg-config no repite las carpetas que considera del sistema (como la de Homebrew): el enlazador las recibe aquí.
+  export LIBRARY_PATH="$BREW/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
   # Sin el strip de rustc: con algunos SDK deja la tabla de símbolos mal alineada y dyld rechaza la biblioteca.
   export CARGO_PROFILE_RELEASE_STRIP=false
   cargo build --release -p libkrun --no-default-features --features blk,net,gpu,input
