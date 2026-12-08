@@ -185,8 +185,9 @@ struct FormularioCapsula: View {
                     if esNueva {
                         filaDisco
                     } else {
-                        Text(a.t("\(borrador.discoGB) GB (se fija al crearla)", "\(borrador.discoGB) GB (fixed at creation)"))
+                        Text(textoDiscoExistente)
                             .foregroundStyle(tema.textoSuave)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if windows {
                         filaSuspenderWindows
@@ -540,6 +541,21 @@ struct FormularioCapsula: View {
         }
         guard let libres = revision.volumen?.libres else { return nombre }
         return nombre + " · " + a.t("\(Formato.bytes(libres)) libres", "\(Formato.bytes(libres)) free")
+    }
+
+    /// En una cápsula que ya existe: el tamaño máximo (que no se cambia) y lo que el disco ocupa hoy, que crece
+    /// conforme se llena.
+    private var textoDiscoExistente: String {
+        let a = ajustes
+        let maximo = borrador.discoGB
+        let valores = try? Rutas.disco(borrador.id).resourceValues(forKeys: [.totalFileAllocatedSizeKey])
+        if let usados = valores?.totalFileAllocatedSize {
+            let ocupa = Formato.bytes(Int64(usados))
+            return a.t("Hasta \(maximo) GB. Hoy ocupa \(ocupa) en tu disco y crece conforme lo llenas; el máximo se elige al crearla.",
+                       "Up to \(maximo) GB. It takes \(ocupa) on your disk today and grows as you fill it; the maximum is chosen at creation.")
+        }
+        return a.t("Hasta \(maximo) GB. Crece conforme lo llenas; el máximo se elige al crearla.",
+                   "Up to \(maximo) GB. It grows as you fill it; the maximum is chosen at creation.")
     }
 
     // MARK: - ISO, memoria y pantalla
