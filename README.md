@@ -4,7 +4,7 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.4.2** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.4.3** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
@@ -12,6 +12,7 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
 - **Esclusa de carga:** arrastra archivos del Finder sobre la pantalla de la cápsula y aparecen dentro de Linux; lo que Linux guarda en su carpeta Esclusa llega a una bandeja de la app, lista para arrastrarla al Finder.
+- **Touch Bar con F1–F12:** en una MacBook con Touch Bar, mientras escribes en Linux, la Touch Bar muestra las teclas de función y las manda a Linux.
 - **Pantalla completa:** con la cápsula en órbita, Linux ocupa toda la pantalla de la Mac, sin la consola alrededor. Se sale llevando el cursor al borde de arriba.
 - **Medidor de oxígeno (RAM):** usa el globo de memoria de virtio. La aguja marca cuánta RAM le prestas a la cápsula; lo que baje regresa a tu Mac.
 - **Válvula automática:** cuando macOS reporta presión de memoria, la cápsula devuelve una cuarta parte de su RAM (presión alta) o la mitad (presión crítica). Nunca baja de 1 GB.

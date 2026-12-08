@@ -47,7 +47,8 @@ struct PantallaVM: NSViewRepresentable {
 
 /// Envuelve la pantalla de la máquina virtual para recibir los archivos que se sueltan encima.
 /// Mientras hay archivos pasando por encima, muestra el aviso «Suelta para mandar a Linux».
-final class ContenedorPantalla: NSView {
+/// En una MacBook con Touch Bar, mientras Linux tiene el foco, pone F1–F12 en la Touch Bar.
+final class ContenedorPantalla: NSView, NSTouchBarDelegate {
     let pantalla = VZVirtualMachineView()
     var aceptaArchivos = false
     var alSoltar: ([URL]) -> Void = { _ in }
@@ -116,5 +117,67 @@ final class ContenedorPantalla: NSView {
         guard aceptaArchivos, !urls.isEmpty else { return false }
         alSoltar(urls)
         return true
+    }
+
+    // MARK: - Touch Bar: F1–F12 para Linux
+
+    static let teclasDeFuncion = NSTouchBarItem.Identifier("com.andromedaphantom.capsule.teclas-de-funcion")
+
+    /// Códigos de tecla de macOS para F1–F12, en orden.
+    static let codigosF: [UInt16] = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111]
+
+    /// La pantalla de Linux es la que tiene el foco y este contenedor la sigue en la cadena de respuesta:
+    /// macOS le pide aquí la Touch Bar mientras se escribe en Linux, y deja la normal en el resto de la app.
+    override func makeTouchBar() -> NSTouchBar? {
+        let barra = NSTouchBar()
+        barra.delegate = self
+        barra.defaultItemIdentifiers = [ContenedorPantalla.teclasDeFuncion]
+        barra.principalItemIdentifier = ContenedorPantalla.teclasDeFuncion
+        return barra
+    }
+
+    func touchBar(_ touchBar: NSTouchBar, makeItemForIdentifier identifier: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
+        guard identifier == ContenedorPantalla.teclasDeFuncion else { return nil }
+        let etiquetas = (1...12).map { "F\($0)" }
+        let teclas = NSSegmentedControl(labels: etiquetas, trackingMode: .momentary,
+                                        target: self, action: #selector(tocarTeclaDeFuncion(_:)))
+        teclas.segmentStyle = .separated
+        // Angostas a propósito: así caben las doce junto a la tira de control de macOS.
+        for indice in etiquetas.indices {
+            teclas.setWidth(40, forSegment: indice)
+        }
+        let elemento = NSCustomTouchBarItem(identifier: identifier)
+        elemento.view = teclas
+        elemento.customizationLabel = "F1–F12"
+        return elemento
+    }
+
+    @objc private func tocarTeclaDeFuncion(_ teclas: NSSegmentedControl) {
+        let indice = teclas.selectedSegment
+        guard ContenedorPantalla.codigosF.indices.contains(indice) else { return }
+        mandarTecla(codigo: ContenedorPantalla.codigosF[indice], caracter: UInt32(NSF1FunctionKey + indice))
+    }
+
+    /// Manda a Linux una tecla como si viniera del teclado de la Mac: se oprime y se suelta. Las teclas que
+    /// estén apretadas en el teclado (⌥, ⌃…) siguen apretadas, así que ⌥ + F4 llega a Linux como Alt + F4.
+    private func mandarTecla(codigo: UInt16, caracter: UInt32) {
+        guard let ventana = window, let escalar = UnicodeScalar(caracter) else { return }
+        if ventana.firstResponder !== pantalla {
+            ventana.makeFirstResponder(pantalla)
+        }
+        let texto = String(Character(escalar))
+        let modificadores = NSEvent.modifierFlags.union(.function)
+        for tipo in [NSEvent.EventType.keyDown, .keyUp] {
+            guard let evento = NSEvent.keyEvent(with: tipo, location: .zero, modifierFlags: modificadores,
+                                                timestamp: ProcessInfo.processInfo.systemUptime,
+                                                windowNumber: ventana.windowNumber, context: nil,
+                                                characters: texto, charactersIgnoringModifiers: texto,
+                                                isARepeat: false, keyCode: codigo) else { continue }
+            if tipo == .keyDown {
+                pantalla.keyDown(with: evento)
+            } else {
+                pantalla.keyUp(with: evento)
+            }
+        }
     }
 }

@@ -12,6 +12,11 @@ xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 
 Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon.
 
+## Novedades de la 1.4.3
+
+- **F1–F12 en la Touch Bar.** En una MacBook con Touch Bar, al hacer clic dentro de Linux la Touch Bar muestra las teclas de función y cada una llega a Linux. Las teclas que tengas apretadas en el teclado se suman: ⌥ + F4 llega como Alt + F4.
+- Si prefieres las teclas del propio macOS: Ajustes del Sistema → Teclado → Funciones rápidas de teclado → Teclas de función → + → Andromeda Capsule.
+
 ## Novedades de la 1.4.2
 
 - **Sin mascota.** Bip ya no aparece. Su lugar lo toma el parche de la misión: en la plataforma vacía, en el manual de vuelo y, apagado, cuando el disco de una cápsula no está conectado.
