@@ -4,12 +4,12 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.6** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.6.1** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
 - **Se actualiza sola:** descarga, revisa e instala las versiones nuevas de Releases sin reinstalar a mano.
-- **Windows 11 (Mac con Intel):** cápsulas de Windows que corren con [QEMU](https://www.qemu.org) en su propia ventana, con UEFI compatible con Arranque seguro y TPM 2.0. QEMU se descarga la primera vez que se usa.
+- **Windows 11 (Mac con Intel y macOS 15 o más nuevo):** cápsulas de Windows que corren con [QEMU](https://www.qemu.org) en su propia ventana, con UEFI compatible con Arranque seguro y TPM 2.0. QEMU se descarga la primera vez que se usa.
 - **Motor GPU (experimental, Mac con Apple Silicon y macOS 15 o más nuevo):** arranca una cápsula con [libkrun](https://github.com/containers/libkrun) en vez del hipervisor de Apple, en su propia ventana, con una tarjeta de video virtual que puede llevar los gráficos 3D de Linux (Vulkan, con Venus) a la GPU de la Mac.
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
@@ -94,7 +94,7 @@ El motor es una app aparte dentro de la principal (`Contents/Helpers/Motor GPU.a
 
 ## Windows 11 (Mac con Intel)
 
-En una Mac con Intel, al crear una cápsula aparece **Sistema: Linux / Windows 11**. Una cápsula de Windows corre con QEMU (acelerado con Hypervisor.framework) en su propia ventana, no con el motor de Apple, que solo arranca Linux.
+En una Mac con Intel y macOS 15 Sequoia o más nuevo, al crear una cápsula aparece **Sistema: Linux / Windows 11**. Una cápsula de Windows corre con QEMU (acelerado con Hypervisor.framework) en su propia ventana, no con el motor de Apple, que solo arranca Linux.
 
 1. Descarga de Microsoft la [ISO de Windows 11](https://www.microsoft.com/software-download/windows11) para dispositivos x64.
 2. Crea la cápsula con **Windows 11**: la app sugiere 2–4 procesadores, 8 GB de RAM y un disco de 128 GB (Windows pide al menos 4 GB y 64 GB). Conecta la ISO.

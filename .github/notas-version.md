@@ -10,9 +10,13 @@ También puedes quitar el aviso desde la Terminal:
 xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 ```
 
-Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon, y el motor GPU, que solo existe para Apple Silicon (con macOS 15 o más nuevo). Las cápsulas de Windows 11, por su parte, son solo para Mac con Intel.
+Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon, y el motor GPU, que solo existe para Apple Silicon (con macOS 15 o más nuevo). Las cápsulas de Windows 11, por su parte, son solo para Mac con Intel y macOS 15 Sequoia o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** no hay que bajarlo a mano: la app lo descarga sola (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
+
+## Novedades de la 1.6.1
+
+- Las cápsulas de Windows 11 piden macOS 15 Sequoia o más nuevo (QEMU y algunas de sus bibliotecas se compilan para esa versión). En una Mac con Intel y macOS 14, la app ya no ofrece Windows en vez de fallar al lanzarlo.
 
 ## Novedades de la 1.6
 

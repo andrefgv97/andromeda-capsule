@@ -74,13 +74,21 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
     }()
 
     /// Por ahora, las cápsulas de Windows con QEMU solo existen en Mac con Intel.
-    static var existeEnEstaMac: Bool {
+    static var esMacIntel: Bool {
         #if arch(x86_64)
         return true
         #else
         return false
         #endif
     }
+
+    /// El paquete QEMU se compila en un Mac de GitHub con macOS 15 y algunas de sus bibliotecas de Homebrew piden
+    /// macOS 15: en macOS 14, QEMU ni siquiera abriría.
+    static let macOSSuficiente = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+        OperatingSystemVersion(majorVersion: 15, minorVersion: 0, patchVersion: 0))
+
+    /// Si esta Mac puede correr cápsulas de Windows: Intel con macOS 15 o más nuevo.
+    static var existeEnEstaMac: Bool { esMacIntel && macOSSuficiente }
 
     /// Si la app enseña lo de Windows (en esta Mac, o en la prueba automática).
     var visible: Bool { MotorQEMU.existeEnEstaMac || muestra }
@@ -118,6 +126,13 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         } else {
             paquete = .faltaDescargar
         }
+    }
+
+    /// Por qué esta Mac no puede correr Windows con QEMU.
+    static func textoRequisito(_ a: Ajustes) -> String {
+        esMacIntel
+            ? a.t("Windows con QEMU necesita macOS 15 Sequoia o más nuevo.", "Windows on QEMU needs macOS 15 Sequoia or newer.")
+            : a.t("Por ahora, Windows funciona en Mac con Intel.", "For now, Windows works on Intel Macs.")
     }
 
     /// Lo que pesa la descarga, para decirlo antes de empezar.
@@ -310,7 +325,7 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
             return
         }
         guard MotorQEMU.existeEnEstaMac else {
-            control.aviso = a.t("Por ahora, Windows funciona en Mac con Intel.", "For now, Windows works on Intel Macs.")
+            control.aviso = MotorQEMU.textoRequisito(a)
             return
         }
         guard let carpeta = carpetaInstalada else {

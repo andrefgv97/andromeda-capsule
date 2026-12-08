@@ -61,7 +61,7 @@ struct EstadoPaqueteQEMU: View {
                 Text(MotorQEMU.existeEnEstaMac
                      ? a.t("Esta copia de la app no trae los datos del paquete QEMU (se compiló a mano). Las que publica GitHub sí.",
                            "This copy of the app doesn't carry the QEMU package details (it was built by hand). The ones GitHub publishes do.")
-                     : a.t("Por ahora, Windows funciona en Mac con Intel.", "For now, Windows works on Intel Macs."))
+                     : MotorQEMU.textoRequisito(a))
                     .font(.system(size: 13))
                     .foregroundStyle(tema.textoSuave)
                     .fixedSize(horizontal: false, vertical: true)
