@@ -104,8 +104,7 @@ struct TarjetaMotorGPU: View {
                 .font(.system(size: 13))
                 .foregroundStyle(tema.textoSuave)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.black.opacity(0.22)))
+                .notaConsola()
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

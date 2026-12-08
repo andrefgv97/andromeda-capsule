@@ -75,6 +75,34 @@ extension View {
     func panelConsola(radio: CGFloat = 14, relleno: CGFloat = 16) -> some View {
         modifier(PanelConsola(radio: radio, relleno: relleno))
     }
+
+    /// Un recuadro hundido para notas dentro de un panel (ver NotaConsola).
+    func notaConsola() -> some View {
+        modifier(NotaConsola())
+    }
+}
+
+/// Recuadro hundido para notas dentro de un panel: oscuro en los temas oscuros y claro en los claros, para que el
+/// texto se lea en los dos, con grano y un filo grabado (sombra arriba, luz abajo) para que no se vea plano.
+struct NotaConsola: ViewModifier {
+    @EnvironmentObject var ajustes: Ajustes
+
+    func body(content: Content) -> some View {
+        let tema = ajustes.tema
+        let forma = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return content
+            .padding(12)
+            .background(
+                ZStack {
+                    forma.fill(tema.oscuro ? Color.black.opacity(0.24) : Color.white.opacity(0.55))
+                    TexturaGrano(opacidad: tema.oscuro ? 0.08 : 0.05)
+                        .clipShape(forma)
+                    forma.strokeBorder(LinearGradient(
+                        colors: [Color.black.opacity(tema.oscuro ? 0.40 : 0.12), Color.white.opacity(tema.oscuro ? 0.08 : 0.75)],
+                        startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                }
+            )
+    }
 }
 
 struct Tornillos: View {

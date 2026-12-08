@@ -95,7 +95,7 @@ export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_H
 BREW="$(brew --prefix)"
 for formula in pkgconf ninja meson glib pixman libslirp dtc swtpm; do
   if ! brew list --versions "$formula" > /dev/null 2>&1; then
-    echo "Instalando $formula…"
+    echo "Instalando ${formula}…"
     brew install "$formula"
   fi
 done

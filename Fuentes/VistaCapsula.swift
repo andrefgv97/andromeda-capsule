@@ -411,20 +411,16 @@ struct ListaPrevuelo: View {
                                 .font(.system(size: 12))
                                 .foregroundStyle(tema.textoSuave)
                                 .fixedSize(horizontal: false, vertical: true)
+                            Link(a.t("Abrir la página de descarga de Microsoft", "Open Microsoft's download page"),
+                                 destination: ListaPrevuelo.descargaWindows)
+                                .font(.system(size: 12, weight: .semibold))
+                                .tint(tema.acento)
+                                .help(a.t("Se abre en tu navegador.", "Opens in your browser."))
                         }
-                        HStack(spacing: 8) {
-                            Button(a.t("Conectar ISO…", "Attach ISO…")) {
-                                if let ruta = Elegir.iso(a) { cambiar { $0.rutaISO = ruta } }
-                            }
-                            .buttonStyle(EstiloBotonConsola(tono: .normal))
-                            if windows {
-                                Button(a.t("Descargar Windows 11…", "Download Windows 11…")) {
-                                    _ = NSWorkspace.shared.open(ListaPrevuelo.descargaWindows)
-                                }
-                                .buttonStyle(EstiloBotonConsola(tono: .normal))
-                                .help(a.t("Abre la página de Microsoft en tu navegador.", "Opens Microsoft's page in your browser."))
-                            }
+                        Button(a.t("Conectar ISO…", "Attach ISO…")) {
+                            if let ruta = Elegir.iso(a) { cambiar { $0.rutaISO = ruta } }
                         }
+                        .buttonStyle(EstiloBotonConsola(tono: .normal))
                     }
                 }
                 if windows {

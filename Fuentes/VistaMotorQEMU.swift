@@ -86,8 +86,7 @@ struct NotaWindows: View {
             .font(.system(size: 12))
             .foregroundStyle(ajustes.tema.textoSuave)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.black.opacity(0.22)))
+            .notaConsola()
     }
 }
 
@@ -157,8 +156,7 @@ struct TarjetaMotorQEMU: View {
                     .font(.system(size: 13))
                     .foregroundStyle(tema.textoSuave)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.black.opacity(0.22)))
+                    .notaConsola()
             }
             Spacer(minLength: 0)
         }
