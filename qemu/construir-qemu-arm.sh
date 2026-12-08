@@ -342,7 +342,8 @@ printf '{"version": "%s", "qemu": "%s", "aavmf": "%s"}\n' "$VERSION_PAQUETE" "$V
 #     En los Mac de GitHub no hay hipervisor, así que el arranque de prueba usa el emulador (TCG).
 "$QEMU_APP" --version
 # El portapapeles con Windows necesita el chardev qemu-vdagent (sale solo si QEMU encontró spice-protocol).
-CHARDEVS="$("$QEMU_APP" -chardev help 2>&1 || true)"
+# En aarch64 no hay máquina por omisión: sin «-machine none», QEMU se niega antes de listar.
+CHARDEVS="$("$QEMU_APP" -machine none -chardev help 2>&1 || true)"
 echo "$CHARDEVS"
 if [[ "$CHARDEVS" != *qemu-vdagent* ]]; then
   echo "QEMU salió sin qemu-vdagent: Windows no podría compartir el portapapeles. Revisa spice-protocol."
