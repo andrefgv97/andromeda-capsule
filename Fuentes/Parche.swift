@@ -41,24 +41,27 @@ struct ParcheMision: View {
 
     var body: some View {
         let paleta = ParcheMision.paleta(nombre)
+        // Cada círculo va en su propio marco (con padding), sin `inset(by:)`: en macOS 26, un círculo
+        // recortado con `inset(by:)` y relleno de degradado se dibujaba como un cuadro negro corrido.
         ZStack {
             Circle()
                 .fill(paleta.hilo)
             // Puntada de sobrehilado alrededor del borde.
             Circle()
-                .inset(by: tamano * 0.012)
                 .strokeBorder(Color.black.opacity(0.35),
                               style: StrokeStyle(lineWidth: tamano * 0.03, dash: [max(0.8, tamano * 0.012), max(1.2, tamano * 0.022)]))
+                .padding(tamano * 0.012)
             Circle()
-                .inset(by: tamano * 0.045)
                 .fill(paleta.banda)
+                .padding(tamano * 0.045)
+            // El brillo del campo queda donde estaba: (0.4, 0.35) del parche entero.
             Circle()
-                .inset(by: tamano * 0.2)
                 .fill(RadialGradient(colors: [paleta.campoClaro, paleta.campoOscuro],
-                                     center: UnitPoint(x: 0.4, y: 0.35), startRadius: 0, endRadius: tamano * 0.4))
+                                     center: UnitPoint(x: 1.0 / 3.0, y: 0.25), startRadius: 0, endRadius: tamano * 0.4))
+                .padding(tamano * 0.2)
             Circle()
-                .inset(by: tamano * 0.2)
                 .strokeBorder(paleta.hilo.opacity(0.8), lineWidth: max(0.8, tamano * 0.015))
+                .padding(tamano * 0.2)
             Emblema(paleta: paleta)
                 .frame(width: tamano * 0.56, height: tamano * 0.56)
             if tamano >= 56 {

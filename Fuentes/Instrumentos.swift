@@ -290,12 +290,14 @@ struct MedidorOxigeno: View {
                         Color(hex: 0xE9ECEE), Color(hex: 0x7A8287), Color(hex: 0xD3D8DB),
                         Color(hex: 0x5E666B), Color(hex: 0xE9ECEE)
                     ]), center: .center))
+                // Sin `inset(by:)` (ver ParcheMision): el círculo en su propio marco.
                 Circle()
-                    .inset(by: 8)
                     .fill(RadialGradient(colors: [Color(hex: 0x1E2426), Color(hex: 0x0B0E0F)],
                                          center: .center, startRadius: 0, endRadius: lado / 2))
+                    .padding(8)
                 TexturaGrano(opacidad: 0.10)
-                    .clipShape(Circle().inset(by: 8))
+                    .clipShape(Circle())
+                    .padding(8)
                 Escala(color: Color(hex: 0xEAE6D8), alerta: tema.peligro)
                     .padding(16)
                 VStack(spacing: 1) {
