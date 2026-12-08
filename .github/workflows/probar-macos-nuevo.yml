@@ -1,0 +1,63 @@
+# Prueba de la interfaz en otra versión de macOS, a mano (Actions → «Probar en otro macOS» → Run workflow).
+#
+# Hace lo mismo que el trabajo «Probar la app» de compilar-mac.yml (compila la app, la abre en modo de prueba y le
+# toma una captura a cada pantalla), pero en la imagen de Mac que se elija, para ver lo que solo pasa en un macOS
+# más nuevo que el de las compilaciones. No publica nada: el resultado y las capturas quedan en la rama
+# registro-prueba-<imagen> (por ejemplo, registro-prueba-macos-26).
+name: Probar en otro macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      imagen:
+        description: Imagen de Mac de GitHub (por ejemplo, macos-26)
+        required: true
+        default: macos-26
+
+permissions:
+  contents: write
+
+jobs:
+  probar:
+    name: Probar la app en ${{ inputs.imagen }}
+    runs-on: ${{ inputs.imagen }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compilar para este Mac
+        run: |
+          set -o pipefail
+          sw_vers
+          ./construir.sh 2>&1 | tee compilacion-prueba.log
+
+      - name: Abrir la app y recorrer todos los temas
+        id: probar
+        run: |
+          set -o pipefail
+          herramientas/prueba-temas.sh /tmp/prueba 2>&1 | tee prueba.log
+
+      - name: Guardar el registro y las capturas en su rama
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          PRUEBA: ${{ steps.probar.outcome }}
+          IMAGEN: ${{ inputs.imagen }}
+        run: |
+          RAMA="registro-prueba-${IMAGEN}"
+          REGISTRO=/tmp/registro-prueba
+          mkdir -p "$REGISTRO"
+          if [ -f prueba.log ]; then cp prueba.log "$REGISTRO/"; fi
+          if [ -f compilacion-prueba.log ]; then cp compilacion-prueba.log "$REGISTRO/"; fi
+          if [ -d /tmp/prueba ]; then
+            cp -R /tmp/prueba/capturas "$REGISTRO/" 2>/dev/null || true
+            cp /tmp/prueba/*.log /tmp/prueba/*.txt /tmp/prueba/*.ips "$REGISTRO/" 2>/dev/null || true
+          fi
+          printf "prueba: %s\ncommit: %s\nrama: %s\nmacos: %s\nfecha: %s\n" "$PRUEBA" "$GITHUB_SHA" "$GITHUB_REF_NAME" \
+            "$(sw_vers -productVersion)" "$(date -u)" > "$REGISTRO/resultado.txt"
+          cd "$REGISTRO"
+          git init -q -b "$RAMA"
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Prueba en ${IMAGEN} ${GITHUB_SHA::7}: $PRUEBA"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$RAMA"
