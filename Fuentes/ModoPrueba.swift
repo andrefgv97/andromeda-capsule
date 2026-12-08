@@ -53,10 +53,24 @@ enum ModoPrueba {
         lista.append(.marca("2-cambios-rapidos"))
         // 3. Cada tema con una cápsula de prueba en la lista y un archivo de muestra en su esclusa.
         //    Dos capturas por tema, para distinguir un defecto de la app de un dibujo incompleto de la Mac de prueba.
-        lista += [.accion { crearCapsula() }, .esperar(2.0), .accion { llenarEsclusa() }, .esperar(1.5)]
+        //    Andromeda Linux se enseña con una versión de muestra, sin preguntarle a GitHub.
+        lista += [.accion { AndromedaLinux.compartido.simular(.revisado) },
+                  .accion { crearCapsula() }, .esperar(2.0), .accion { llenarEsclusa() }, .esperar(1.5)]
         for tema in temas {
             lista += [.tema(tema), .esperar(1.6), .marca("3-\(tema.rawValue)"), .esperar(0.9), .marca("3-\(tema.rawValue)-b")]
         }
+        // 3b. La descarga de Andromeda Linux en la lista de prevuelo: a medias y ya en la Mac.
+        lista += [
+            .tema(.sala), .esperar(1.0),
+            .accion { AndromedaLinux.compartido.simular(.descargando(parte: 1, hecho: 2_900_000_000)) },
+            .esperar(1.0),
+            .marca("3-andromeda-linux-descargando"),
+            .accion { AndromedaLinux.compartido.simular(.revisado, descargada: true) },
+            .esperar(1.0),
+            .marca("3-andromeda-linux-lista"),
+            .accion { AndromedaLinux.compartido.simular(.revisado) },
+            .esperar(0.4),
+        ]
         // 4. El formulario de cápsula nueva.
         lista += [
             .accion { Biblioteca.compartida.mostrarNuevaCapsula = true },

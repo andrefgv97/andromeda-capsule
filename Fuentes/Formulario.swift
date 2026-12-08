@@ -223,6 +223,12 @@ struct FormularioCapsula: View {
                         .font(.system(size: 12))
                         .foregroundStyle(tema.textoSuave)
                         .fixedSize(horizontal: false, vertical: true)
+                    if !windows && borrador.rutaISO == nil {
+                        DescargaAndromedaLinux(capsula: borrador.id) { iso in
+                            borrador.rutaISO = iso.path
+                        }
+                        .padding(.top, 4)
+                    }
                     if windows {
                         Link(a.t("Abrir la página de descarga de Microsoft", "Open Microsoft's download page"),
                              destination: ListaPrevuelo.descarga(borrador))
@@ -553,12 +559,12 @@ struct FormularioCapsula: View {
         }
         #if arch(arm64)
         return ajustes.t(
-            "Tu Mac tiene Apple Silicon: usa una ISO ARM64 (aarch64), como Ubuntu Desktop para ARM o Fedora Workstation aarch64.",
-            "Your Mac has Apple Silicon: use an ARM64 (aarch64) ISO, such as Ubuntu Desktop for ARM or Fedora Workstation aarch64.")
+            "Tu Mac tiene Apple Silicon: usa una ISO ARM64 (aarch64), como Andromeda Linux, Ubuntu Desktop para ARM o Fedora Workstation aarch64.",
+            "Your Mac has Apple Silicon: use an ARM64 (aarch64) ISO, such as Andromeda Linux, Ubuntu Desktop for ARM or Fedora Workstation aarch64.")
         #else
         return ajustes.t(
-            "Tu Mac es Intel: usa una ISO x86_64 (amd64), como Ubuntu Desktop o Fedora Workstation.",
-            "Your Mac is Intel: use an x86_64 (amd64) ISO, such as Ubuntu Desktop or Fedora Workstation.")
+            "Tu Mac es Intel: usa una ISO x86_64 (amd64), como Andromeda Linux, Ubuntu Desktop o Fedora Workstation.",
+            "Your Mac is Intel: use an x86_64 (amd64) ISO, such as Andromeda Linux, Ubuntu Desktop or Fedora Workstation.")
         #endif
     }
 

@@ -62,8 +62,8 @@ struct VistaTutorial: View {
         let a = ajustes
         return [
             Paso(titulo: a.t("Consigue la imagen del sistema", "Get the system image"),
-                 texto: a.t("Descarga la ISO de la distribución que quieras. En un Mac con Apple Silicon tiene que ser ARM64 (aarch64); en un Mac con Intel, x86_64 (amd64). Ubuntu Desktop y Fedora Workstation funcionan bien.",
-                            "Download the ISO of the distribution you want. On an Apple Silicon Mac it must be ARM64 (aarch64); on an Intel Mac, x86_64 (amd64). Ubuntu Desktop and Fedora Workstation work well."),
+                 texto: a.t("Descarga la ISO de la distribución que quieras. En un Mac con Apple Silicon tiene que ser ARM64 (aarch64); en un Mac con Intel, x86_64 (amd64). Ubuntu Desktop y Fedora Workstation funcionan bien. Andromeda Linux la descarga la app: en la lista de prevuelo de una cápsula sin ISO (o en el formulario), pulsa Descargar Andromeda Linux; se baja en partes, se revisa y se conecta sola.",
+                            "Download the ISO of the distribution you want. On an Apple Silicon Mac it must be ARM64 (aarch64); on an Intel Mac, x86_64 (amd64). Ubuntu Desktop and Fedora Workstation work well. The app downloads Andromeda Linux for you: in the pre-flight checklist of a capsule without an ISO (or in the form), press Download Andromeda Linux; it comes down in parts, gets checked and attaches itself."),
                  comando: nil),
             Paso(titulo: a.t("Prepara la cápsula", "Prepare the capsule"),
                  texto: a.t("Pulsa Nueva cápsula: ponle nombre, elige procesadores, RAM y disco, y conecta la ISO. El tamaño del disco se escribe en GB, con la cantidad exacta que quieras, y crece conforme lo llenas: 64 GB no ocupan 64 GB desde el primer día. En un Mac Intel conviene no pasar de sus núcleos de verdad: los demás son hilos compartidos.",

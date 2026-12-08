@@ -103,8 +103,8 @@ struct VistaVacia: View {
                     .foregroundStyle(tema.texto)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(a.t(
-                    "Cada cápsula es un Linux completo que corre dentro de tu Mac, con su propio disco y su propia pantalla. Para empezar necesitas la imagen ISO del sistema que quieras instalar.",
-                    "Each capsule is a full Linux running inside your Mac, with its own disk and its own screen. To start you need the ISO image of the system you want to install."))
+                    "Cada cápsula es un Linux completo que corre dentro de tu Mac, con su propio disco y su propia pantalla. Para empezar necesitas la imagen ISO del sistema que quieras instalar, o la app te descarga Andromeda Linux.",
+                    "Each capsule is a full Linux running inside your Mac, with its own disk and its own screen. To start you need the ISO image of the system you want to install, or the app downloads Andromeda Linux for you."))
                     .font(.system(size: 14))
                     .foregroundStyle(tema.textoSuave)
                     .frame(maxWidth: 470, alignment: .leading)

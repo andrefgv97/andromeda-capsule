@@ -40,6 +40,8 @@ final class DelegadoApp: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if ModoPrueba.activo {
             ModoPrueba.arrancar()
+        } else if AndromedaLinux.probarDescargaSiSePide() {
+            // Prueba manual de GitHub: descarga Andromeda Linux de verdad y se cierra.
         } else {
             Actualizador.compartido.arrancar()
         }

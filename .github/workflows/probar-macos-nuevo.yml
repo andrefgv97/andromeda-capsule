@@ -13,6 +13,10 @@ on:
         description: Imagen de Mac de GitHub (por ejemplo, macos-26)
         required: true
         default: macos-26
+      descarga:
+        description: Descargar también Andromeda Linux de verdad (varios GB), cortarla y retomarla
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -21,7 +25,7 @@ jobs:
   probar:
     name: Probar la app en ${{ inputs.imagen }}
     runs-on: ${{ inputs.imagen }}
-    timeout-minutes: 40
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v6
 
@@ -37,11 +41,33 @@ jobs:
           set -o pipefail
           herramientas/prueba-temas.sh /tmp/prueba 2>&1 | tee prueba.log
 
+      # La app busca la última versión de Andromeda Linux, la baja entera (cortándola a propósito en la segunda
+      # parte), revisa la ISO y escribe el resultado; después se cierra.
+      - name: Descargar Andromeda Linux de verdad
+        id: descarga
+        if: inputs.descarga
+        timeout-minutes: 55
+        run: |
+          df -h "$HOME" | tail -1
+          mkdir -p /tmp/prueba
+          RESULTADO=/tmp/prueba/descarga-linux.txt
+          rm -f "$RESULTADO" "$RESULTADO.log"
+          CAPSULE_PRUEBA_DESCARGA="$RESULTADO" "build/Andromeda Capsule.app/Contents/MacOS/AndromedaCapsule" \
+            > /tmp/prueba/descarga-app.log 2>&1 &
+          APP=$!
+          while kill -0 "$APP" 2>/dev/null; do sleep 10; done
+          echo "--- Registro de la descarga"
+          cat "$RESULTADO.log" 2>/dev/null || true
+          echo "--- Resultado"
+          cat "$RESULTADO" 2>/dev/null || echo "sin resultado"
+          grep -q '^ok' "$RESULTADO"
+
       - name: Guardar el registro y las capturas en su rama
         if: always()
         env:
           TOKEN: ${{ github.token }}
           PRUEBA: ${{ steps.probar.outcome }}
+          DESCARGA: ${{ steps.descarga.outcome }}
           IMAGEN: ${{ inputs.imagen }}
         run: |
           RAMA="registro-prueba-${IMAGEN}"
@@ -53,8 +79,8 @@ jobs:
             cp -R /tmp/prueba/capturas "$REGISTRO/" 2>/dev/null || true
             cp /tmp/prueba/*.log /tmp/prueba/*.txt /tmp/prueba/*.ips "$REGISTRO/" 2>/dev/null || true
           fi
-          printf "prueba: %s\ncommit: %s\nrama: %s\nmacos: %s\nfecha: %s\n" "$PRUEBA" "$GITHUB_SHA" "$GITHUB_REF_NAME" \
-            "$(sw_vers -productVersion)" "$(date -u)" > "$REGISTRO/resultado.txt"
+          printf "prueba: %s\ndescarga: %s\ncommit: %s\nrama: %s\nmacos: %s\nfecha: %s\n" "$PRUEBA" "$DESCARGA" "$GITHUB_SHA" \
+            "$GITHUB_REF_NAME" "$(sw_vers -productVersion)" "$(date -u)" > "$REGISTRO/resultado.txt"
           cd "$REGISTRO"
           git init -q -b "$RAMA"
           git add -A

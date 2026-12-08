@@ -445,7 +445,13 @@ struct ListaPrevuelo: View {
                                 .foregroundStyle(tema.acento)
                                 .help(a.t("Se abre en tu navegador.", "Opens in your browser."))
                         }
-                        Button(a.t("Conectar ISO…", "Attach ISO…")) {
+                        if !windows {
+                            DescargaAndromedaLinux(capsula: c.id) { iso in
+                                cambiar { $0.rutaISO = iso.path }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        Button(windows ? a.t("Conectar ISO…", "Attach ISO…") : a.t("Conectar otra ISO…", "Attach another ISO…")) {
                             if let ruta = Elegir.iso(a) { cambiar { $0.rutaISO = ruta } }
                         }
                         .buttonStyle(EstiloBotonConsola(tono: .normal))
