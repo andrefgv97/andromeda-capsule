@@ -7,6 +7,7 @@ struct FormularioCapsula: View {
     @EnvironmentObject var ajustes: Ajustes
     @Environment(\.dismiss) private var cerrar
     @ObservedObject private var qemu = MotorQEMU.compartido
+    @ObservedObject private var gpu = MotorGPU.compartido
     let original: ConfigCapsula?
     @State private var borrador: ConfigCapsula
     /// Lo que está escrito en el campo del disco; el borrador solo lo toma cuando es un tamaño válido.
@@ -120,32 +121,38 @@ struct FormularioCapsula: View {
         let a = ajustes
         let tema = a.tema
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 14) {
-            if esNueva && qemu.visible {
-                GridRow {
-                    etiqueta(a.t("Sistema", "System"))
-                    VStack(alignment: .leading, spacing: 6) {
-                        Picker(a.t("Sistema", "System"), selection: sistema) {
-                            ForEach(Sistema.allCases, id: \.self) { opcion in
-                                Text(opcion.nombre).tag(opcion)
+            // Sistema y motor van juntos arriba (en un grupo, para no pasar de diez filas en el Grid).
+            Group {
+                if esNueva && qemu.visible {
+                    GridRow {
+                        etiqueta(a.t("Sistema", "System"))
+                        VStack(alignment: .leading, spacing: 6) {
+                            Picker(a.t("Sistema", "System"), selection: sistema) {
+                                ForEach(Sistema.allCases, id: \.self) { opcion in
+                                    Text(opcion.nombre).tag(opcion)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                            .frame(width: 260)
+                            if windows {
+                                Text(a.t("Windows 11 corre con QEMU, en su propia ventana. La app descarga QEMU la primera vez.",
+                                         "Windows 11 runs on QEMU, in its own window. The app downloads QEMU the first time."))
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(tema.textoSuave)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .frame(width: 260)
-                        if windows {
-                            Text(a.t("Windows 11 corre con QEMU, en su propia ventana. La app descarga QEMU la primera vez.",
-                                     "Windows 11 runs on QEMU, in its own window. The app downloads QEMU the first time."))
-                                .font(.system(size: 12))
-                                .foregroundStyle(tema.textoSuave)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                    }
+                } else if windows {
+                    GridRow {
+                        etiqueta(a.t("Sistema", "System"))
+                        Text(a.t("Windows 11 · con QEMU", "Windows 11 · on QEMU"))
+                            .foregroundStyle(tema.textoSuave)
                     }
                 }
-            } else if windows {
-                GridRow {
-                    etiqueta(a.t("Sistema", "System"))
-                    Text(a.t("Windows 11 · con QEMU", "Windows 11 · on QEMU"))
-                        .foregroundStyle(tema.textoSuave)
+                if !windows && gpu.visible {
+                    filaMotor
                 }
             }
             GridRow {
@@ -261,6 +268,38 @@ struct FormularioCapsula: View {
                 }
             }
         }
+    }
+
+    /// Con qué motor arranca «Lanzar» esta cápsula de Linux (solo en Mac con Apple Silicon, donde está el motor GPU).
+    private var filaMotor: some View {
+        let a = ajustes
+        let tema = a.tema
+        return GridRow {
+            etiqueta(a.t("Motor", "Engine"))
+            VStack(alignment: .leading, spacing: 6) {
+                Picker(a.t("Motor", "Engine"), selection: motorElegido) {
+                    Text("Apple").tag(MotorCapsula.apple)
+                    Text(a.t("GPU · experimental", "GPU · experimental")).tag(MotorCapsula.gpu)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 300)
+                Text(borrador.prefiereMotorGPU
+                     ? a.t("Lanzar abre la cápsula con libkrun, en su propia ventana. Antes de la primera vez, usa «Preparar Linux». Por ahora no tiene red, carpeta compartida, esclusa ni sonido.",
+                           "Launch opens the capsule with libkrun, in its own window. Before the first time, use “Prepare Linux”. For now it has no network, shared folder, airlock or sound.")
+                     : a.t("Lanzar usa el motor de Apple, en esta ventana, con red, sonido, carpeta compartida y esclusa.",
+                           "Launch uses Apple's engine, in this window, with network, sound, shared folder and airlock."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var motorElegido: Binding<MotorCapsula> {
+        Binding(
+            get: { borrador.motorReal },
+            set: { valor in borrador.motor = valor })
     }
 
     /// La carpeta de la Mac que Linux ve (Windows todavía no tiene).

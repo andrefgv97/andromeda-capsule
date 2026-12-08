@@ -14,6 +14,14 @@ Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** no hay que bajarlo a mano: la app lo descarga sola (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
 
+## Novedades de la 1.7
+
+- **Controladores de Windows con un botón.** En la lista de prevuelo de una cápsula de Windows, **Descargar controladores** baja el disco de virtio-win de Fedora (una sola vez, revisado contra la huella que trae la app) y lo conecta como un segundo CD. Dentro de Windows, abre esa unidad y ejecuta virtio-win-guest-tools: después ya puedes cambiar la resolución.
+- **La ventana de Windows tiene nombre e ícono propios** en el Dock («Windows», con su propio parche). Por eso esta versión descarga un QEMU nuevo la próxima vez que lances Windows (unos 12 MB); el anterior se borra.
+- **F1–F12 en la Touch Bar mientras usas Windows:** un interruptor en Integración. Es el mismo ajuste que «Teclas de función» en Ajustes del Sistema → Teclado.
+- **Duplicar una cápsula** desde el hangar: otra cápsula igual, junto a la original y con su propia dirección de red. En APFS es al instante y no ocupa espacio extra hasta que algo cambia.
+- **Elegir el motor de cada cápsula** (Mac con Apple Silicon): en Editar ajustes → Motor, «GPU» hace que **Lanzar** (y ⌘↩) usen el motor GPU. Junto a él aparece **Motor normal**, para lanzarla esa vez con el de Apple.
+
 ## Novedades de la 1.6.1
 
 - Las cápsulas de Windows 11 piden macOS 15 Sequoia o más nuevo (QEMU y algunas de sus bibliotecas se compilan para esa versión). En una Mac con Intel y macOS 14, la app ya no ofrece Windows en vez de fallar al lanzarlo.

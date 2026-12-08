@@ -20,8 +20,11 @@ struct EstadoPaqueteQEMU: View {
                     .foregroundStyle(tema.textoSuave)
                     .fixedSize(horizontal: false, vertical: true)
             case .faltaDescargar:
-                Text(a.t("Windows corre con QEMU, que no viene dentro de la app. Se descarga una sola vez (\(textoTamano)), se revisa y queda guardado en esta Mac.",
-                         "Windows runs on QEMU, which doesn't come inside the app. It downloads once (\(textoTamano)), gets checked and stays on this Mac."))
+                Text(motor.hayPaqueteAnterior
+                     ? a.t("Esta versión de la app usa un QEMU nuevo. Descárgalo otra vez (\(textoTamano)); el anterior se borra.",
+                           "This version of the app uses a new QEMU. Download it again (\(textoTamano)); the old one is deleted.")
+                     : a.t("Windows corre con QEMU, que no viene dentro de la app. Se descarga una sola vez (\(textoTamano)), se revisa y queda guardado en esta Mac.",
+                           "Windows runs on QEMU, which doesn't come inside the app. It downloads once (\(textoTamano)), gets checked and stays on this Mac."))
                     .font(.system(size: 13))
                     .foregroundStyle(tema.textoSuave)
                     .fixedSize(horizontal: false, vertical: true)
@@ -81,12 +84,108 @@ struct NotaWindows: View {
 
     var body: some View {
         let a = ajustes
-        Text(a.t("Windows 11 usa aquí lo que trae de fábrica: disco NVMe, red, sonido, USB y un TPM 2.0. Para cambiar la resolución desde Windows, instala dentro los controladores virtio (virtio-win). Todavía no hay carpeta compartida, esclusa ni portapapeles.",
-                 "Windows 11 uses what it ships with here: NVMe disk, network, sound, USB and a TPM 2.0. To change the resolution from Windows, install the virtio drivers (virtio-win) inside it. There's no shared folder, airlock or clipboard yet."))
+        Text(a.t("Windows 11 usa aquí lo que trae de fábrica: disco NVMe, red, sonido, USB y un TPM 2.0. Con los controladores virtio-win, además, cambia de resolución. Todavía no hay carpeta compartida, esclusa ni portapapeles.",
+                 "Windows 11 uses what it ships with here: NVMe disk, network, sound, USB and a TPM 2.0. With the virtio-win drivers it can also change resolution. There's no shared folder, airlock or clipboard yet."))
             .font(.system(size: 12))
             .foregroundStyle(ajustes.tema.textoSuave)
             .fixedSize(horizontal: false, vertical: true)
             .notaConsola()
+    }
+}
+
+/// En la lista de prevuelo de Windows: el disco de controladores virtio-win (descargarlo y conectarlo).
+struct EstadoControladoresWindows: View {
+    @EnvironmentObject var ajustes: Ajustes
+    @ObservedObject private var controladores = ControladoresWindows.compartido
+    @Binding var conectado: Bool
+
+    var body: some View {
+        let a = ajustes
+        let tema = a.tema
+        VStack(alignment: .leading, spacing: 8) {
+            switch controladores.estado {
+            case .listo:
+                Toggle(a.t("Conectar el disco de controladores", "Attach the driver disk"), isOn: $conectado)
+                    .toggleStyle(EstiloPalanca())
+                Text(conectado
+                     ? a.t("En Windows, abre la unidad virtio-win en el Explorador de archivos y ejecuta virtio-win-guest-tools. Después, la resolución se cambia en Configuración → Sistema → Pantalla.",
+                           "In Windows, open the virtio-win drive in File Explorer and run virtio-win-guest-tools. Then change the resolution in Settings → System → Display.")
+                     : a.t("Desconectado: Windows no verá la unidad virtio-win. Los controladores que ya instalaste se quedan.",
+                           "Disconnected: Windows won't see the virtio-win drive. Drivers you already installed stay."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+            case .faltaDescargar:
+                Text(a.t("Son los controladores de Fedora para Windows en máquinas virtuales: con ellos Windows puede cambiar de resolución. Se descargan una sola vez (\(textoTamano)), se revisan y se conectan como un segundo CD.",
+                         "Fedora's drivers for Windows in virtual machines: with them Windows can change resolution. They download once (\(textoTamano)), get checked and attach as a second CD."))
+                    .font(.system(size: 13))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(a.t("Descargar controladores", "Download drivers")) {
+                    controladores.descargar()
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal))
+            case .descargando(let fraccion):
+                ProgressView(value: fraccion)
+                    .tint(tema.acento)
+                HStack(spacing: 10) {
+                    Text(a.t("Descargando controladores… \(Int(fraccion * 100)) %", "Downloading drivers… \(Int(fraccion * 100))%"))
+                        .font(.system(size: 13, design: .monospaced))
+                        .foregroundStyle(tema.texto)
+                    Spacer(minLength: 8)
+                    Button(a.t("Cancelar", "Cancel")) {
+                        controladores.cancelarDescarga()
+                    }
+                    .buttonStyle(EstiloBotonConsola(tono: .normal))
+                }
+            case .instalando:
+                ProgressView()
+                    .controlSize(.small)
+                Text(a.t("Revisando la descarga…", "Checking the download…"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(tema.textoSuave)
+            case .falla(let mensaje):
+                Text(mensaje)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(tema.peligro)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(a.t("Intentar otra vez", "Try again")) {
+                    controladores.descargar()
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal))
+            case .noDisponible:
+                Text(MotorQEMU.existeEnEstaMac
+                     ? a.t("Esta copia de la app no trae los datos de los controladores (se compiló a mano). Las que publica GitHub sí.",
+                           "This copy of the app doesn't carry the driver details (it was built by hand). The ones GitHub publishes do.")
+                     : MotorQEMU.textoRequisito(a))
+                    .font(.system(size: 13))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var textoTamano: String {
+        let tamano = controladores.textoTamano
+        return tamano.isEmpty ? ajustes.t("unos 700 MB", "about 700 MB") : tamano
+    }
+}
+
+/// F1–F12 en la Touch Bar mientras se usa la ventana de Windows (el ajuste «Teclas de función» de macOS para esa app).
+struct InterruptorTouchBarWindows: View {
+    @EnvironmentObject var ajustes: Ajustes
+    @State private var encendido = BarraTactil.conTeclasDeFuncion(MotorQEMU.identificadorVentana)
+
+    var body: some View {
+        Toggle(ajustes.t("F1–F12 en la Touch Bar mientras usas Windows", "F1–F12 on the Touch Bar while using Windows"),
+               isOn: $encendido)
+            .toggleStyle(EstiloPalanca())
+            .help(ajustes.t("Es el ajuste «Teclas de función» de macOS (Teclado → Funciones rápidas de teclado) para la ventana de Windows.",
+                            "It's macOS's “Function Keys” setting (Keyboard → Keyboard Shortcuts) for the Windows window."))
+            .onChange(of: encendido) { _, valor in
+                guard !ModoPrueba.activo else { return }
+                BarraTactil.ponerTeclasDeFuncion(MotorQEMU.identificadorVentana, valor)
+            }
     }
 }
 

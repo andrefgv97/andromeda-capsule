@@ -7,7 +7,8 @@
 #   qemu/construir-qemu.sh [carpeta de trabajo]      (por omisión: build-qemu)
 #
 # Deja en <carpeta>/listo:
-#   Andromeda-Capsule-QEMU-x86_64.zip   la carpeta QEMU/ con bin/, lib/, share/, LICENCIAS/ y FUENTES.txt
+#   Andromeda-Capsule-QEMU-x86_64.zip   la carpeta QEMU/ con Windows.app (QEMU con nombre e ícono propios en el
+#                                       Dock), bin/ (qemu-img y swtpm), lib/, share/, LICENCIAS/ y FUENTES.txt
 #   qemu.json                           archivo, sha256, tamaño y versión del paquete (la app los lleva dentro)
 #
 # De dónde sale cada pieza:
@@ -25,10 +26,13 @@ SALIDA="${1:-build-qemu}"
 VERSION_QEMU="10.2.1"
 URL_QEMU="https://download.qemu.org/qemu-${VERSION_QEMU}.tar.xz"
 # Sube cuando cambie el paquete aunque QEMU sea el mismo.
-REVISION="1"
+REVISION="2"
 VERSION_PAQUETE="${VERSION_QEMU}-${REVISION}"
 DEBIAN="trixie"
 ARCHIVO="Andromeda-Capsule-QEMU-x86_64.zip"
+# QEMU va dentro de una app para que macOS le dé nombre, ícono y un identificador propio (con él se le puede pedir
+# a la Touch Bar que muestre F1–F12 mientras se usa Windows).
+ID_VENTANA="com.andromedaphantom.capsule.windows"
 
 if [ "$(uname -m)" != "x86_64" ]; then
   echo "Este paquete es para Mac con Intel y se arma en una de ellas."
@@ -42,7 +46,10 @@ PREFIJO="$SALIDA/prefijo"
 PAQ="$SALIDA/QEMU"
 LISTO="$SALIDA/listo"
 rm -rf "$PAQ" "$LISTO" "$PREFIJO"
-mkdir -p "$TRABAJO" "$PREFIJO" "$PAQ/bin" "$PAQ/lib" "$PAQ/share/qemu" "$PAQ/share/ovmf" "$PAQ/LICENCIAS" "$LISTO"
+APP="$PAQ/Windows.app"
+QEMU_APP="$APP/Contents/MacOS/qemu-system-x86_64"
+mkdir -p "$TRABAJO" "$PREFIJO" "$PAQ/bin" "$PAQ/lib" "$PAQ/share/qemu" "$PAQ/share/ovmf" "$PAQ/LICENCIAS" "$LISTO" \
+  "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 # --- Primero lo que se descarga, para fallar pronto si algo cambió de lugar: la fuente de QEMU y el firmware.
 FUENTE="$TRABAJO/qemu-$VERSION_QEMU"
@@ -121,9 +128,44 @@ OPCIONES_QEMU=(
   make install
 )
 
-cp "$PREFIJO/bin/qemu-system-x86_64" "$PREFIJO/bin/qemu-img" "$PAQ/bin/"
+cp "$PREFIJO/bin/qemu-img" "$PAQ/bin/"
 cp "$(brew --prefix swtpm)/bin/swtpm" "$PAQ/bin/"
-chmod u+w "$PAQ"/bin/*
+cp "$PREFIJO/bin/qemu-system-x86_64" "$QEMU_APP"
+chmod u+w "$PAQ"/bin/* "$QEMU_APP"
+cp qemu/Windows.icns "$APP/Contents/Resources/Windows.icns"
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>es</string>
+	<key>CFBundleDisplayName</key>
+	<string>Windows</string>
+	<key>CFBundleExecutable</key>
+	<string>qemu-system-x86_64</string>
+	<key>CFBundleIconFile</key>
+	<string>Windows</string>
+	<key>CFBundleIdentifier</key>
+	<string>${ID_VENTANA}</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Windows</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>${VERSION_QEMU}</string>
+	<key>CFBundleVersion</key>
+	<string>${VERSION_PAQUETE}</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>
+PLIST
+plutil -lint "$APP/Contents/Info.plist"
 # Solo lo que usan las cápsulas de Windows (virtio-vga, e1000e, q35); sin los firmwares de otras arquitecturas.
 for rom in vgabios-virtio.bin vgabios-stdvga.bin vgabios.bin efi-e1000e.rom efi-virtio.rom bios-256k.bin \
            kvmvapic.bin linuxboot_dma.bin multiboot_dma.bin pvh.bin; do
@@ -134,7 +176,8 @@ done
 [ -d "$PREFIJO/share/qemu/keymaps" ] && cp -R "$PREFIJO/share/qemu/keymaps" "$PAQ/share/qemu/"
 
 # --- Bibliotecas: copia a lib/ las de Homebrew de las que dependen los programas (y las de esas) y cambia cada
-#     referencia: los programas de bin/ las buscan en @loader_path/../lib; las bibliotecas, a su lado.
+#     referencia: los programas de bin/ las buscan en @loader_path/../lib; QEMU, dentro de Windows.app, tres
+#     carpetas más arriba; las bibliotecas, a su lado.
 encontrar() {
   local ruta="$1" nombre carpeta
   nombre="$(basename "$ruta")"
@@ -155,11 +198,14 @@ FORMULAS=()
 cambio=1
 while [ "$cambio" -eq 1 ]; do
   cambio=0
-  for archivo in "$PAQ"/bin/* "$PAQ"/lib/*.dylib; do
+  for archivo in "$PAQ"/bin/* "$QEMU_APP" "$PAQ"/lib/*.dylib; do
     [ -f "$archivo" ] || continue
     if [[ "$archivo" == *.dylib ]]; then
       prefijo="@loader_path"
       propio="$(otool -D "$archivo" | tail -n +2 | head -1)"
+    elif [ "$archivo" = "$QEMU_APP" ]; then
+      prefijo="@loader_path/../../../lib"
+      propio=""
     else
       prefijo="@loader_path/../lib"
       propio=""
@@ -198,12 +244,15 @@ for dylib in "$PAQ"/lib/*.dylib; do
 done
 codesign --force --sign - "$PAQ/bin/qemu-img"
 codesign --force --sign - "$PAQ/bin/swtpm"
-codesign --force --sign - --entitlements qemu/hypervisor.entitlements "$PAQ/bin/qemu-system-x86_64"
+# La app se firma entera (sella su Info.plist y su ícono); su programa lleva el permiso del hipervisor.
+codesign --force --sign - --entitlements qemu/hypervisor.entitlements "$APP"
 for archivo in "$PAQ"/bin/* "$PAQ"/lib/*.dylib; do
   codesign --verify --strict "$archivo"
 done
+codesign --verify --strict --deep "$APP"
+codesign -d --entitlements - "$APP" 2> /dev/null | grep -q "com.apple.security.hypervisor"
 echo "Dependencias del paquete:"
-for archivo in "$PAQ"/bin/* "$PAQ"/lib/*.dylib; do
+for archivo in "$PAQ"/bin/* "$QEMU_APP" "$PAQ"/lib/*.dylib; do
   otool -L "$archivo"
 done
 
@@ -252,7 +301,7 @@ printf '{"version": "%s", "qemu": "%s", "ovmf": "%s"}\n' "$VERSION_PAQUETE" "$VE
 
 # --- Pruebas: los programas abren con sus bibliotecas, y QEMU arranca el firmware con TPM, NVMe, red y video.
 #     En los Mac de GitHub no hay hipervisor, así que el arranque de prueba usa el emulador (TCG).
-"$PAQ/bin/qemu-system-x86_64" --version
+"$QEMU_APP" --version
 "$PAQ/bin/qemu-img" --version
 "$PAQ/bin/swtpm" socket --print-capabilities
 PRUEBA="$(mktemp -d /tmp/aqp.XXXX)"
@@ -266,7 +315,7 @@ for _ in $(seq 1 50); do
   [ -S "$PRUEBA/tpm.sock" ] && break
   sleep 0.1
 done
-"$PAQ/bin/qemu-system-x86_64" -L "$PAQ/share/qemu" -machine q35,smm=off -accel tcg -m 512 \
+"$QEMU_APP" -L "$PAQ/share/qemu" -machine q35,smm=off -accel tcg -m 512 \
   -drive if=pflash,format=raw,unit=0,readonly=on,file="$PAQ/share/ovmf/OVMF_CODE_4M.fd" \
   -drive if=pflash,format=raw,unit=1,file="$PRUEBA/vars.fd" \
   -drive if=none,id=disco,file="$PRUEBA/disco.img",format=raw -device nvme,drive=disco,serial=prueba \

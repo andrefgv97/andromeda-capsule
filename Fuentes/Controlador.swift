@@ -198,11 +198,18 @@ final class ControladorCapsula: NSObject, ObservableObject, VZVirtualMachineDele
 
     // MARK: - Lanzar
 
-    func lanzar(conservarAviso: Bool = false) {
+    /// Arranca la cápsula con su motor: Windows con QEMU; Linux con el de Apple o, si la cápsula lo pide y esta Mac lo
+    /// tiene, con el motor GPU. `conMotorDeApple` fuerza el de Apple esta vez (el botón «Motor normal»).
+    func lanzar(conservarAviso: Bool = false, conMotorDeApple: Bool = false) {
         guard !estaActiva else { return }
         // Windows no corre con el motor de Apple: sus cápsulas van con QEMU, en su propia ventana.
         if config.esWindows {
             MotorQEMU.compartido.lanzar(self)
+            return
+        }
+        // Una misión suspendida solo continúa con el motor de Apple, y un reintento interno se queda en él.
+        if config.prefiereMotorGPU && !conMotorDeApple && !conservarAviso && MotorGPU.disponible && !tieneEstadoGuardado {
+            MotorGPU.compartido.lanzar(self)
             return
         }
         if !conservarAviso { aviso = nil }

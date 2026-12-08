@@ -1,0 +1,4 @@
+0.1.285
+# Versión de los controladores virtio-win (de Fedora) que la app ofrece descargar para las cápsulas de Windows.
+# La compilación busca su ISO en archive-virtio, lo mide (tamaño y SHA-256) y anota esos datos en la app.
+# Para cambiarla, escribe otra versión en la primera línea.

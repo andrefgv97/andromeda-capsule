@@ -47,7 +47,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: build-qemu/listo
-          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements') }}
+          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
 
       - name: Armar QEMU (solo cuando cambia su receta)
         id: armar
@@ -62,7 +62,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: build-qemu/listo
-          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements') }}
+          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
 
       - name: Guardar el registro en la rama registro-qemu
         if: always() && steps.guardado.outputs.cache-hit != 'true'
@@ -123,23 +123,51 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: build-qemu/listo
-          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements') }}
+          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
           fail-on-cache-miss: true
 
-      # La app lleva el nombre, la huella y el tamaño del paquete QEMU de su versión: lo descarga de su propio
-      # Release y lo revisa antes de usarlo.
-      - name: Anotar el paquete QEMU en la app
+      # Los controladores virtio-win de Windows: se miden (tamaño y huella) solo cuando cambia su versión.
+      - name: Recuperar la medida de virtio-win
+        id: virtio
+        uses: actions/cache/restore@v5
+        with:
+          path: build-qemu/virtio-win.json
+          key: virtio-win-${{ hashFiles('qemu/virtio-win.txt', 'qemu/medir-virtio-win.py') }}
+
+      - name: Medir virtio-win (solo cuando cambia su versión)
+        id: medir-virtio
+        if: steps.virtio.outputs.cache-hit != 'true'
         run: |
-          python3 - <<'PY'
+          set -o pipefail
+          mkdir -p build-qemu
+          python3 qemu/medir-virtio-win.py qemu/virtio-win.txt build-qemu/virtio-win.json 2>&1 | tee virtio-win.log
+
+      - name: Guardar la medida de virtio-win
+        if: steps.virtio.outputs.cache-hit != 'true' && steps.medir-virtio.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: build-qemu/virtio-win.json
+          key: virtio-win-${{ hashFiles('qemu/virtio-win.txt', 'qemu/medir-virtio-win.py') }}
+
+      # La app lleva el nombre, la huella y el tamaño del paquete QEMU de su versión (lo descarga de su propio
+      # Release y lo revisa antes de usarlo), y lo mismo de los controladores virtio-win (los baja de Fedora).
+      - name: Anotar el paquete QEMU y los controladores en la app
+        run: |
+          set -o pipefail
+          python3 - <<'PY' 2>&1 | tee -a virtio-win.log
           import json, plistlib
           datos = json.load(open("build-qemu/listo/qemu.json"))
+          virtio = json.load(open("build-qemu/virtio-win.json"))
           with open("Recursos/Info.plist", "rb") as f:
               info = plistlib.load(f)
           info["AndromedaQEMU"] = {"archivo": datos["archivo"], "sha256": datos["sha256"],
                                    "tamano": int(datos["tamano"]), "version": datos["version"]}
+          info["AndromedaVirtioWin"] = {"url": virtio["url"], "sha256": virtio["sha256"],
+                                        "tamano": int(virtio["tamano"]), "version": virtio["version"]}
           with open("Recursos/Info.plist", "wb") as f:
               plistlib.dump(info, f)
           print("Paquete QEMU:", info["AndromedaQEMU"])
+          print("Controladores virtio-win:", info["AndromedaVirtioWin"])
           PY
 
       - name: Compilar el motor GPU
@@ -171,7 +199,7 @@ jobs:
           REGISTRO=/tmp/registro
           mkdir -p "$REGISTRO"
           if [ -f compilacion.log ]; then cp compilacion.log "$REGISTRO/"; else echo "Sin registro" > "$REGISTRO/compilacion.log"; fi
-          for extra in libkrun.log motor.log; do
+          for extra in libkrun.log motor.log virtio-win.log; do
             if [ -f "$extra" ]; then cp "$extra" "$REGISTRO/"; fi
           done
           printf "resultado: %s\nmotor: %s\nlibkrun: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$MOTOR" "$LIBKRUN" \

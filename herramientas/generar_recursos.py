@@ -1,6 +1,8 @@
-"""Genera el ícono (AppIcon.icns) y los sonidos (tonos Quindar y clic de palanca) de Andromeda Capsule.
+"""Genera el ícono (AppIcon.icns) y los sonidos (tonos Quindar y clic de palanca) de Andromeda Capsule, y el
+ícono de la ventana de Windows (qemu/Windows.icns, el de QEMU en el Dock).
 
-Uso:  python3 herramientas/generar_recursos.py
+Uso:  python3 herramientas/generar_recursos.py              (todo)
+      python3 herramientas/generar_recursos.py --windows    (solo el ícono de Windows)
 Necesita Pillow y numpy. La letra del parche es Anton (licencia OFL).
 """
 import math
@@ -203,7 +205,88 @@ def galaxia(lienzo, centro, radio, giro):
     lienzo.alpha_composite(capa)
 
 
-def icono():
+def monitor(tam):
+    """Terminal de consola: carcasa de plástico, pantalla de fósforo con una ventana genérica, cuello y base.
+    El cuello nace de la carcasa y se mete bajo ella; la base lo recibe encima."""
+    capa = Image.new("RGBA", (tam, tam), (0, 0, 0, 0))
+
+    def p(x, y):
+        return (x * tam, y * tam)
+
+    # Base y cuello (van primero: la carcasa se encima sobre el cuello).
+    base = (*p(0.24, 0.80), *p(0.76, 0.92))
+    mb = Image.new("L", (tam, tam), 0)
+    ImageDraw.Draw(mb).ellipse(base, fill=255)
+    plastico_base = degradado((tam, tam), hex_rgb(0xC9C2B0), hex_rgb(0x6E6656))
+    capa.paste(plastico_base, (0, 0), mb)
+    mezclar_grano(capa, mb, 0.16, semilla=31)
+    cuello = [p(0.43, 0.70), p(0.57, 0.70), p(0.62, 0.86), p(0.38, 0.86)]
+    mc = Image.new("L", (tam, tam), 0)
+    ImageDraw.Draw(mc).polygon(cuello, fill=255)
+    plastico_cuello = degradado((tam, tam), hex_rgb(0xA79F8C), hex_rgb(0x5C5546), horizontal=True)
+    capa.paste(plastico_cuello, (0, 0), mc)
+    mezclar_grano(capa, mc, 0.14, semilla=32)
+    d = ImageDraw.Draw(capa)
+    d.ellipse(base, outline=(0, 0, 0, 100), width=max(2, tam // 150))
+    d.line([cuello[2], cuello[3]], fill=(0, 0, 0, 90), width=max(2, tam // 160))
+
+    # Carcasa: luz arriba a la izquierda, grano de plástico y un filo más claro arriba.
+    carcasa = (*p(0.08, 0.10), *p(0.92, 0.74))
+    mk = Image.new("L", (tam, tam), 0)
+    ImageDraw.Draw(mk).rounded_rectangle(carcasa, radius=tam * 0.07, fill=255)
+    plastico = degradado((tam, tam), hex_rgb(0xE6E0CF), hex_rgb(0x8C846F))
+    capa.paste(plastico, (0, 0), mk)
+    mezclar_grano(capa, mk, 0.15, semilla=33)
+    d = ImageDraw.Draw(capa)
+    d.rounded_rectangle(carcasa, radius=tam * 0.07, outline=(0, 0, 0, 120), width=max(2, tam // 130))
+    d.line((*p(0.15, 0.115), *p(0.85, 0.115)), fill=(255, 255, 255, 120), width=max(2, tam // 140))
+
+    # Marco hundido de la pantalla.
+    marco = (*p(0.15, 0.16), *p(0.85, 0.62))
+    d.rounded_rectangle(marco, radius=tam * 0.05, fill=hex_rgb(0x2B2A26))
+    # Pantalla: vidrio oscuro con el resplandor del fósforo al centro.
+    pantalla = (*p(0.18, 0.19), *p(0.82, 0.59))
+    mp = Image.new("L", (tam, tam), 0)
+    ImageDraw.Draw(mp).rounded_rectangle(pantalla, radius=tam * 0.045, fill=255)
+    vidrio = radial((tam, tam), p(0.47, 0.37), tam * 0.42, hex_rgb(0x1D5F57), hex_rgb(0x061512))
+    capa.paste(vidrio, (0, 0), mp)
+    mezclar_grano(capa, mp, 0.10, semilla=34, estirar=2)
+
+    # Una ventana genérica en la pantalla: barra de título con tres puntos y renglones de texto.
+    brillo = Image.new("RGBA", (tam, tam), (0, 0, 0, 0))
+    db = ImageDraw.Draw(brillo)
+    fosforo = (150, 255, 205, 255)
+    ventana = (*p(0.25, 0.25), *p(0.75, 0.53))
+    db.rounded_rectangle(ventana, radius=tam * 0.02, outline=fosforo, width=max(2, tam // 90))
+    db.line((*p(0.25, 0.305), *p(0.75, 0.305)), fill=fosforo, width=max(2, tam // 110))
+    for i, x in enumerate((0.285, 0.32, 0.355)):
+        r = tam * 0.011
+        cx, cy = p(x, 0.278)
+        db.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fosforo)
+    for y, largo in ((0.35, 0.40), (0.395, 0.30), (0.44, 0.36)):
+        db.line((*p(0.29, y), *p(0.29 + largo, y)), fill=(150, 255, 205, 200), width=max(2, tam // 100))
+    cursor = (*p(0.29, 0.468), *p(0.325, 0.495))
+    db.rectangle(cursor, fill=fosforo)
+    resplandor = brillo.filter(ImageFilter.GaussianBlur(tam * 0.012))
+    capa.alpha_composite(resplandor)
+    capa.alpha_composite(brillo)
+
+    # Reflejo curvo del vidrio y luz de encendido en la carcasa.
+    reflejo = Image.new("RGBA", (tam, tam), (0, 0, 0, 0))
+    ImageDraw.Draw(reflejo).arc((*p(0.10, 0.12), *p(0.95, 0.85)), 200, 245, fill=(255, 255, 255, 70), width=max(3, tam // 60))
+    reflejo_m = Image.new("L", (tam, tam), 0)
+    ImageDraw.Draw(reflejo_m).rounded_rectangle(pantalla, radius=tam * 0.045, fill=255)
+    capa.paste(reflejo, (0, 0), Image.fromarray((np.asarray(reflejo.split()[3], dtype=float) *
+                                                (np.asarray(reflejo_m, dtype=float) / 255)).astype(np.uint8)))
+    d = ImageDraw.Draw(capa)
+    r = tam * 0.018
+    cx, cy = p(0.80, 0.68)
+    d.ellipse((cx - r * 2.2, cy - r * 2.2, cx + r * 2.2, cy + r * 2.2), fill=(255, 178, 62, 60))
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=hex_rgb(0xFFB23E))
+    return capa
+
+
+def icono(banda_color=0x1F3A68, texto_abajo="CAPSULE", objeto="capsula", archivo_icns=None):
     lienzo = Image.new("RGBA", (LADO, LADO), (0, 0, 0, 0))
     caja = (s(100), s(100), s(924), s(924))
     radio = s(186)
@@ -258,13 +341,13 @@ def icono():
 
     # Banda azul marino con puntada satinada.
     r_banda = s(282)
-    dp.ellipse((c[0] - r_banda, c[1] - r_banda, c[0] + r_banda, c[1] + r_banda), fill=hex_rgb(0x1F3A68))
+    dp.ellipse((c[0] - r_banda, c[1] - r_banda, c[0] + r_banda, c[1] + r_banda), fill=hex_rgb(banda_color))
     banda_m = Image.new("L", lienzo.size, 0)
     ImageDraw.Draw(banda_m).ellipse((c[0] - r_banda, c[1] - r_banda, c[0] + r_banda, c[1] + r_banda), fill=255)
     mezclar_grano(parche, banda_m, 0.22, semilla=5, estirar=6)
 
     texto_en_arco(parche, "ANDROMEDA", c, s(240), s(58), hex_rgb(0xF2EAD3), arriba=True)
-    texto_en_arco(parche, "CAPSULE", c, s(240), s(58), hex_rgb(0xF2EAD3), arriba=False)
+    texto_en_arco(parche, texto_abajo, c, s(240), s(58), hex_rgb(0xF2EAD3), arriba=False)
     dp = ImageDraw.Draw(parche)
     for i in range(2):
         ang = math.pi + i * math.pi
@@ -308,11 +391,16 @@ def icono():
         return capa.rotate(18, center=c, resample=Image.BICUBIC)
 
     parche.alpha_composite(orbita("atras"))
-    nave = capsula(s(250)).rotate(-28, resample=Image.BICUBIC, expand=False)
+    if objeto == "monitor":
+        nave = monitor(s(236)).rotate(-8, resample=Image.BICUBIC, expand=False)
+        esquina = (c[0] - s(118), c[1] - s(128))
+    else:
+        nave = capsula(s(250)).rotate(-28, resample=Image.BICUBIC, expand=False)
+        esquina = (c[0] - s(125), c[1] - s(140))
     sombra_nave = Image.new("RGBA", nave.size, (0, 0, 0, 0))
     sombra_nave.putalpha(nave.split()[3].point(lambda v: int(v * 0.5)))
-    parche.alpha_composite(sombra_nave.filter(ImageFilter.GaussianBlur(s(6))), (c[0] - s(125) + s(6), c[1] - s(140) + s(10)))
-    parche.alpha_composite(nave, (c[0] - s(125), c[1] - s(140)))
+    parche.alpha_composite(sombra_nave.filter(ImageFilter.GaussianBlur(s(6))), (esquina[0] + s(6), esquina[1] + s(10)))
+    parche.alpha_composite(nave, esquina)
     parche.alpha_composite(orbita("delante"))
 
     # Recorte circular del parche y textura de tela encima.
@@ -324,10 +412,18 @@ def icono():
     lienzo.alpha_composite(recortado)
 
     final = lienzo.resize((1024, 1024), Image.LANCZOS)
-    final.save(RAIZ / "herramientas" / "icono-1024.png")
     tamanos = [(16, 16), (32, 32), (64, 64), (128, 128), (256, 256), (512, 512), (1024, 1024)]
-    final.save(RECURSOS / "AppIcon.icns", sizes=tamanos)
-    print("Ícono listo:", RECURSOS / "AppIcon.icns")
+    if archivo_icns is None:
+        final.save(RAIZ / "herramientas" / "icono-1024.png")
+        archivo_icns = RECURSOS / "AppIcon.icns"
+    final.save(archivo_icns, sizes=tamanos)
+    print("Ícono listo:", archivo_icns)
+    return final
+
+
+def icono_windows():
+    """El ícono de la ventana de Windows (QEMU): el mismo parche con banda verde azulado y una terminal."""
+    return icono(banda_color=0x1E4E4A, texto_abajo="QEMU", objeto="monitor", archivo_icns=RAIZ / "qemu" / "Windows.icns")
 
 
 def escribir_wav(nombre, muestras, frecuencia=44100):
@@ -372,8 +468,12 @@ def clic_palanca(frecuencia=44100):
 
 if __name__ == "__main__":
     RECURSOS.mkdir(exist_ok=True)
+    if "--windows" in sys.argv:
+        icono_windows()
+        sys.exit(0)
     if "--sin-icono" not in sys.argv:
         icono()
+        icono_windows()
     escribir_wav("quindar-inicio.wav", tono_quindar(2525))
     escribir_wav("quindar-fin.wav", tono_quindar(2475))
     escribir_wav("palanca.wav", clic_palanca())

@@ -218,9 +218,7 @@ struct BarraMandos: View {
                 .buttonStyle(EstiloBotonConsola(tono: .principal, ancho: 180))
                 .disabled(biblioteca.trabajando != nil || control.desconectada || (windows && !qemu.listo))
                 .keyboardShortcut(.return, modifiers: .command)
-                .help(windows && !qemu.listo
-                      ? a.t("Primero descarga QEMU en la lista de prevuelo.", "Download QEMU in the pre-flight checklist first.")
-                      : "")
+                .help(ayudaLanzar)
                 // Con los mandos del motor GPU no cabe la pista del atajo; el atajo sigue funcionando.
                 if !conBotonesGPU {
                     Text(a.t("⌘↩ también lanza", "⌘↩ also launches"))
@@ -234,6 +232,21 @@ struct BarraMandos: View {
             }
         }
         .panelConsola(relleno: 12)
+    }
+
+    /// Con qué arranca «Lanzar» esta cápsula.
+    private var ayudaLanzar: String {
+        let a = ajustes
+        if control.config.esWindows {
+            return qemu.listo
+                ? a.t("Abre Windows con QEMU, en su propia ventana.", "Opens Windows with QEMU, in its own window.")
+                : a.t("Primero descarga QEMU en la lista de prevuelo.", "Download QEMU in the pre-flight checklist first.")
+        }
+        if control.config.prefiereMotorGPU && MotorGPU.disponible && !control.tieneEstadoGuardado {
+            return a.t("Arranca con el motor GPU, en su propia ventana (lo elegiste en Editar ajustes).",
+                       "Starts on the GPU engine, in its own window (chosen in Edit settings).")
+        }
+        return a.t("Arranca con el motor de Apple, en esta ventana.", "Starts on Apple's engine, in this window.")
     }
 }
 
@@ -355,6 +368,7 @@ struct ListaPrevuelo: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
     @ObservedObject private var qemu = MotorQEMU.compartido
+    @ObservedObject private var controladores = ControladoresWindows.compartido
 
     /// Donde Microsoft publica la ISO de Windows 11 para PC con Intel o AMD (x64).
     static let descargaWindows = URL(string: "https://www.microsoft.com/software-download/windows11")!
@@ -424,9 +438,16 @@ struct ListaPrevuelo: View {
                     }
                 }
                 if windows {
+                    SeccionPrevuelo(titulo: a.t("Controladores (virtio-win)", "Drivers (virtio-win)"),
+                                    listo: controladores.estado == .listo && c.usaDiscoControladores) {
+                        EstadoControladoresWindows(conectado: enlaceControladores)
+                    }
                     SeccionPrevuelo(titulo: a.t("Integración", "Integration"), listo: true) {
                         Toggle(a.t("Sonido de Windows en las bocinas del Mac", "Windows sound on the Mac's speakers"), isOn: enlace(\.audio))
                             .toggleStyle(EstiloPalanca())
+                        if BarraTactil.existe || qemu.muestra {
+                            InterruptorTouchBarWindows()
+                        }
                         NotaWindows()
                     }
                 } else {
@@ -515,6 +536,16 @@ struct ListaPrevuelo: View {
             set: { valor in
                 var nueva = control.config
                 nueva[keyPath: ruta] = valor
+                biblioteca.actualizar(nueva)
+            })
+    }
+
+    private var enlaceControladores: Binding<Bool> {
+        Binding(
+            get: { control.config.usaDiscoControladores },
+            set: { valor in
+                var nueva = control.config
+                nueva.discoControladores = valor
                 biblioteca.actualizar(nueva)
             })
     }
@@ -743,6 +774,16 @@ struct ColumnaTierra: View {
                     biblioteca.capsulaEnEdicion = control.config
                 }
                 .buttonStyle(EstiloBotonConsola(tono: .normal, expandir: true))
+                Button(a.t("Duplicar", "Duplicate")) {
+                    biblioteca.duplicar(id)
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal, expandir: true))
+                .disabled(biblioteca.trabajando != nil || control.tieneEstadoGuardado || control.ocupada)
+                .help(control.tieneEstadoGuardado
+                      ? a.t("Continúa la misión suspendida y apágala, o descarta su estado, antes de duplicarla.",
+                            "Continue the suspended mission and shut it down, or discard its state, before duplicating it.")
+                      : a.t("Hace otra cápsula igual, con su disco tal como está ahora, junto a la original. En APFS es al instante y no ocupa espacio extra hasta que algo cambia.",
+                            "Makes another identical capsule, with its disk as it is now, next to the original. On APFS it's instant and takes no extra space until something changes."))
                 Button(a.t("Exportar copia…", "Export a copy…")) {
                     biblioteca.exportar(id)
                 }

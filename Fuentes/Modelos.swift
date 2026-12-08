@@ -8,6 +8,12 @@ enum Sistema: String, Codable, CaseIterable {
     var nombre: String { self == .windows ? "Windows 11" : "Linux" }
 }
 
+/// El motor con que «Lanzar» arranca una cápsula de Linux: el de Apple (Virtualization.framework, en esta ventana)
+/// o el motor GPU (libkrun, en su propia ventana; solo en Mac con Apple Silicon).
+enum MotorCapsula: String, Codable, CaseIterable {
+    case apple, gpu
+}
+
 /// Todo lo que define a una cápsula (una máquina virtual Linux). Se guarda como config.json dentro de su paquete.
 struct ConfigCapsula: Codable, Identifiable, Hashable {
     var id: UUID
@@ -33,11 +39,19 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
     var pantallaAdaptable: Bool?
     /// Linux o Windows. Si falta (cápsulas de antes de la 1.6), es Linux.
     var sistema: Sistema?
+    /// Con qué motor arranca «Lanzar» (cápsulas de Linux). Si falta, el de Apple.
+    var motor: MotorCapsula?
+    /// Windows: si se conecta el disco de controladores virtio-win como un segundo CD. Si falta, sí.
+    var discoControladores: Bool?
 
     var usaEsclusa: Bool { esclusa ?? true }
     var adaptaPantalla: Bool { pantallaAdaptable ?? true }
     var sistemaReal: Sistema { sistema ?? .linux }
     var esWindows: Bool { sistemaReal == .windows }
+    var motorReal: MotorCapsula { esWindows ? .apple : (motor ?? .apple) }
+    /// Si «Lanzar» usa el motor GPU (cuando esta Mac lo tiene).
+    var prefiereMotorGPU: Bool { motorReal == .gpu }
+    var usaDiscoControladores: Bool { discoControladores ?? true }
 
     /// Una cápsula nueva con valores razonables para el Mac donde corre la app.
     static func borrador() -> ConfigCapsula {

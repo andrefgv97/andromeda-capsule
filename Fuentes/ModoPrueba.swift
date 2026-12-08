@@ -24,6 +24,7 @@ enum ModoPrueba {
     private static var pasos: [Paso] = []
     private static var capsulaDePrueba: UUID?
     private static var capsulaWindows: UUID?
+    private static var capsulaCopia: UUID?
 
     static func arrancar() {
         guard let carpeta = carpeta else { return }
@@ -64,6 +65,15 @@ enum ModoPrueba {
             .accion { Biblioteca.compartida.mostrarNuevaCapsula = false },
             .esperar(0.8),
         ]
+        // 4b. Duplicar la cápsula de prueba: la copia aparece en la lista, seleccionada.
+        lista += [
+            .accion { if let id = capsulaDePrueba { Biblioteca.compartida.duplicar(id) } },
+            .esperar(2.0),
+            .accion { anotarCopia() },
+            .marca("4-duplicada"),
+            .accion { Biblioteca.compartida.seleccion = capsulaDePrueba },
+            .esperar(0.8),
+        ]
         // 5. La barra y el letrero de la pantalla completa, a la vista sobre la consola: en la Mac de prueba no se
         //    puede encender una cápsula, así que se enseñan aparte, en un tema oscuro y en uno claro.
         lista += [
@@ -84,6 +94,17 @@ enum ModoPrueba {
             .accion { MotorGPU.compartido.muestra = true },
             .esperar(1.2),
             .marca("6-motor-gpu"),
+            // La cápsula se lanza con el motor GPU: la barra ofrece el motor normal, y los ajustes enseñan «Motor».
+            .accion { cambiarMotor(.gpu) },
+            .esperar(1.0),
+            .marca("6-motor-elegido"),
+            .accion { editarCapsulaDePrueba() },
+            .esperar(1.8),
+            .marca("6-ajustes-motor"),
+            .accion { Biblioteca.compartida.capsulaEnEdicion = nil },
+            .esperar(0.8),
+            .accion { cambiarMotor(.apple) },
+            .esperar(0.6),
             .accion { MotorGPU.compartido.mostrarPreparacion = true },
             .esperar(1.6),
             .marca("6-preparar-linux-nebulosa"),
@@ -111,16 +132,19 @@ enum ModoPrueba {
             .tema(.nebulosa),
             .accion { MotorQEMU.compartido.muestra = true },
             .accion { MotorQEMU.compartido.simularPaquete(.faltaDescargar) },
+            .accion { ControladoresWindows.compartido.simular(.faltaDescargar) },
             .accion { crearCapsulaWindows() },
             .esperar(2.0),
             .marca("7-windows-prevuelo-nebulosa"),
             .tema(.sakura), .esperar(1.4),
             .marca("7-windows-prevuelo-sakura"),
             .accion { MotorQEMU.compartido.simularPaquete(.descargando(0.42)) },
+            .accion { ControladoresWindows.compartido.simular(.descargando(0.65)) },
             .esperar(0.8),
             .marca("7-windows-descargando"),
             .tema(.sala),
             .accion { MotorQEMU.compartido.simularPaquete(.listo) },
+            .accion { ControladoresWindows.compartido.simular(.listo) },
             .esperar(1.4),
             .marca("7-windows-listo"),
             .accion { editarCapsulaWindows() },
@@ -231,6 +255,25 @@ enum ModoPrueba {
         Biblioteca.compartida.crear(config)
     }
 
+    /// La copia que hizo «Duplicar» queda seleccionada; se anota para borrarla al final.
+    private static func anotarCopia() {
+        if let id = Biblioteca.compartida.seleccion, id != capsulaDePrueba {
+            capsulaCopia = id
+        }
+    }
+
+    private static func cambiarMotor(_ motor: MotorCapsula) {
+        guard let id = capsulaDePrueba, let control = Biblioteca.compartida.control(id) else { return }
+        var config = control.config
+        config.motor = motor
+        Biblioteca.compartida.actualizar(config)
+    }
+
+    private static func editarCapsulaDePrueba() {
+        guard let id = capsulaDePrueba, let control = Biblioteca.compartida.control(id) else { return }
+        Biblioteca.compartida.capsulaEnEdicion = control.config
+    }
+
     private static func editarCapsulaWindows() {
         guard let id = capsulaWindows, let control = Biblioteca.compartida.control(id) else { return }
         Biblioteca.compartida.capsulaEnEdicion = control.config
@@ -241,9 +284,9 @@ enum ModoPrueba {
         MotorQEMU.compartido.simular(control)
     }
 
-    /// Manda las dos cápsulas de prueba a la Papelera.
+    /// Manda las cápsulas de prueba (y la copia) a la Papelera.
     private static func borrarCapsula() {
-        for id in [capsulaWindows, capsulaDePrueba].compactMap({ $0 }) {
+        for id in [capsulaWindows, capsulaCopia, capsulaDePrueba].compactMap({ $0 }) {
             Biblioteca.compartida.eliminar(id)
         }
     }

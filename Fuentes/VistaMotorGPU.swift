@@ -12,10 +12,12 @@ struct BotonesMotorGPU: View {
 
     var body: some View {
         let a = ajustes
+        // Si la cápsula ya se lanza con el motor GPU, el otro botón ofrece el motor de Apple para esta vez.
+        let conGPU = control.config.prefiereMotorGPU && !control.tieneEstadoGuardado
         HStack(spacing: 10) {
             VStack(alignment: .trailing, spacing: 1) {
                 Rotulo(texto: a.t("Motor GPU", "GPU engine"), tamano: 10)
-                Text(a.t("experimental", "experimental"))
+                Text(conGPU ? a.t("lo usa Lanzar", "Launch uses it") : a.t("experimental", "experimental"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(ajustes.tema.textoSuave)
             }
@@ -25,16 +27,26 @@ struct BotonesMotorGPU: View {
             .buttonStyle(EstiloBotonConsola(tono: .normal))
             .help(a.t("Lo que hay que hacer una vez dentro de Linux antes de usar el motor GPU.",
                       "What to do once inside Linux before using the GPU engine."))
-            Button(a.t("Lanzar con GPU", "Launch with GPU")) {
-                motor.lanzar(control)
+            if conGPU {
+                Button(a.t("Motor normal", "Normal engine")) {
+                    control.lanzar(conMotorDeApple: true)
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal))
+                .disabled(biblioteca.trabajando != nil || control.desconectada)
+                .help(a.t("Lanza esta vez con el motor de Apple, en esta ventana: con red, sonido, carpeta compartida y esclusa.",
+                          "Launches this time on Apple's engine, in this window: with network, sound, shared folder and airlock."))
+            } else {
+                Button(a.t("Lanzar con GPU", "Launch with GPU")) {
+                    motor.lanzar(control)
+                }
+                .buttonStyle(EstiloBotonConsola(tono: .normal))
+                .disabled(!MotorGPU.disponible || biblioteca.trabajando != nil || control.desconectada || control.tieneEstadoGuardado)
+                .help(control.tieneEstadoGuardado
+                      ? a.t("Continúa la misión suspendida y apágala antes de usar el motor GPU.",
+                            "Continue the suspended mission and shut it down before using the GPU engine.")
+                      : a.t("Arranca Linux con libkrun en su propia ventana, con una tarjeta de video que usa la GPU de la Mac.",
+                            "Boots Linux with libkrun in its own window, with a video card that uses the Mac's GPU."))
             }
-            .buttonStyle(EstiloBotonConsola(tono: .normal))
-            .disabled(!MotorGPU.disponible || biblioteca.trabajando != nil || control.desconectada || control.tieneEstadoGuardado)
-            .help(control.tieneEstadoGuardado
-                  ? a.t("Continúa la misión suspendida y apágala antes de usar el motor GPU.",
-                        "Continue the suspended mission and shut it down before using the GPU engine.")
-                  : a.t("Arranca Linux con libkrun en su propia ventana, con una tarjeta de video que usa la GPU de la Mac.",
-                        "Boots Linux with libkrun in its own window, with a video card that uses the Mac's GPU."))
         }
     }
 }

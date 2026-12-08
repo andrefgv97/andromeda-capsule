@@ -258,6 +258,80 @@ final class Biblioteca: ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([Rutas.paquete(id)])
     }
 
+    // MARK: - Duplicar
+
+    /// Duplica una cápsula apagada junto a la original (en esta Mac o en el mismo disco): disco, firmware y TPM, con
+    /// una identidad nueva (id, dirección de red e identificador de máquina). En APFS la copia es un clon: instantánea
+    /// y sin espacio extra hasta que algo cambia. Las instantáneas y la memoria suspendida no se copian.
+    func duplicar(_ id: UUID) {
+        guard puedeOperarEnTierra(id), let original = capsulas.first(where: { $0.id == id }) else { return }
+        if controles[id]?.tieneEstadoGuardado == true {
+            mensajeError = a.t("Continúa la misión suspendida y apágala, o descarta su estado, antes de duplicarla.",
+                               "Continue the suspended mission and shut it down, or discard its state, before duplicating it.")
+            return
+        }
+        var copia = Biblioteca.nuevaIdentidad(original, a)
+        copia.creada = Date()
+        let nuevo = copia.id
+        let origen = Rutas.paquete(id)
+        let externo = Rutas.externo(id)
+        let carpeta = externo?.deletingLastPathComponent() ?? Rutas.raiz
+        if let falta = Biblioteca.faltaEspacioParaCopiar(Rutas.disco(id), en: carpeta, a) {
+            mensajeError = falta
+            return
+        }
+        let paquete = externo != nil ? Discos.paqueteLibre(para: copia.nombre, en: carpeta) : Rutas.interno(nuevo)
+        if externo != nil {
+            Rutas.fijarExterno(nuevo, paquete)
+        }
+        let duplicada = copia
+        let prefijo = a.t("No pude duplicar la cápsula: ", "Couldn't duplicate the capsule: ")
+        enSegundoPlano(a.t("Duplicando cápsula…", "Duplicating capsule…")) {
+            let fm = FileManager.default
+            do {
+                try fm.createDirectory(at: paquete, withIntermediateDirectories: true)
+                // El disco, la NVRAM de Linux y las variables UEFI y el TPM de Windows: lo que necesita para arrancar igual.
+                for nombre in ["disco.img", "nvram.bin", "efi-vars.fd", "tpm"] {
+                    let archivo = origen.appendingPathComponent(nombre)
+                    if fm.fileExists(atPath: archivo.path) {
+                        try fm.copyItem(at: archivo, to: paquete.appendingPathComponent(nombre))
+                    }
+                }
+                try Biblioteca.escribir(duplicada)
+            } catch {
+                try? fm.removeItem(at: paquete)
+                try? fm.removeItem(at: Rutas.enlace(nuevo))
+                throw ErrorCapsula.mensaje(prefijo + error.localizedDescription)
+            }
+        } alTerminar: { [weak self] in
+            guard let self = self else { return }
+            guard FileManager.default.fileExists(atPath: Rutas.config(nuevo).path) else {
+                Rutas.fijarExterno(nuevo, nil)
+                return
+            }
+            self.capsulas.append(duplicada)
+            self.registrarControl(duplicada)
+            self.instantaneas[nuevo] = []
+            self.seleccion = nuevo
+        }
+    }
+
+    /// Si copiar el disco a esa carpeta no puede ser un clon (otro volumen, o uno que no es APFS) y no cabe, dice por qué.
+    private static func faltaEspacioParaCopiar(_ disco: URL, en carpeta: URL, _ a: Ajustes) -> String? {
+        let claves: Set<URLResourceKey> = [.volumeIdentifierKey, .volumeSupportsFileCloningKey,
+                                           .volumeAvailableCapacityForImportantUsageKey]
+        guard let destino = try? carpeta.resourceValues(forKeys: claves),
+              let fuente = try? disco.resourceValues(forKeys: [.volumeIdentifierKey, .totalFileAllocatedSizeKey]) else {
+            return nil
+        }
+        let mismoVolumen = (destino.volumeIdentifier as? NSObject)?.isEqual(fuente.volumeIdentifier) ?? false
+        if mismoVolumen && destino.volumeSupportsFileCloning == true { return nil }
+        let necesita = Int64(fuente.totalFileAllocatedSize ?? 0) + 512 * 1_048_576
+        guard let libres = destino.volumeAvailableCapacityForImportantUsage, libres < necesita else { return nil }
+        return a.t("No cabe la copia: hacen falta \(Formato.bytes(necesita)) y quedan \(Formato.bytes(libres)).",
+                   "The copy doesn't fit: it needs \(Formato.bytes(necesita)) and \(Formato.bytes(libres)) are left.")
+    }
+
     // MARK: - Instantáneas
 
     func recargarInstantaneas(_ id: UUID) {

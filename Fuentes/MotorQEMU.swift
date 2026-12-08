@@ -93,6 +93,11 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
     /// Si la app enseña lo de Windows (en esta Mac, o en la prueba automática).
     var visible: Bool { MotorQEMU.existeEnEstaMac || muestra }
 
+    /// QEMU va dentro de Windows.app (en el paquete), para tener nombre e ícono propios en el Dock.
+    static let rutaQEMU = "Windows.app/Contents/MacOS/qemu-system-x86_64"
+    /// El identificador de esa app: con él macOS sabe a qué app mostrarle F1–F12 en la Touch Bar.
+    static let identificadorVentana = "com.andromedaphantom.capsule.windows"
+
     var listo: Bool { paquete == .listo }
 
     static var carpetaMotores: URL {
@@ -110,8 +115,16 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         }
         guard let info = MotorQEMU.info else { return nil }
         let carpeta = MotorQEMU.carpeta(info)
-        return FileManager.default.isExecutableFile(atPath: carpeta.appendingPathComponent("bin/qemu-system-x86_64").path)
+        return FileManager.default.isExecutableFile(atPath: carpeta.appendingPathComponent(MotorQEMU.rutaQEMU).path)
             ? carpeta : nil
+    }
+
+    /// Si en esta Mac quedó el QEMU de una versión anterior de la app (esta versión trae otro).
+    var hayPaqueteAnterior: Bool {
+        guard let info = MotorQEMU.info else { return false }
+        let actual = MotorQEMU.carpeta(info).lastPathComponent
+        let carpetas = (try? FileManager.default.contentsOfDirectory(atPath: MotorQEMU.carpetaMotores.path)) ?? []
+        return carpetas.contains { $0.hasPrefix("QEMU-") && $0 != actual }
     }
 
     func revisarPaquete() {
@@ -253,10 +266,13 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         }
         guard ejecutar("/usr/bin/ditto", ["-x", "-k", zip.path, temporal.path]) == 0 else { return revision }
         let extraida = temporal.appendingPathComponent("QEMU", isDirectory: true)
-        let programas = ["qemu-system-x86_64", "qemu-img", "swtpm"].map { extraida.appendingPathComponent("bin/\($0)").path }
-        for programa in programas {
-            guard fm.isExecutableFile(atPath: programa),
-                  ejecutar("/usr/bin/codesign", ["--verify", "--strict", programa]) == 0 else { return revision }
+        for programa in [rutaQEMU, "bin/qemu-img", "bin/swtpm"] {
+            guard fm.isExecutableFile(atPath: extraida.appendingPathComponent(programa).path) else { return revision }
+        }
+        // Windows.app se revisa entera (su programa, su Info.plist y su ícono); qemu-img y swtpm, cada uno.
+        for firmado in ["Windows.app", "bin/qemu-img", "bin/swtpm"] {
+            let ruta = extraida.appendingPathComponent(firmado).path
+            guard ejecutar("/usr/bin/codesign", ["--verify", "--strict", "--deep", ruta]) == 0 else { return revision }
         }
         let destino = carpeta(info)
         do {
@@ -275,7 +291,7 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         return nil
     }
 
-    private static func huellaSHA256(_ url: URL) -> String? {
+    static func huellaSHA256(_ url: URL) -> String? {
         guard let manejador = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? manejador.close() }
         var calculo = SHA256()
@@ -288,7 +304,7 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
     }
 
     @discardableResult
-    private static func ejecutar(_ programa: String, _ argumentos: [String]) -> Int32 {
+    static func ejecutar(_ programa: String, _ argumentos: [String]) -> Int32 {
         let proceso = Process()
         proceso.executableURL = URL(fileURLWithPath: programa)
         proceso.arguments = argumentos
@@ -431,8 +447,10 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
         let config = control.config
         let id = config.id
         let qemu = Process()
-        qemu.executableURL = carpeta.appendingPathComponent("bin/qemu-system-x86_64")
-        qemu.arguments = MotorQEMU.argumentos(config, carpeta: carpeta, socketTPM: socketTPM, socketQMP: socketQMP)
+        qemu.executableURL = carpeta.appendingPathComponent(MotorQEMU.rutaQEMU)
+        let controladores = config.usaDiscoControladores ? ControladoresWindows.compartido.iso : nil
+        qemu.arguments = MotorQEMU.argumentos(config, carpeta: carpeta, socketTPM: socketTPM, socketQMP: socketQMP,
+                                              controladores: controladores)
         qemu.standardInput = FileHandle.nullDevice
         if let registro {
             qemu.standardOutput = registro
@@ -467,7 +485,8 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
     /// Los argumentos de QEMU para una cápsula de Windows 11 con lo que Windows trae de fábrica: disco NVMe, red
     /// e1000e, USB con tableta, sonido HDA, TPM 2.0 y video virtio-vga (VGA de fábrica; con los controladores
     /// virtio de Windows, también cambia de resolución).
-    static func argumentos(_ config: ConfigCapsula, carpeta: URL, socketTPM: String, socketQMP: String) -> [String] {
+    static func argumentos(_ config: ConfigCapsula, carpeta: URL, socketTPM: String, socketQMP: String,
+                           controladores: URL? = nil) -> [String] {
         // En las opciones de QEMU, una coma dentro de un valor se escribe doble.
         func valor(_ texto: String) -> String { texto.replacingOccurrences(of: ",", with: ",,") }
         let id = config.id
@@ -501,6 +520,13 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
             lista += [
                 "-drive", "if=none,id=dvd,format=raw,media=cdrom,readonly=on,file=" + valor(iso),
                 "-device", "ide-cd,drive=dvd,bus=ide.0,bootindex=0",
+            ]
+        }
+        // El disco de controladores virtio-win, como un segundo CD (no arranca: solo se abre desde Windows).
+        if let controladores {
+            lista += [
+                "-drive", "if=none,id=controladores,format=raw,media=cdrom,readonly=on,file=" + valor(controladores.path),
+                "-device", "ide-cd,drive=controladores,bus=ide.1",
             ]
         }
         if config.audio {
