@@ -14,6 +14,10 @@ Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** (Intel) y **Andromeda-Capsule-QEMU-arm64.zip** (Apple Silicon) no hay que bajarlos a mano: la app descarga el de tu Mac (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
 
+## Novedades de la 1.13.1
+
+- En macOS 26 y más nuevos, el parche de la misión tenía encima un cuadro negro (en la pantalla de bienvenida, en la lista de misiones y en el encabezado de cada cápsula). Ya no: los círculos del parche y del medidor de oxígeno se dibujan de otra forma.
+
 ## Novedades de la 1.13
 
 - **Esclusa de carga con Windows.** Windows solo ve la Mac por la red, así que su esclusa es la carpeta **Esclusa** dentro de la carpeta compartida (en Windows, `Z:\Esclusa`). Suelta archivos en la bandeja **Esclusa de carga** (en la lista de prevuelo o con Windows en órbita) y aparecen ahí; lo que Windows guarde en esa carpeta llega a la bandeja, listo para arrastrarlo al Finder. Necesita la carpeta compartida de la 1.8.
