@@ -13,7 +13,8 @@
 #
 # De dónde sale cada pieza:
 #   QEMU      fuente oficial (download.qemu.org), compilado aquí con lo mínimo: x86_64, HVF, Cocoa, red de usuario
-#             (libslirp), audio de macOS, TPM y qemu-img.
+#             (libslirp), audio de macOS, TPM, qemu-img y el portapapeles con Windows (qemu-vdagent, que solo usa
+#             los encabezados de spice-protocol: no lleva el servidor SPICE).
 #   swtpm     Homebrew (con libtpms, glib, json-glib…); si no hay botella para Intel, Homebrew lo compila.
 #   firmware  OVMF_CODE_4M.fd y OVMF_VARS_4M*.fd del paquete «ovmf» de Debian estable, verificado con el índice
 #             de paquetes de Debian.
@@ -26,7 +27,7 @@ SALIDA="${1:-build-qemu}"
 VERSION_QEMU="10.2.1"
 URL_QEMU="https://download.qemu.org/qemu-${VERSION_QEMU}.tar.xz"
 # Sube cuando cambie el paquete aunque QEMU sea el mismo.
-REVISION="2"
+REVISION="3"
 VERSION_PAQUETE="${VERSION_QEMU}-${REVISION}"
 DEBIAN="trixie"
 ARCHIVO="Andromeda-Capsule-QEMU-x86_64.zip"
@@ -100,21 +101,22 @@ cp "$TRABAJO/ovmf/usr/share/doc/ovmf/copyright" "$PAQ/LICENCIAS/ovmf-debian.txt"
 #     Intel: lo que no tenga botella lo compila aquí (tarda más solo la primera vez; luego sale de la caché).
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1
 BREW="$(brew --prefix)"
-for formula in pkgconf ninja meson glib pixman libslirp dtc swtpm; do
+for formula in pkgconf ninja meson glib pixman libslirp dtc swtpm spice-protocol; do
   if ! brew list --versions "$formula" > /dev/null 2>&1; then
     echo "Instalando ${formula}…"
     brew install "$formula"
   fi
 done
 export PATH="$BREW/bin:$PATH"
-export PKG_CONFIG_PATH="$BREW/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-echo "Homebrew: $(brew list --versions glib pixman libslirp dtc swtpm | tr '\n' ' ')"
+# spice-protocol (solo encabezados) deja su .pc en share/pkgconfig.
+export PKG_CONFIG_PATH="$BREW/lib/pkgconfig:$BREW/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+echo "Homebrew: $(brew list --versions glib pixman libslirp dtc swtpm spice-protocol | tr '\n' ' ')"
 
 # --- QEMU desde su fuente oficial. Con espacio de sobra en los encabezados para cambiar las rutas de sus
 #     bibliotecas más abajo (install_name_tool).
 OPCIONES_QEMU=(
   --prefix="$PREFIJO" --target-list=x86_64-softmmu --extra-ldflags=-Wl,-headerpad_max_install_names
-  --enable-hvf --enable-cocoa --enable-slirp --enable-tools --enable-coreaudio
+  --enable-hvf --enable-cocoa --enable-slirp --enable-tools --enable-coreaudio --enable-spice-protocol
   --disable-docs --disable-gettext --disable-guest-agent --disable-gnutls --disable-nettle --disable-gcrypt
   --disable-curl --disable-libssh --disable-capstone --disable-sdl --disable-gtk --disable-vnc --disable-spice
   --disable-libusb --disable-usb-redir --disable-smartcard --disable-snappy --disable-lzo --disable-zstd
@@ -260,7 +262,7 @@ done
 cp "$FUENTE/COPYING" "$PAQ/LICENCIAS/qemu-COPYING.txt"
 cp "$FUENTE/COPYING.LIB" "$PAQ/LICENCIAS/qemu-COPYING.LIB.txt"
 [ -f "$FUENTE/LICENSE" ] && cp "$FUENTE/LICENSE" "$PAQ/LICENCIAS/qemu-LICENSE.txt"
-FORMULAS+=(swtpm)
+FORMULAS+=(swtpm spice-protocol)
 LISTA_FORMULAS="$(printf '%s\n' "${FORMULAS[@]}" | sort -u | tr '\n' ' ')"
 for formula in $LISTA_FORMULAS; do
   keg="$(brew --prefix "$formula" 2> /dev/null || true)"
@@ -299,9 +301,17 @@ PY
 printf '{"version": "%s", "qemu": "%s", "ovmf": "%s"}\n' "$VERSION_PAQUETE" "$VERSION_QEMU" \
   "$(cut -d' ' -f1 "$TRABAJO/ovmf.txt")" > "$PAQ/paquete.json"
 
-# --- Pruebas: los programas abren con sus bibliotecas, y QEMU arranca el firmware con TPM, NVMe, red y video.
+# --- Pruebas: los programas abren con sus bibliotecas, y QEMU arranca el firmware con TPM, NVMe, red, video y el
+#     canal del portapapeles.
 #     En los Mac de GitHub no hay hipervisor, así que el arranque de prueba usa el emulador (TCG).
 "$QEMU_APP" --version
+# El portapapeles con Windows necesita el chardev qemu-vdagent (sale solo si QEMU encontró spice-protocol).
+CHARDEVS="$("$QEMU_APP" -chardev help 2>&1 || true)"
+echo "$CHARDEVS"
+if [[ "$CHARDEVS" != *qemu-vdagent* ]]; then
+  echo "QEMU salió sin qemu-vdagent: Windows no podría compartir el portapapeles. Revisa spice-protocol."
+  exit 1
+fi
 "$PAQ/bin/qemu-img" --version
 "$PAQ/bin/swtpm" socket --print-capabilities
 PRUEBA="$(mktemp -d /tmp/aqp.XXXX)"
@@ -321,6 +331,8 @@ done
   -drive if=none,id=disco,file="$PRUEBA/disco.img",format=raw -device nvme,drive=disco,serial=prueba \
   -netdev user,id=red -device e1000e,netdev=red,romfile= \
   -device virtio-vga -device qemu-xhci -device usb-tablet \
+  -device virtio-serial-pci,id=serie -chardev qemu-vdagent,id=vdagent,name=vdagent,clipboard=on,mouse=off \
+  -device virtserialport,bus=serie.0,chardev=vdagent,name=com.redhat.spice.0 \
   -chardev socket,id=chrtpm,path="$PRUEBA/tpm.sock" -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
   -display none -serial file:"$PRUEBA/serie.log" -monitor none &
 QEMU=$!

@@ -135,6 +135,10 @@ struct ContenidoEsclusa: View {
             return a.t("Suelta archivos aquí o sobre la pantalla: llegan a la carpeta Esclusa de Linux.",
                        "Drop files here or on the screen: they land in the Esclusa folder in Linux.")
         }
+        if MotorGPU.compartido.activa(control.config.id) {
+            return a.t("Suelta archivos aquí o sobre la ventana del motor: llegan a la carpeta Esclusa de Linux.",
+                       "Drop files here or on the engine window: they land in the Esclusa folder in Linux.")
+        }
         return a.t("Suelta archivos aquí: estarán en la carpeta Esclusa de Linux cuando lances la cápsula.",
                    "Drop files here: they'll be in the Esclusa folder in Linux when you launch the capsule.")
     }

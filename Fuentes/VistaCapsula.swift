@@ -331,6 +331,8 @@ struct ColumnaOxigeno: View {
 
 struct ComandoMontaje: View {
     @EnvironmentObject var ajustes: Ajustes
+    /// Dentro de una sección de la lista el título ya lo pone la sección.
+    var conTitulo = true
     @State private var copiado = false
 
     static let comando = "sudo mkdir -p /mnt/compartida && sudo mount -t virtiofs \(ControladorCapsula.etiquetaCompartida) /mnt/compartida"
@@ -339,7 +341,9 @@ struct ComandoMontaje: View {
         let a = ajustes
         let tema = a.tema
         VStack(alignment: .leading, spacing: 6) {
-            Rotulo(texto: a.t("Carpeta compartida", "Shared folder"))
+            if conTitulo {
+                Rotulo(texto: a.t("Carpeta compartida", "Shared folder"))
+            }
             Text(a.t("Dentro de Linux, en la Terminal:", "Inside Linux, in the Terminal:"))
                 .font(.system(size: 12))
                 .foregroundStyle(tema.textoSuave)
@@ -369,6 +373,7 @@ struct ListaPrevuelo: View {
     @ObservedObject var control: ControladorCapsula
     @ObservedObject private var qemu = MotorQEMU.compartido
     @ObservedObject private var controladores = ControladoresWindows.compartido
+    @ObservedObject private var carpetaWindows = CarpetaWindows.compartida
 
     /// Donde Microsoft publica la ISO de Windows 11 para PC con Intel o AMD (x64).
     static let descargaWindows = URL(string: "https://www.microsoft.com/software-download/windows11")!
@@ -442,9 +447,20 @@ struct ListaPrevuelo: View {
                                     listo: controladores.estado == .listo && c.usaDiscoControladores) {
                         EstadoControladoresWindows(conectado: enlaceControladores)
                     }
+                    SeccionPrevuelo(titulo: a.t("Carpeta compartida", "Shared folder"),
+                                    listo: c.rutaCompartida != nil && carpetaWindows.encendido == true) {
+                        CarpetaCompartidaWindows(ruta: c.rutaCompartida) { nueva in
+                            cambiar { $0.rutaCompartida = nueva }
+                        }
+                    }
                     SeccionPrevuelo(titulo: a.t("Integración", "Integration"), listo: true) {
                         Toggle(a.t("Sonido de Windows en las bocinas del Mac", "Windows sound on the Mac's speakers"), isOn: enlace(\.audio))
                             .toggleStyle(EstiloPalanca())
+                        Toggle(a.t("Copiar y pegar texto entre Mac y Windows", "Copy and paste text between Mac and Windows"),
+                               isOn: enlace(\.portapapeles))
+                            .toggleStyle(EstiloPalanca())
+                            .help(a.t("Usa el agente SPICE dentro de Windows, que viene en virtio-win-guest-tools (en el disco de controladores).",
+                                      "Uses the SPICE agent inside Windows, which comes with virtio-win-guest-tools (on the drivers disc)."))
                         if BarraTactil.existe || qemu.muestra {
                             InterruptorTouchBarWindows()
                         }

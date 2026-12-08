@@ -113,6 +113,9 @@ enum ModoPrueba {
             .accion { MotorGPU.compartido.mostrarPreparacion = false },
             .esperar(0.8),
             .tema(.sala), .esperar(1.0),
+            // En órbita con la carpeta compartida y la esclusa (con el archivo de muestra del paso 3).
+            .accion { compartirCarpeta(capsulaDePrueba) },
+            .esperar(0.6),
             .accion { simularMotorGPU() },
             .esperar(1.6),
             .marca("6-motor-gpu-en-orbita"),
@@ -147,6 +150,11 @@ enum ModoPrueba {
             .accion { ControladoresWindows.compartido.simular(.listo) },
             .esperar(1.4),
             .marca("7-windows-listo"),
+            // La carpeta compartida por la red: con «Compartir archivos» de macOS apagado y encendido.
+            .accion { CarpetaWindows.compartida.simular(false) },
+            .accion { compartirCarpeta(capsulaWindows) },
+            .esperar(1.4),
+            .marca("7-windows-carpeta"),
             .accion { editarCapsulaWindows() },
             .esperar(1.8),
             .marca("7-windows-ajustes"),
@@ -162,10 +170,14 @@ enum ModoPrueba {
             .marca("7-windows-en-orbita"),
             .esperar(1.0),
             .marca("7-windows-en-orbita-b"),
+            .accion { CarpetaWindows.compartida.simular(true) },
+            .esperar(1.2),
+            .marca("7-windows-en-orbita-smb"),
             .accion { if let id = capsulaWindows { MotorQEMU.compartido.forzar(id) } },
             .esperar(1.6),
             .marca("7-windows-abortado"),
             .accion { MotorQEMU.compartido.muestra = false },
+            .accion { CarpetaWindows.compartida.simular(nil) },
             .esperar(0.4),
         ]
         // 9. Limpieza y cierre normal.
@@ -239,6 +251,14 @@ enum ModoPrueba {
         let muestra = carpeta.appendingPathComponent("Carta de navegación.txt")
         try? "Archivo de muestra de la prueba de arranque.\n".write(to: muestra, atomically: true, encoding: .utf8)
         control.esclusa.enviar([muestra])
+    }
+
+    /// Le da a una cápsula de prueba la carpeta de la prueba como carpeta compartida.
+    private static func compartirCarpeta(_ id: UUID?) {
+        guard let id = id, let carpeta = carpeta, let control = Biblioteca.compartida.control(id) else { return }
+        var config = control.config
+        config.rutaCompartida = carpeta.path
+        Biblioteca.compartida.actualizar(config)
     }
 
     private static func simularMotorGPU() {

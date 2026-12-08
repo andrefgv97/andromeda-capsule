@@ -14,6 +14,12 @@ Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** no hay que bajarlo a mano: la app lo descarga sola (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
 
+## Novedades de la 1.8
+
+- **Copiar y pegar texto con Windows.** Con virtio-win-guest-tools instalado dentro de Windows (viene en el disco de controladores), el texto que copias en la Mac se pega en Windows y al revés. Se enciende en Integración; las cápsulas de Windows nuevas ya lo traen encendido. Por eso esta versión descarga un QEMU nuevo la próxima vez que lances Windows (unos 14 MB); el anterior se borra.
+- **Carpeta compartida con Windows.** Elige una carpeta en la lista de prevuelo: Windows la conecta por la red, con «Compartir archivos» de macOS. La app te dice si está encendido, te lleva a Ajustes → Compartir y te da el comando que la conecta como la unidad Z: en Windows.
+- **El motor GPU ya tiene red, carpeta compartida y esclusa.** Linux sale a internet por la red de la Mac (con gvproxy), ve la misma carpeta compartida y la misma esclusa que con el motor normal, y lo que sueltas sobre la ventana del motor llega a la esclusa. Todavía no tiene sonido ni portapapeles.
+
 ## Novedades de la 1.7
 
 - **Controladores de Windows con un botón.** En la lista de prevuelo de una cápsula de Windows, **Descargar controladores** baja el disco de virtio-win de Fedora (una sola vez, revisado contra la huella que trae la app) y lo conecta como un segundo CD. Dentro de Windows, abre esa unidad y ejecuta virtio-win-guest-tools: después ya puedes cambiar la resolución.

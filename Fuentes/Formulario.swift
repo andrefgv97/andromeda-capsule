@@ -223,9 +223,7 @@ struct FormularioCapsula: View {
                     }
                 }
             }
-            if !windows {
-                filaCarpeta
-            }
+            filaCarpeta
             GridRow {
                 etiqueta(a.t("Pantalla", "Display"))
                 VStack(alignment: .leading, spacing: 4) {
@@ -257,6 +255,8 @@ struct FormularioCapsula: View {
                     if windows {
                         Toggle(a.t("Sonido de Windows en las bocinas del Mac", "Windows sound on the Mac's speakers"), isOn: $borrador.audio)
                             .toggleStyle(EstiloPalanca())
+                        Toggle(a.t("Copiar y pegar texto entre Mac y Windows", "Copy and paste text between Mac and Windows"), isOn: $borrador.portapapeles)
+                            .toggleStyle(EstiloPalanca())
                     } else {
                         Toggle(a.t("Sonido de Linux en las bocinas del Mac", "Linux sound on the Mac's speakers"), isOn: $borrador.audio)
                             .toggleStyle(EstiloPalanca())
@@ -285,8 +285,8 @@ struct FormularioCapsula: View {
                 .labelsHidden()
                 .frame(width: 300)
                 Text(borrador.prefiereMotorGPU
-                     ? a.t("Lanzar abre la cápsula con libkrun, en su propia ventana. Antes de la primera vez, usa «Preparar Linux». Por ahora no tiene red, carpeta compartida, esclusa ni sonido.",
-                           "Launch opens the capsule with libkrun, in its own window. Before the first time, use “Prepare Linux”. For now it has no network, shared folder, airlock or sound.")
+                     ? a.t("Lanzar abre la cápsula con libkrun, en su propia ventana, con red, carpeta compartida y esclusa. Antes de la primera vez, usa «Preparar Linux». Por ahora no tiene sonido ni portapapeles.",
+                           "Launch opens the capsule with libkrun, in its own window, with network, shared folder and airlock. Before the first time, use “Prepare Linux”. For now it has no sound or clipboard.")
                      : a.t("Lanzar usa el motor de Apple, en esta ventana, con red, sonido, carpeta compartida y esclusa.",
                            "Launch uses Apple's engine, in this window, with network, sound, shared folder and airlock."))
                     .font(.system(size: 12))
@@ -322,7 +322,13 @@ struct FormularioCapsula: View {
                         Button(a.t("Quitar", "Remove")) { borrador.rutaCompartida = nil }
                     }
                 }
-                if borrador.rutaCompartida != nil {
+                if windows {
+                    Text(a.t("Windows la conecta por la red, con «Compartir archivos» de macOS. La lista de prevuelo te dice cómo encenderlo.",
+                             "Windows connects to it over the network, with macOS File Sharing. The pre-flight checklist shows you how to turn it on."))
+                        .font(.system(size: 12))
+                        .foregroundStyle(tema.textoSuave)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if borrador.rutaCompartida != nil {
                     Toggle(a.t("Solo lectura para Linux", "Read-only for Linux"), isOn: $borrador.compartidaSoloLectura)
                         .toggleStyle(EstiloPalanca())
                     AvisoCarpetaAmplia(ruta: borrador.rutaCompartida, soloLectura: borrador.compartidaSoloLectura)

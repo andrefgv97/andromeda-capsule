@@ -14,6 +14,17 @@ final class VistaMaquina: NSView {
     /// Se llama cuando cambia el tamaño de la imagen de Linux (en pixeles). El segundo valor dice si es la primera.
     var alCambiarImagen: ((CGSize, Bool) -> Void)?
 
+    /// La esclusa de la cápsula: lo que se suelta en la ventana se copia ahí y aparece en Linux (nil: sin esclusa).
+    var esclusa: URL? {
+        didSet {
+            if esclusa != nil {
+                registerForDraggedTypes([.fileURL])
+            } else {
+                unregisterDraggedTypes()
+            }
+        }
+    }
+
     private var superficies: [IOSurface] = []
     private var siguienteSuperficie = 0
     private(set) var tamanoImagen: CGSize?
@@ -68,6 +79,36 @@ final class VistaMaquina: NSView {
 
     override var acceptsFirstResponder: Bool { true }
     override var wantsUpdateLayer: Bool { true }
+
+    // MARK: - Soltar archivos en la ventana (van a la esclusa)
+
+    private func archivos(_ arrastre: NSDraggingInfo) -> [URL] {
+        guard let esclusa else { return [] }
+        let opciones: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
+        let objetos = arrastre.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: opciones) ?? []
+        // Lo que ya está en la esclusa (o la esclusa misma) no se vuelve a copiar.
+        let dentro = esclusa.standardizedFileURL.path
+        return objetos.compactMap { $0 as? URL }.filter { url in
+            let ruta = url.standardizedFileURL.path
+            return ruta != dentro && !ruta.hasPrefix(dentro + "/")
+        }
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        archivos(sender).isEmpty ? [] : NSDragOperation.copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        archivos(sender).isEmpty ? [] : NSDragOperation.copy
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let urls = archivos(sender)
+        guard let esclusa, !urls.isEmpty else { return false }
+        Cargamento.copiar(urls, a: esclusa)
+        return true
+    }
+
     override func updateLayer() {
         // La imagen la pone refrescar(_:) en cada cuadro; aquí no se dibuja nada.
     }

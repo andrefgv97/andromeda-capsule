@@ -95,7 +95,7 @@ struct ConfigCapsula: Codable, Identifiable, Hashable {
             anchoPantalla = 1920
             altoPantalla = 1080
             rutaCompartida = nil
-            portapapeles = false
+            portapapeles = true
             esclusa = false
         } else {
             esclusa = nil

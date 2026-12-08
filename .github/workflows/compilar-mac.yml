@@ -4,9 +4,9 @@
 # - Si el número de versión de Recursos/Info.plist (CFBundleShortVersionString) aún no está en
 #   Releases, la publica ahí con su etiqueta (v1.0, v1.1…). Una etiqueta v* creada desde GitHub
 #   también publica o actualiza su versión.
-# - El motor GPU (libkrun, solo para Apple Silicon) se compila en el mismo Mac y va dentro de la app. libkrun
-#   tarda unos minutos y solo se recompila cuando cambia su receta (motor/construir-libkrun.sh); el resto del
-#   tiempo sale de la caché de GitHub.
+# - El motor GPU (libkrun, solo para Apple Silicon) se compila en el mismo Mac y va dentro de la app, con gvproxy
+#   para su red. libkrun y gvproxy solo se recompilan cuando cambia su receta (motor/construir-libkrun.sh y
+#   motor/construir-gvproxy.sh); el resto del tiempo salen de la caché de GitHub.
 # - El paquete QEMU para Mac con Intel (cápsulas de Windows 11) se arma en un Mac Intel de GitHub y va a Releases
 #   junto a la app, que lo descarga la primera vez que hace falta. También sale de la caché mientras no cambie su
 #   receta (qemu/construir-qemu.sh); su registro queda en la rama registro-qemu.
@@ -119,6 +119,28 @@ jobs:
           path: build-motor/libkrun
           key: libkrun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('motor/construir-libkrun.sh') }}
 
+      # La red del motor GPU: gvproxy (gvisor-tap-vsock, en Go). Igual que libkrun, solo se recompila cuando cambia su receta.
+      - name: Recuperar gvproxy ya compilado
+        id: gvproxy-guardado
+        uses: actions/cache/restore@v5
+        with:
+          path: build-motor/gvproxy
+          key: gvproxy-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('motor/construir-gvproxy.sh') }}
+
+      - name: Compilar gvproxy (solo cuando cambia su receta)
+        id: gvproxy
+        if: steps.gvproxy-guardado.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          motor/construir-gvproxy.sh 2>&1 | tee gvproxy.log
+
+      - name: Guardar gvproxy para las próximas compilaciones
+        if: steps.gvproxy-guardado.outputs.cache-hit != 'true' && steps.gvproxy.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: build-motor/gvproxy
+          key: gvproxy-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('motor/construir-gvproxy.sh') }}
+
       - name: Recuperar el paquete QEMU
         uses: actions/cache/restore@v5
         with:
@@ -195,15 +217,16 @@ jobs:
           RESULTADO: ${{ steps.compilar.outcome }}
           MOTOR: ${{ steps.motor.outcome }}
           LIBKRUN: ${{ steps.libkrun-guardado.outputs.cache-hit == 'true' && 'de la caché' || steps.libkrun.outcome }}
+          GVPROXY: ${{ steps.gvproxy-guardado.outputs.cache-hit == 'true' && 'de la caché' || steps.gvproxy.outcome }}
         run: |
           REGISTRO=/tmp/registro
           mkdir -p "$REGISTRO"
           if [ -f compilacion.log ]; then cp compilacion.log "$REGISTRO/"; else echo "Sin registro" > "$REGISTRO/compilacion.log"; fi
-          for extra in libkrun.log motor.log virtio-win.log; do
+          for extra in libkrun.log gvproxy.log motor.log virtio-win.log; do
             if [ -f "$extra" ]; then cp "$extra" "$REGISTRO/"; fi
           done
-          printf "resultado: %s\nmotor: %s\nlibkrun: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$MOTOR" "$LIBKRUN" \
-            "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
+          printf "resultado: %s\nmotor: %s\nlibkrun: %s\ngvproxy: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$MOTOR" \
+            "$LIBKRUN" "$GVPROXY" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
           cd "$REGISTRO"
           git init -q -b registro-compilacion
           git add -A

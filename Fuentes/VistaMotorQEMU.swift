@@ -84,8 +84,8 @@ struct NotaWindows: View {
 
     var body: some View {
         let a = ajustes
-        Text(a.t("Windows 11 usa aquí lo que trae de fábrica: disco NVMe, red, sonido, USB y un TPM 2.0. Con los controladores virtio-win, además, cambia de resolución. Todavía no hay carpeta compartida, esclusa ni portapapeles.",
-                 "Windows 11 uses what it ships with here: NVMe disk, network, sound, USB and a TPM 2.0. With the virtio-win drivers it can also change resolution. There's no shared folder, airlock or clipboard yet."))
+        Text(a.t("Windows 11 usa aquí lo que trae de fábrica: disco NVMe, red, sonido, USB y un TPM 2.0. Con virtio-win-guest-tools (en el disco de controladores), además, cambia de resolución y copia y pega texto con la Mac. La carpeta compartida va por la red, con «Compartir archivos» de macOS. Todavía no hay esclusa.",
+                 "Windows 11 uses what it ships with here: NVMe disk, network, sound, USB and a TPM 2.0. With virtio-win-guest-tools (on the drivers disc) it can also change resolution and copy and paste text with the Mac. The shared folder goes over the network, with macOS File Sharing. There's no airlock yet."))
             .font(.system(size: 12))
             .foregroundStyle(ajustes.tema.textoSuave)
             .fixedSize(horizontal: false, vertical: true)
@@ -108,16 +108,16 @@ struct EstadoControladoresWindows: View {
                 Toggle(a.t("Conectar el disco de controladores", "Attach the driver disk"), isOn: $conectado)
                     .toggleStyle(EstiloPalanca())
                 Text(conectado
-                     ? a.t("En Windows, abre la unidad virtio-win en el Explorador de archivos y ejecuta virtio-win-guest-tools. Después, la resolución se cambia en Configuración → Sistema → Pantalla.",
-                           "In Windows, open the virtio-win drive in File Explorer and run virtio-win-guest-tools. Then change the resolution in Settings → System → Display.")
+                     ? a.t("En Windows, abre la unidad virtio-win en el Explorador de archivos y ejecuta virtio-win-guest-tools. Después, la resolución se cambia en Configuración → Sistema → Pantalla, y el texto se copia y pega con la Mac.",
+                           "In Windows, open the virtio-win drive in File Explorer and run virtio-win-guest-tools. Then change the resolution in Settings → System → Display, and text copies and pastes with the Mac.")
                      : a.t("Desconectado: Windows no verá la unidad virtio-win. Los controladores que ya instalaste se quedan.",
                            "Disconnected: Windows won't see the virtio-win drive. Drivers you already installed stay."))
                     .font(.system(size: 12))
                     .foregroundStyle(tema.textoSuave)
                     .fixedSize(horizontal: false, vertical: true)
             case .faltaDescargar:
-                Text(a.t("Son los controladores de Fedora para Windows en máquinas virtuales: con ellos Windows puede cambiar de resolución. Se descargan una sola vez (\(textoTamano)), se revisan y se conectan como un segundo CD.",
-                         "Fedora's drivers for Windows in virtual machines: with them Windows can change resolution. They download once (\(textoTamano)), get checked and attach as a second CD."))
+                Text(a.t("Son los controladores de Fedora para Windows en máquinas virtuales: con ellos Windows puede cambiar de resolución y compartir el portapapeles. Se descargan una sola vez (\(textoTamano)), se revisan y se conectan como un segundo CD.",
+                         "Fedora's drivers for Windows in virtual machines: with them Windows can change resolution and share the clipboard. They download once (\(textoTamano)), get checked and attach as a second CD."))
                     .font(.system(size: 13))
                     .foregroundStyle(tema.textoSuave)
                     .fixedSize(horizontal: false, vertical: true)
@@ -227,37 +227,55 @@ struct TarjetaMotorQEMU: View {
     @EnvironmentObject var ajustes: Ajustes
     @ObservedObject var control: ControladorCapsula
     @ObservedObject private var motor = MotorQEMU.compartido
+    @ObservedObject private var carpeta = CarpetaWindows.compartida
 
     var body: some View {
         let a = ajustes
         let tema = a.tema
-        let id = control.config.id
-        VStack(alignment: .leading, spacing: 18) {
-            Rotulo(texto: a.t("En órbita · QEMU", "In orbit · QEMU"))
-            HStack(alignment: .center, spacing: 20) {
-                ParcheMision(nombre: control.config.nombre, tamano: 132)
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(a.t("Windows corre en su propia ventana", "Windows is running in its own window"))
-                        .font(tema.titulo(28))
-                        .foregroundStyle(tema.texto)
-                        .fixedSize(horizontal: false, vertical: true)
-                    TiempoMision(inicio: motor.inicio(id))
+        let c = control.config
+        let id = c.id
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Rotulo(texto: a.t("En órbita · QEMU", "In orbit · QEMU"))
+                HStack(alignment: .center, spacing: 20) {
+                    ParcheMision(nombre: c.nombre, tamano: 112)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(a.t("Windows corre en su propia ventana", "Windows is running in its own window"))
+                            .font(tema.titulo(28))
+                            .foregroundStyle(tema.texto)
+                            .fixedSize(horizontal: false, vertical: true)
+                        TiempoMision(inicio: motor.inicio(id))
+                    }
                 }
-            }
-            Text(a.t("Haz clic en la ventana de QEMU para escribir en Windows; el puntero entra y sale solo. Para apagar, usa Inicio → Apagar en Windows o el botón Apagar de aquí. Cerrar la ventana de QEMU es como desenchufar la PC.",
-                     "Click the QEMU window to type into Windows; the pointer moves in and out on its own. To shut down, use Start → Shut down in Windows or the Shut down button here. Closing the QEMU window is like unplugging the PC."))
-                .font(.system(size: 14))
-                .foregroundStyle(tema.textoSuave)
-                .fixedSize(horizontal: false, vertical: true)
-            if control.config.rutaISO != nil {
-                Text(a.t("Si la ventana dice «Press any key to boot from CD or DVD», haz clic en ella y aprieta una tecla. Cuando Windows termine de instalarse, apágalo y quita la ISO.",
-                         "If the window says “Press any key to boot from CD or DVD”, click it and press a key. When Windows finishes installing, shut it down and remove the ISO."))
-                    .font(.system(size: 13))
+                Text(a.t("Haz clic en la ventana de QEMU para escribir en Windows; el puntero entra y sale solo. Para apagar, usa Inicio → Apagar en Windows o el botón Apagar de aquí. Cerrar la ventana de QEMU es como desenchufar la PC.",
+                         "Click the QEMU window to type into Windows; the pointer moves in and out on its own. To shut down, use Start → Shut down in Windows or the Shut down button here. Closing the QEMU window is like unplugging the PC."))
+                    .font(.system(size: 14))
                     .foregroundStyle(tema.textoSuave)
                     .fixedSize(horizontal: false, vertical: true)
-                    .notaConsola()
+                if c.rutaISO != nil {
+                    Text(a.t("Si la ventana dice «Press any key to boot from CD or DVD», haz clic en ella y aprieta una tecla. Cuando Windows termine de instalarse, apágalo y quita la ISO.",
+                             "If the window says “Press any key to boot from CD or DVD”, click it and press a key. When Windows finishes installing, shut it down and remove the ISO."))
+                        .font(.system(size: 13))
+                        .foregroundStyle(tema.textoSuave)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .notaConsola()
+                }
+                if c.rutaCompartida != nil {
+                    SeccionPrevuelo(titulo: a.t("Carpeta compartida", "Shared folder"), listo: carpeta.encendido == true) {
+                        CarpetaCompartidaWindows(ruta: c.rutaCompartida)
+                    }
+                }
+                if c.portapapeles {
+                    SeccionPrevuelo(titulo: a.t("Portapapeles", "Clipboard"), listo: true) {
+                        Text(a.t("El texto que copies en la Mac se pega en Windows, y al revés. Si no pasa nada, instala virtio-win-guest-tools en Windows (en el disco de controladores) y reinícialo.",
+                                 "Text you copy on the Mac pastes in Windows, and the other way around. If nothing happens, install virtio-win-guest-tools in Windows (on the drivers disc) and restart it."))
+                            .font(.system(size: 13))
+                            .foregroundStyle(tema.textoSuave)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .panelConsola()

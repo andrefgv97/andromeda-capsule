@@ -536,6 +536,15 @@ final class MotorQEMU: NSObject, ObservableObject, URLSessionDownloadDelegate {
                 "-device", "hda-output,audiodev=sonido",
             ]
         }
+        // Copiar y pegar texto: qemu-vdagent comparte el portapapeles de la ventana de QEMU (el de la Mac) con el
+        // agente SPICE de Windows (viene en virtio-win-guest-tools), por el puerto com.redhat.spice.0.
+        if config.portapapeles {
+            lista += [
+                "-device", "virtio-serial-pci,id=serie",
+                "-chardev", "qemu-vdagent,id=vdagent,name=vdagent,clipboard=on,mouse=off",
+                "-device", "virtserialport,bus=serie.0,chardev=vdagent,name=com.redhat.spice.0",
+            ]
+        }
         return lista
     }
 

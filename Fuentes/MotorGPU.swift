@@ -115,9 +115,7 @@ final class MotorGPU: ObservableObject {
         let encabezado = "\n=== \(Date()) · Andromeda Capsule \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?") · \(config.nombre) ===\n"
         registro?.write(encabezado.data(using: .utf8) ?? Data())
 
-        let proceso = Process()
-        proceso.executableURL = MotorGPU.ejecutable
-        proceso.arguments = [
+        var argumentos = [
             "--disco", Rutas.disco(id).path,
             "--cpus", "\(config.cpus)",
             "--memoria", "\(min(config.memoriaMB, 61440))",
@@ -127,7 +125,23 @@ final class MotorGPU: ObservableObject {
             "--consola", MotorGPU.consola(id).path,
             "--candado", Rutas.candado(id).path,
             "--idioma", a.idioma.rawValue,
+            // La red con gvproxy, que viaja dentro del motor: Linux sale a internet por la red de la Mac.
+            "--red",
         ]
+        // Las mismas carpetas que con el motor de Apple, con las mismas etiquetas: lo que Linux ya monta sirve igual.
+        if let ruta = config.rutaCompartida, !ruta.isEmpty {
+            argumentos += ["--compartida", ruta]
+            if config.compartidaSoloLectura {
+                argumentos.append("--compartida-solo-lectura")
+            }
+        }
+        if config.usaEsclusa, let esclusa = Esclusa.preparar(id) {
+            argumentos += ["--esclusa", esclusa.path]
+        }
+
+        let proceso = Process()
+        proceso.executableURL = MotorGPU.ejecutable
+        proceso.arguments = argumentos
         proceso.standardInput = FileHandle.nullDevice
         if let registro {
             proceso.standardOutput = registro
@@ -200,6 +214,7 @@ final class MotorGPU: ObservableObject {
 
     private func termino(_ id: UUID, _ proceso: Process, _ control: ControladorCapsula?) {
         let mision = misiones.removeValue(forKey: id)
+        MotorGPU.cerrarRedHuerfana(proceso.processIdentifier)
         try? mision?.registro?.close()
         control?.objectWillChange.send()
         let a = Ajustes.compartidos
@@ -231,6 +246,51 @@ final class MotorGPU: ObservableObject {
             }
         }
         Sonidos.reproducir(.quindarFin)
+    }
+
+    // MARK: - La red (gvproxy)
+
+    /// El motor arranca gvproxy y lo cierra al terminar. Si al motor lo cerraron de golpe (Abortar, por ejemplo),
+    /// gvproxy se queda solo: aquí se cierra con el número que dejó anotado junto al del motor.
+    static func cerrarRedHuerfana(_ pidMotor: Int32) {
+        guard pidMotor > 0 else { return }
+        let temporal = NSTemporaryDirectory() as NSString
+        let base = temporal.appendingPathComponent("acg-\(pidMotor)-red")
+        let archivoPID = base + ".pid"
+        guard FileManager.default.fileExists(atPath: archivoPID) else { return }
+        if let texto = try? String(contentsOfFile: archivoPID, encoding: .utf8),
+           let pid = Int32(texto.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 1,
+           nombreDeProceso(pid) == "gvproxy" {
+            kill(pid, SIGTERM)
+        }
+        unlink(archivoPID)
+        unlink(base + ".sock")
+        unlink(temporal.appendingPathComponent("krun-net-\(pidMotor)-0.sock"))
+    }
+
+    /// Al abrir la app: cierra los gvproxy que quedaron de motores que ya no están (los de cápsulas que siguen
+    /// encendidas en su ventana se respetan).
+    static func limpiarRedesHuerfanas() {
+        DispatchQueue.global(qos: .utility).async {
+            let temporal = NSTemporaryDirectory()
+            let nombres = (try? FileManager.default.contentsOfDirectory(atPath: temporal)) ?? []
+            for nombre in nombres where nombre.hasPrefix("acg-") && nombre.hasSuffix("-red.pid") {
+                guard let pidMotor = Int32(nombre.dropFirst(4).dropLast(8)) else { continue }
+                if nombreDeProceso(pidMotor) == "motor-gpu" { continue }
+                cerrarRedHuerfana(pidMotor)
+            }
+        }
+    }
+
+    /// El nombre corto de un proceso (el de su ejecutable), o nil si ya no existe.
+    static func nombreDeProceso(_ pid: Int32) -> String? {
+        var info = kinfo_proc()
+        var tamano = MemoryLayout<kinfo_proc>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+        guard sysctl(&mib, UInt32(mib.count), &info, &tamano, nil, 0) == 0, tamano > 0 else { return nil }
+        return withUnsafeBytes(of: info.kp_proc.p_comm) { bytes in
+            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+        }
     }
 }
 

@@ -74,6 +74,13 @@ struct Opciones {
     var consola: String?
     var candado = ""
     var detallado = false
+    /// La carpeta de la Mac que Linux ve con la etiqueta «compartida» (la misma que con el motor de Apple).
+    var compartida: String?
+    var compartidaSoloLectura = false
+    /// La esclusa de la cápsula, con la etiqueta «esclusa»: lo que se suelta en la ventana se copia ahí.
+    var esclusa: String?
+    /// Red con gvproxy (DHCP y DNS; Linux recibe 192.168.127.2).
+    var red = false
 
     static func leer(_ argumentos: [String]) throws -> Opciones {
         var opciones = Opciones()
@@ -103,6 +110,10 @@ struct Opciones {
             case "--candado": opciones.candado = try valor()
             case "--idioma": Idioma.ingles = try valor() == "en"
             case "--detallado": opciones.detallado = true
+            case "--compartida": opciones.compartida = try valor()
+            case "--compartida-solo-lectura": opciones.compartidaSoloLectura = true
+            case "--esclusa": opciones.esclusa = try valor()
+            case "--red": opciones.red = true
             default: throw FallaMotor.opcion("No conozco la opción \(argumentos[indice]).")
             }
             indice += 1
@@ -120,6 +131,15 @@ struct Opciones {
         if opciones.candado.isEmpty {
             opciones.candado = (opciones.disco as NSString).deletingLastPathComponent + "/motor.candado"
         }
+        // Una carpeta que ya no está (un disco desconectado, por ejemplo) no impide arrancar: solo no se comparte.
+        if let compartida = opciones.compartida, !Opciones.esCarpeta(compartida) {
+            Registro.escribir("No encuentro la carpeta compartida \(compartida): Linux no la verá esta vez.")
+            opciones.compartida = nil
+        }
+        if let esclusa = opciones.esclusa, !Opciones.esCarpeta(esclusa) {
+            Registro.escribir("No encuentro la esclusa \(esclusa): Linux no la verá esta vez.")
+            opciones.esclusa = nil
+        }
         guard (1...255).contains(opciones.cpus) else { throw FallaMotor.opcion("--cpus va de 1 a 255.") }
         // libkrun reserva el resto del espacio de direcciones (64 GB menos 2) para la memoria de video.
         guard (512...61440).contains(opciones.memoriaMB) else { throw FallaMotor.opcion("--memoria va de 512 a 61440 MB.") }
@@ -127,6 +147,128 @@ struct Opciones {
             throw FallaMotor.opcion("La resolución \(opciones.ancho)×\(opciones.alto) no sirve.")
         }
         return opciones
+    }
+
+    static func esCarpeta(_ ruta: String) -> Bool {
+        var carpeta: ObjCBool = false
+        return FileManager.default.fileExists(atPath: ruta, isDirectory: &carpeta) && carpeta.boolValue
+    }
+}
+
+/// La red de la cápsula: gvproxy (de gvisor-tap-vsock), que viaja junto al motor, hace de enrutador con DHCP y DNS
+/// y sale a internet por la red de la Mac. libkrun le habla por un socket unixgram, igual que vfkit y krunkit.
+enum Red {
+    /// La dirección física que gvproxy le reserva a 192.168.127.2. Cada cápsula tiene su propio gvproxy, así que no
+    /// chocan entre ellas.
+    static let mac: [UInt8] = [0x5a, 0x94, 0xef, 0xe4, 0x0c, 0xee]
+    private static var proceso: Process?
+    private static var socketActual = ""
+
+    static var ejecutable: URL {
+        Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/gvproxy")
+    }
+
+    /// El socket y el archivo con el PID de gvproxy, en la carpeta temporal y con el PID del motor: si el motor se
+    /// cierra de golpe, la app los encuentra con ese número y cierra el gvproxy que quedó solo.
+    static func rutas(_ pidMotor: Int32) -> (socket: String, pid: String) {
+        let base = (NSTemporaryDirectory() as NSString).appendingPathComponent("acg-\(pidMotor)-red")
+        return (base + ".sock", base + ".pid")
+    }
+
+    /// Arranca gvproxy y espera su socket (unos segundos como mucho). Devuelve la ruta del socket.
+    static func arrancar() throws -> String {
+        guard FileManager.default.isExecutableFile(atPath: ejecutable.path) else {
+            throw FallaMotor.opcion("Falta gvproxy dentro del motor.")
+        }
+        let rutas = rutas(getpid())
+        unlink(rutas.socket)
+        let gvproxy = Process()
+        gvproxy.executableURL = ejecutable
+        gvproxy.arguments = ["-listen-vfkit", "unixgram://" + rutas.socket, "-ssh-port", "-1", "-pid-file", rutas.pid]
+        gvproxy.standardInput = FileHandle.nullDevice
+        gvproxy.standardOutput = FileHandle.standardError
+        gvproxy.standardError = FileHandle.standardError
+        try gvproxy.run()
+        proceso = gvproxy
+        socketActual = rutas.socket
+        // libkrun termina el proceso con exit() cuando Linux se apaga: entonces se cierra gvproxy.
+        _ = atexit { Red.detener() }
+        for _ in 0..<100 {
+            if FileManager.default.fileExists(atPath: rutas.socket) {
+                Registro.escribir("Red lista: gvproxy \(gvproxy.processIdentifier).")
+                return rutas.socket
+            }
+            if !gvproxy.isRunning { break }
+            usleep(50_000)
+        }
+        detener()
+        throw FallaMotor.opcion("gvproxy no abrió su socket de red.")
+    }
+
+    static func detener() {
+        if let proceso, proceso.isRunning {
+            proceso.terminate()
+        }
+        proceso = nil
+        if !socketActual.isEmpty {
+            unlink(socketActual)
+        }
+        unlink(rutas(getpid()).pid)
+        // El otro extremo, el que libkrun abre en la carpeta temporal con el PID del motor.
+        unlink((NSTemporaryDirectory() as NSString).appendingPathComponent("krun-net-\(getpid())-0.sock"))
+    }
+}
+
+/// Lo que se suelta en la ventana del motor: se copia a la esclusa de la cápsula, abierto para el usuario de Linux
+/// (que tiene otro número de usuario), con «nombre 2», «nombre 3»… si ya existe.
+enum Cargamento {
+    static func copiar(_ urls: [URL], a carpeta: URL) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let fm = FileManager.default
+            for origen in urls {
+                let destino = nombreLibre(origen.lastPathComponent, en: carpeta)
+                do {
+                    try fm.copyItem(at: origen, to: destino)
+                    abrirPermisos(destino)
+                    Registro.escribir("Esclusa: llegó «\(destino.lastPathComponent)».")
+                } catch {
+                    Registro.escribir("Esclusa: no pude copiar «\(origen.lastPathComponent)»: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    private static func nombreLibre(_ nombre: String, en carpeta: URL) -> URL {
+        let fm = FileManager.default
+        var candidato = carpeta.appendingPathComponent(nombre)
+        let completo = nombre as NSString
+        var numero = 2
+        while fm.fileExists(atPath: candidato.path) {
+            let base = completo.deletingPathExtension
+            let tipo = completo.pathExtension
+            candidato = carpeta.appendingPathComponent(tipo.isEmpty ? "\(base) \(numero)" : "\(base) \(numero).\(tipo)")
+            numero += 1
+        }
+        return candidato
+    }
+
+    private static func abrirPermisos(_ url: URL) {
+        let fm = FileManager.default
+        func abrir(_ ruta: String) {
+            guard let atributos = try? fm.attributesOfItem(atPath: ruta),
+                  let tipo = atributos[.type] as? FileAttributeType,
+                  let permisos = atributos[.posixPermissions] as? NSNumber else { return }
+            if tipo == .typeDirectory {
+                try? fm.setAttributes([.posixPermissions: 0o777], ofItemAtPath: ruta)
+            } else if tipo == .typeRegular {
+                try? fm.setAttributes([.posixPermissions: permisos.intValue | 0o666], ofItemAtPath: ruta)
+            }
+        }
+        abrir(url.path)
+        guard let recorrido = fm.enumerator(atPath: url.path) else { return }
+        for case let relativa as String in recorrido {
+            abrir(url.appendingPathComponent(relativa).path)
+        }
     }
 }
 
@@ -193,6 +335,33 @@ final class Maquina {
         try tableta.conectar(contexto)
 
         try revisar(krun_add_disk2(contexto, "andromeda", opciones.disco, ANDROMEDA_DISCO_RAW, false), "krun_add_disk2")
+
+        // Carpetas con las mismas etiquetas que el motor de Apple: lo que Linux ya monta (la esclusa en fstab, el
+        // comando de la carpeta compartida) sirve igual con los dos motores.
+        if let compartida = opciones.compartida {
+            try revisar(krun_add_virtiofs3(contexto, "compartida", compartida, 0, opciones.compartidaSoloLectura),
+                        "krun_add_virtiofs3 (compartida)")
+        }
+        if let esclusa = opciones.esclusa {
+            try revisar(krun_add_virtiofs3(contexto, "esclusa", esclusa, 0, false), "krun_add_virtiofs3 (esclusa)")
+        }
+        // Sin red Linux arranca igual: el motivo queda en el registro.
+        var conRed = false
+        if opciones.red {
+            do {
+                let socket = try Red.arrancar()
+                var mac = Red.mac
+                let resultado = krun_add_net_unixgram(contexto, socket, -1, &mac, ANDROMEDA_RED_RASGOS, ANDROMEDA_RED_VFKIT)
+                if resultado == 0 {
+                    conRed = true
+                } else {
+                    Red.detener()
+                    Registro.escribir("Linux arranca sin red: \(FallaMotor.libkrun("krun_add_net_unixgram", resultado))")
+                }
+            } catch {
+                Registro.escribir("Linux arranca sin red: \(error)")
+            }
+        }
         try revisar(krun_disable_implicit_vsock(contexto), "krun_disable_implicit_vsock")
         if let consola = opciones.consola {
             try revisar(krun_set_console_output(contexto, consola), "krun_set_console_output")
@@ -205,7 +374,9 @@ final class Maquina {
         } else {
             Registro.escribir("Sin orden de apagado: \(FallaMotor.libkrun("krun_get_shutdown_eventfd", descriptor))")
         }
-        Registro.escribir("Máquina lista: \(opciones.cpus) CPU, \(opciones.memoriaMB) MB, \(opciones.ancho)×\(opciones.alto), disco \(opciones.disco)")
+        Registro.escribir("Máquina lista: \(opciones.cpus) CPU, \(opciones.memoriaMB) MB, \(opciones.ancho)×\(opciones.alto), disco \(opciones.disco)"
+                          + (conRed ? ", red" : "") + (opciones.compartida != nil ? ", carpeta compartida" : "")
+                          + (opciones.esclusa != nil ? ", esclusa" : ""))
     }
 
     /// Arranca la máquina en su propio hilo. Si todo sale bien, ese hilo no regresa: libkrun termina el proceso
@@ -270,7 +441,25 @@ enum Comprobacion {
         let contexto = krun_create_ctx()
         print("  contexto de libkrun: \(contexto >= 0 ? "sí" : "NO (\(contexto))")")
         if contexto >= 0 {
-            _ = krun_free_ctx(UInt32(contexto))
+            // Carpetas y red: libkrun acepta las dos carpetas y la tarjeta de red, y gvproxy abre su socket.
+            let id = UInt32(contexto)
+            let carpeta = NSTemporaryDirectory()
+            let compartida = krun_add_virtiofs3(id, "compartida", carpeta, 0, true)
+            let esclusa = krun_add_virtiofs3(id, "esclusa", carpeta, 0, false)
+            print("  carpetas compartidas (virtiofs): \(compartida == 0 && esclusa == 0 ? "sí" : "NO (\(compartida), \(esclusa))")")
+            if compartida != 0 || esclusa != 0 { bien = false }
+            do {
+                let socket = try Red.arrancar()
+                var mac = Red.mac
+                let red = krun_add_net_unixgram(id, socket, -1, &mac, ANDROMEDA_RED_RASGOS, ANDROMEDA_RED_VFKIT)
+                print("  red con gvproxy: \(red == 0 ? "sí" : "NO (\(red))")")
+                if red != 0 { bien = false }
+            } catch {
+                print("  red con gvproxy: NO (\(error))")
+                bien = false
+            }
+            Red.detener()
+            _ = krun_free_ctx(id)
         } else {
             bien = false
         }

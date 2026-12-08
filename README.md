@@ -9,8 +9,8 @@ Máquinas virtuales Linux nativas para Mac, con la estética de una sala de cont
 ## Lo que trae
 
 - **Se actualiza sola:** descarga, revisa e instala las versiones nuevas de Releases sin reinstalar a mano.
-- **Windows 11 (Mac con Intel y macOS 15 o más nuevo):** cápsulas de Windows que corren con [QEMU](https://www.qemu.org) en su propia ventana (con nombre e ícono propios en el Dock), con UEFI compatible con Arranque seguro y TPM 2.0. QEMU se descarga la primera vez que se usa, y los controladores virtio-win con un botón.
-- **Motor GPU (experimental, Mac con Apple Silicon y macOS 15 o más nuevo):** arranca una cápsula con [libkrun](https://github.com/containers/libkrun) en vez del hipervisor de Apple, en su propia ventana, con una tarjeta de video virtual que puede llevar los gráficos 3D de Linux (Vulkan, con Venus) a la GPU de la Mac.
+- **Windows 11 (Mac con Intel y macOS 15 o más nuevo):** cápsulas de Windows que corren con [QEMU](https://www.qemu.org) en su propia ventana (con nombre e ícono propios en el Dock), con UEFI compatible con Arranque seguro y TPM 2.0, portapapeles de texto y una carpeta de la Mac por la red. QEMU se descarga la primera vez que se usa, y los controladores virtio-win con un botón.
+- **Motor GPU (experimental, Mac con Apple Silicon y macOS 15 o más nuevo):** arranca una cápsula con [libkrun](https://github.com/containers/libkrun) en vez del hipervisor de Apple, en su propia ventana, con una tarjeta de video virtual que puede llevar los gráficos 3D de Linux (Vulkan, con Venus) a la GPU de la Mac, red, carpeta compartida y esclusa.
 - **Cápsulas Linux** con arranque EFI desde una ISO, disco disperso (crece conforme lo llenas), red, sonido, portapapeles compartido y carpeta compartida.
 - **Cápsulas en discos externos:** al crear una cápsula eliges dónde se guarda (por ejemplo, un SSD externo) y corre desde ahí sin ocupar espacio en tu Mac. Si el disco no está conectado, la cápsula aparece como «Disco desconectado» hasta que lo conectes.
 - **Esclusa de carga:** arrastra archivos del Finder sobre la pantalla de la cápsula y aparecen dentro de Linux; lo que Linux guarda en su carpeta Esclusa llega a una bandeja de la app, lista para arrastrarla al Finder.
@@ -55,7 +55,7 @@ Otras opciones:
 
 - `./construir.sh`: compila y deja la app en `build/` sin instalarla.
 - `./construir.sh --universal`: una sola app que corre en Mac con Apple Silicon y con Intel.
-- En una Mac con Apple Silicon, `motor/construir-libkrun.sh` y luego `motor/construir-motor.sh` compilan el motor GPU; desde entonces `./construir.sh` lo mete en la app. Necesita Homebrew y rustup.
+- En una Mac con Apple Silicon, `motor/construir-libkrun.sh`, `motor/construir-gvproxy.sh` y luego `motor/construir-motor.sh` compilan el motor GPU; desde entonces `./construir.sh` lo mete en la app. Necesita Homebrew y rustup (y Go, que el guion de gvproxy instala con Homebrew).
 
 El script firma la app en tu Mac con el permiso `com.apple.security.virtualization`. No hace falta cuenta de desarrollador para usarla en tu propio Mac.
 
@@ -88,9 +88,11 @@ if command -v dracut > /dev/null; then echo 'hostonly="no"' | sudo tee /etc/drac
 
 Lo que hay en esta primera etapa: arranque EFI desde el disco de la cápsula, la pantalla de Linux en una ventana (con pantalla completa), el teclado completo (también ⌘) y el puntero como tableta, sin capturarlo. Linux se apaga desde su menú, con **Apagar** en la consola o cerrando la ventana; si no responde, la ventana ofrece forzarlo y la consola tiene ABORTAR. Un reinicio de Linux vuelve a lanzar el motor solo. Lo que dice el motor queda en `~/Library/Logs/Andromeda Capsule/`.
 
-Lo que falta: red, carpeta compartida, esclusa, sonido y portapapeles, y Mesa con Venus dentro de Linux para que la aceleración 3D se use de verdad. Mientras una cápsula corre con un motor, el otro no puede abrir su disco: los dos lo tienen bajo un candado (`motor.candado`, dentro de la cápsula).
+**Red, carpeta compartida y esclusa:** el motor arranca su propio [gvproxy](https://github.com/containers/gvisor-tap-vsock) (v0.8.9, el de Podman), que le da a Linux DHCP, DNS y salida a internet por la red de la Mac; libkrun le habla por un socket unixgram en modo vfkit. La carpeta compartida y la esclusa van por virtiofs con las mismas etiquetas que con el motor de Apple (`compartida` y `esclusa`), así que lo que Linux ya monta sirve con los dos motores. Lo que sueltas sobre la ventana del motor se copia a la esclusa. Si el motor se cierra de golpe, la app cierra el gvproxy que quedó solo.
 
-El motor es una app aparte dentro de la principal (`Contents/Helpers/Motor GPU.app`, firmada con el permiso `com.apple.security.hypervisor`). `motor/construir-libkrun.sh` compila libkrun 1.19.8 y junta sus bibliotecas (virglrenderer, libepoxy, MoltenVK) y el firmware EFI de krunkit; `motor/construir-motor.sh` compila el motor y comprueba que cargue. Las licencias de cada pieza van dentro del motor, en `Resources/LICENCIAS` y `Resources/AVISOS.txt`.
+Lo que falta: sonido y portapapeles, y Mesa con Venus dentro de Linux para que la aceleración 3D se use de verdad. Mientras una cápsula corre con un motor, el otro no puede abrir su disco: los dos lo tienen bajo un candado (`motor.candado`, dentro de la cápsula).
+
+El motor es una app aparte dentro de la principal (`Contents/Helpers/Motor GPU.app`, firmada con el permiso `com.apple.security.hypervisor`). `motor/construir-libkrun.sh` compila libkrun 1.19.8 y junta sus bibliotecas (virglrenderer, libepoxy, MoltenVK) y el firmware EFI de krunkit; `motor/construir-gvproxy.sh` compila gvproxy (Go, sin cgo) con las licencias de sus módulos; `motor/construir-motor.sh` compila el motor, mete gvproxy en `Contents/MacOS` y comprueba que todo cargue, que gvproxy abra su socket y que libkrun acepte la red y las dos carpetas. Las licencias de cada pieza van dentro del motor, en `Resources/LICENCIAS` y `Resources/AVISOS.txt`.
 
 ## Windows 11 (Mac con Intel)
 
@@ -103,11 +105,21 @@ En una Mac con Intel y macOS 15 Sequoia o más nuevo, al crear una cápsula apar
 
 Lo que ve Windows, todo con sus propios controladores: disco NVMe, red Intel e1000e, sonido HDA, USB 3 con tableta (el puntero entra y sale sin capturarse), video virtio-vga con la resolución elegida y un TPM 2.0 de [swtpm](https://github.com/stefanberger/swtpm). El firmware es el OVMF de Debian, compatible con Arranque seguro (sin llaves cargadas). **Apagar** manda el botón de encendido por QMP; ABORTAR cierra QEMU.
 
-**Controladores:** en la lista de prevuelo, **Descargar controladores** baja el ISO de [virtio-win](https://github.com/virtio-win/virtio-win-pkg-scripts) de Fedora (la versión fijada en `qemu/virtio-win.txt`; la compilación mide su tamaño y su SHA-256 con `qemu/medir-virtio-win.py` y los anota en la app) y lo conecta como un segundo CD. Dentro de Windows, ejecuta `virtio-win-guest-tools` desde esa unidad para poder cambiar la resolución.
+**Controladores:** en la lista de prevuelo, **Descargar controladores** baja el ISO de [virtio-win](https://github.com/virtio-win/virtio-win-pkg-scripts) de Fedora (la versión fijada en `qemu/virtio-win.txt`; la compilación mide su tamaño y su SHA-256 con `qemu/medir-virtio-win.py` y los anota en la app) y lo conecta como un segundo CD. Dentro de Windows, ejecuta `virtio-win-guest-tools` desde esa unidad para poder cambiar la resolución y compartir el portapapeles.
 
 **Dock y Touch Bar:** QEMU va dentro de `Windows.app` (identificador `com.andromedaphantom.capsule.windows`, ícono en `qemu/Windows.icns`). En una MacBook con Touch Bar, el interruptor «F1–F12 en la Touch Bar mientras usas Windows» escribe ese identificador en el ajuste de macOS «Teclas de función» (`com.apple.touchbar.agent`, `PresentationModePerApp`) y reinicia el agente de la Touch Bar.
 
-Lo que falta: carpeta compartida, esclusa y portapapeles.
+**Portapapeles:** con «Copiar y pegar texto entre Mac y Windows» (Integración), QEMU agrega su agente `qemu-vdagent` en un puerto virtio-serial `com.redhat.spice.0`; dentro de Windows lo atiende el agente SPICE que instala `virtio-win-guest-tools`. Pasa texto en los dos sentidos. El paquete QEMU se compila con los encabezados de spice-protocol (sin el servidor SPICE).
+
+**Carpeta compartida:** QEMU no tiene carpetas compartidas que Windows entienda sin programas extra, así que va por la red. En la red de QEMU la Mac es `10.0.2.2`; con «Compartir archivos» de macOS encendido (SMB), la carpeta agregada en Ajustes → Compartir y tu cuenta marcada en «Compartir archivos de Windows», en Windows basta con:
+
+```
+net use Z: "\\10.0.2.2\<carpeta>" /user:<tu usuario de la Mac> /persistent:yes
+```
+
+La lista de prevuelo revisa si «Compartir archivos» está encendido (si la Mac contesta en su puerto 445) y te da el comando ya escrito. Ojo: «Compartir archivos» también deja ver la carpeta a las computadoras de tu red que tengan tu contraseña.
+
+Lo que falta: la esclusa.
 
 El paquete se arma en GitHub con `qemu/construir-qemu.sh`: compila QEMU 10.2.1 solo para x86_64 con HVF y Cocoa, junta sus bibliotecas de Homebrew, firma `qemu-system-x86_64` con el permiso `com.apple.security.hypervisor` y arranca OVMF en una prueba. Las licencias van en `LICENCIAS/` y `FUENTES.txt` dice de dónde sale el código de cada pieza.
 
@@ -160,4 +172,4 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
 
-Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, F1–F12 on the Touch Bar), an experimental GPU engine on Apple silicon (selectable per capsule), one-click capsule duplication (libkrun with virtio-gpu and Venus, in its own window), EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Apple silicon only), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux, self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.

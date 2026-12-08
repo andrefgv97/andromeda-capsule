@@ -33,8 +33,8 @@ struct BotonesMotorGPU: View {
                 }
                 .buttonStyle(EstiloBotonConsola(tono: .normal))
                 .disabled(biblioteca.trabajando != nil || control.desconectada)
-                .help(a.t("Lanza esta vez con el motor de Apple, en esta ventana: con red, sonido, carpeta compartida y esclusa.",
-                          "Launches this time on Apple's engine, in this window: with network, sound, shared folder and airlock."))
+                .help(a.t("Lanza esta vez con el motor de Apple, en esta ventana: con sonido, portapapeles y la opción de suspender.",
+                          "Launches this time on Apple's engine, in this window: with sound, clipboard and the option to suspend."))
             } else {
                 Button(a.t("Lanzar con GPU", "Launch with GPU")) {
                     motor.lanzar(control)
@@ -93,31 +93,73 @@ struct TarjetaMotorGPU: View {
     var body: some View {
         let a = ajustes
         let tema = a.tema
-        let id = control.config.id
-        VStack(alignment: .leading, spacing: 18) {
-            Rotulo(texto: a.t("En órbita · motor GPU", "In orbit · GPU engine"))
-            HStack(alignment: .center, spacing: 20) {
-                ParcheMision(nombre: control.config.nombre, tamano: 132)
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(a.t("Linux corre en su propia ventana", "Linux is running in its own window"))
-                        .font(tema.titulo(28))
-                        .foregroundStyle(tema.texto)
-                        .fixedSize(horizontal: false, vertical: true)
-                    TiempoMision(inicio: motor.inicio(id))
+        let c = control.config
+        let id = c.id
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Rotulo(texto: a.t("En órbita · motor GPU", "In orbit · GPU engine"))
+                HStack(alignment: .center, spacing: 20) {
+                    ParcheMision(nombre: c.nombre, tamano: 112)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(a.t("Linux corre en su propia ventana", "Linux is running in its own window"))
+                            .font(tema.titulo(28))
+                            .foregroundStyle(tema.texto)
+                            .fixedSize(horizontal: false, vertical: true)
+                        TiempoMision(inicio: motor.inicio(id))
+                    }
                 }
+                Text(a.t("El motor GPU arranca la cápsula con libkrun y le da a Linux una tarjeta de video que puede llevar sus gráficos 3D (Vulkan) a la GPU de la Mac. Haz clic en esa ventana para escribir en Linux: el teclado y el puntero pasan directo.",
+                         "The GPU engine boots the capsule with libkrun and gives Linux a video card that can send its 3D graphics (Vulkan) to the Mac's GPU. Click that window to type into Linux: the keyboard and pointer go straight through."))
+                    .font(.system(size: 14))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+                SeccionPrevuelo(titulo: a.t("Red", "Network"), listo: true) {
+                    Text(a.t("Linux sale a internet por la red de tu Mac: recibe su dirección (192.168.127.2) solo, como con el motor normal.",
+                             "Linux reaches the internet through your Mac's network: it gets its address (192.168.127.2) on its own, as with the normal engine."))
+                        .font(.system(size: 13))
+                        .foregroundStyle(tema.textoSuave)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                SeccionPrevuelo(titulo: a.t("Carpeta compartida", "Shared folder"), listo: c.rutaCompartida != nil) {
+                    if let ruta = c.rutaCompartida {
+                        Text(ruta)
+                            .font(.system(size: 13))
+                            .foregroundStyle(tema.texto)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if c.compartidaSoloLectura {
+                            Text(a.t("Solo lectura para Linux.", "Read-only for Linux."))
+                                .font(.system(size: 12))
+                                .foregroundStyle(tema.textoSuave)
+                        }
+                        ComandoMontaje(conTitulo: false)
+                    } else {
+                        Text(a.t("Ninguna carpeta de tu Mac está a la vista de Linux. Se elige en la lista de prevuelo, con la cápsula apagada.",
+                                 "No folder from your Mac is visible to Linux. Choose one in the pre-flight checklist while the capsule is off."))
+                            .font(.system(size: 13))
+                            .foregroundStyle(tema.textoSuave)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                SeccionPrevuelo(titulo: a.t("Esclusa de carga", "Cargo airlock"), listo: c.usaEsclusa) {
+                    if c.usaEsclusa {
+                        ContenidoEsclusa(control: control, altoLista: 120, conTitulo: false)
+                    } else {
+                        Text(a.t("Desconectada en esta cápsula. Se conecta en Integración, con la cápsula apagada.",
+                                 "Disconnected for this capsule. Connect it under Integration while the capsule is off."))
+                            .font(.system(size: 13))
+                            .foregroundStyle(tema.textoSuave)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Text(a.t("Mientras tanto, esta cápsula no se puede lanzar con el motor normal ni cambiar de ajustes: los dos motores no pueden usar el mismo disco a la vez. El motor GPU todavía no tiene sonido ni portapapeles.",
+                         "Meanwhile this capsule can't be launched with the normal engine or have its settings changed: both engines can't use the same disk at once. The GPU engine has no sound or clipboard yet."))
+                    .font(.system(size: 13))
+                    .foregroundStyle(tema.textoSuave)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .notaConsola()
             }
-            Text(a.t("El motor GPU arranca la cápsula con libkrun y le da a Linux una tarjeta de video que puede llevar sus gráficos 3D (Vulkan) a la GPU de la Mac. Haz clic en esa ventana para escribir en Linux: el teclado y el puntero pasan directo.",
-                     "The GPU engine boots the capsule with libkrun and gives Linux a video card that can send its 3D graphics (Vulkan) to the Mac's GPU. Click that window to type into Linux: the keyboard and pointer go straight through."))
-                .font(.system(size: 14))
-                .foregroundStyle(tema.textoSuave)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(a.t("Mientras tanto, esta cápsula no se puede lanzar con el motor normal ni cambiar de ajustes: los dos motores no pueden usar el mismo disco a la vez. Por ahora el motor GPU no tiene red, carpeta compartida, esclusa, sonido ni portapapeles.",
-                     "Meanwhile this capsule can't be launched with the normal engine or have its settings changed: both engines can't use the same disk at once. For now the GPU engine has no network, shared folder, airlock, sound or clipboard."))
-                .font(.system(size: 13))
-                .foregroundStyle(tema.textoSuave)
-                .fixedSize(horizontal: false, vertical: true)
-                .notaConsola()
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .panelConsola()
@@ -154,8 +196,8 @@ struct HojaMotorGPU: View {
             .padding(.top, 20)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(a.t("El motor GPU arranca la cápsula con libkrun en vez del motor de Apple. Linux recibe una tarjeta de video que puede llevar sus gráficos 3D a la GPU de la Mac. Esta primera versión prueba lo básico: que Linux arranque, se vea y responda al teclado y al puntero. La aceleración 3D dentro de Linux llega en la siguiente.",
-                             "The GPU engine boots the capsule with libkrun instead of Apple's engine. Linux gets a video card that can send its 3D graphics to the Mac's GPU. This first version tests the basics: that Linux boots, shows up and responds to the keyboard and pointer. 3D acceleration inside Linux comes in the next one."))
+                    Text(a.t("El motor GPU arranca la cápsula con libkrun en vez del motor de Apple. Linux recibe una tarjeta de video que puede llevar sus gráficos 3D a la GPU de la Mac, y también red, la carpeta compartida y la esclusa de carga (las mismas que con el motor normal). Todavía no tiene sonido ni portapapeles, y la aceleración 3D dentro de Linux llega en la siguiente versión.",
+                             "The GPU engine boots the capsule with libkrun instead of Apple's engine. Linux gets a video card that can send its 3D graphics to the Mac's GPU, plus network, the shared folder and the cargo airlock (the same ones as with the normal engine). It has no sound or clipboard yet, and 3D acceleration inside Linux comes in the next version."))
                         .font(.system(size: 14))
                         .foregroundStyle(tema.textoSuave)
                         .fixedSize(horizontal: false, vertical: true)
@@ -208,8 +250,8 @@ struct HojaMotorGPU: View {
                 comando: nil),
             VistaTutorial.Paso(
                 titulo: a.t("Pulsa Lanzar con GPU", "Press Launch with GPU"),
-                texto: a.t("Linux se abre en una ventana aparte. Haz clic en ella para escribir: todo el teclado va a Linux, también ⌘. La primera vez tarda un poco más en mostrar imagen. Si en dos minutos sigue en negro, revisa el paso 2.",
-                           "Linux opens in a separate window. Click it to type: the whole keyboard goes to Linux, ⌘ included. The first time it takes a little longer to show a picture. If it's still black after two minutes, check step 2."),
+                texto: a.t("Linux se abre en una ventana aparte. Haz clic en ella para escribir: todo el teclado va a Linux, también ⌘. Suelta archivos sobre ella para mandarlos a la esclusa. La primera vez tarda un poco más en mostrar imagen. Si en dos minutos sigue en negro, revisa el paso 2.",
+                           "Linux opens in a separate window. Click it to type: the whole keyboard goes to Linux, ⌘ included. Drop files on it to send them to the airlock. The first time it takes a little longer to show a picture. If it's still black after two minutes, check step 2."),
                 comando: nil),
             VistaTutorial.Paso(
                 titulo: a.t("Para apagar", "To shut down"),

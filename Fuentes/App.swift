@@ -43,6 +43,8 @@ final class DelegadoApp: NSObject, NSApplicationDelegate {
         } else {
             Actualizador.compartido.arrancar()
         }
+        // La red de los motores GPU que se cerraron de golpe la vez pasada.
+        MotorGPU.limpiarRedesHuerfanas()
         // Si la app sigue en pie a los pocos segundos, el arranque fue sano.
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
             Ajustes.arranqueSano()
