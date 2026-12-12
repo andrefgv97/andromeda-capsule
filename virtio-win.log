@@ -1,0 +1,3 @@
+Paquete QEMU: {'archivo': 'Andromeda-Capsule-QEMU-x86_64.zip', 'sha256': 'd9b61c8efd75bcdac8b9b24b0680eda2054b47d3763049bb93e662d3c0ac0b30', 'tamano': 14145812, 'version': '10.2.1-3'}
+Paquete QEMU para Apple Silicon: {'archivo': 'Andromeda-Capsule-QEMU-arm64.zip', 'sha256': 'b1c5d8e30723722cff7f018194e1700c125ccb74d16d489c32c69c3756d80b1c', 'tamano': 15127331, 'version': '10.2.1-arm1'}
+Controladores virtio-win: {'url': 'https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.285-1/virtio-win-0.1.285.iso', 'sha256': 'e14cf2b94492c3e925f0070ba7fdfedeb2048c91eea9c5a5afb30232a3976331', 'tamano': 789645312, 'version': '0.1.285'}

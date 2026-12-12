@@ -1,0 +1,6 @@
+resultado: success
+motor: success
+libkrun: de la caché
+gvproxy: de la caché
+commit: 68b191d87b8c11a2a6b04761c715ea9441934e76
+fecha: Sat Dec 12 14:14:02 UTC 2026

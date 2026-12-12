@@ -1,0 +1,33 @@
+Compilando el motor GPU…
+build-motor/Motor GPU.app/Contents/Frameworks/libepoxy.0.dylib: replacing existing signature
+build-motor/Motor GPU.app/Contents/Frameworks/libkrun.1.dylib: replacing existing signature
+build-motor/Motor GPU.app/Contents/Frameworks/libMoltenVK.dylib: replacing existing signature
+build-motor/Motor GPU.app/Contents/Frameworks/libvirglrenderer.1.dylib: replacing existing signature
+build-motor/Motor GPU.app/Contents/MacOS/gvproxy: replacing existing signature
+build-motor/Motor GPU.app: replacing existing signature
+build-motor/Motor GPU.app: valid on disk
+build-motor/Motor GPU.app: satisfies its Designated Requirement
+Permisos del motor:
+[Dict]
+	[Key] com.apple.security.cs.disable-library-validation
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.hypervisor
+	[Value]
+		[Bool] true
+time="2026-12-12T14:11:58Z" level=info msg="gvproxy version v0.0.0-20260511094302-9cfc86f66679"
+time="2026-12-12T14:11:58Z" level=info msg="waiting for clients..."
+[motor 14:11:58] Red lista: gvproxy 1854.
+time="2026-12-12T14:11:58Z" level=error msg="gvproxy exiting: signal caught"
+Motor GPU de Andromeda Capsule 1.14.3
+  GPU: sí
+  discos: sí
+  red: sí
+  teclado y ratón: sí
+  contexto de libkrun: sí
+  carpetas compartidas (virtiofs): sí
+  red con gvproxy: sí
+  portapapeles (puerto com.redhat.spice.0): sí
+  firmware EFI: sí (2097152 bytes)
+Todo en orden.
+Listo: build-motor/Motor GPU.app ( 30M)
