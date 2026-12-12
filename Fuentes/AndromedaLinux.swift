@@ -1,5 +1,4 @@
 import AppKit
-import CryptoKit
 import Foundation
 import SwiftUI
 
@@ -14,21 +13,8 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
     static let compartido = AndromedaLinux()
     static let repositorio = "andrefgv97/andromeda-linux"
 
-    struct Parte: Codable, Equatable {
-        let archivo: String
-        let tamano: Int64
-        let sha256: String
-    }
-
-    struct Manifiesto: Codable, Equatable {
-        let nombre: String
-        let version: String
-        let arquitectura: String
-        let archivo: String
-        let tamano: Int64
-        let sha256: String
-        let partes: [Parte]
-    }
+    typealias Parte = DescargaISO.Parte
+    typealias Manifiesto = DescargaISO.Manifiesto
 
     enum Estado: Equatable {
         /// Todavía no se ha preguntado a GitHub.
@@ -64,9 +50,8 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
     private var publicado: Int64 = 0
 
     private let cola = DispatchQueue(label: "andromeda.linux.descarga", qos: .userInitiated)
-    // Solo se tocan en `cola`.
-    private var huellaTotal = SHA256()
-    private var partesUnidas = 0
+    // Solo se toca en `cola`.
+    private var descarga: DescargaISO?
 
     /// El nombre de la arquitectura de esta Mac como lo usa Andromeda Linux.
     static let arquitectura: String = {
@@ -268,12 +253,10 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
         }
         let nombreSeguro = seguro(manifiesto.archivo)
             && manifiesto.archivo.hasPrefix(AndromedaLinux.prefijo) && manifiesto.archivo.hasSuffix(AndromedaLinux.sufijo)
-        let suma = manifiesto.partes.reduce(Int64(0)) { $0 + $1.tamano }
         let huellas = ([manifiesto.sha256] + manifiesto.partes.map(\.sha256)).allSatisfy(AndromedaLinux.esHuella)
         let urls = manifiesto.partes.compactMap { seguro($0.archivo) ? urlDe($0.archivo) : nil }
-        guard nombreSeguro, manifiesto.arquitectura == AndromedaLinux.arquitectura, !manifiesto.partes.isEmpty,
-              manifiesto.partes.allSatisfy({ $0.tamano > 0 }), suma == manifiesto.tamano, huellas,
-              urls.count == manifiesto.partes.count else {
+        guard nombreSeguro, manifiesto.arquitectura == AndromedaLinux.arquitectura,
+              manifiesto.tamanosValidos, huellas, urls.count == manifiesto.partes.count else {
             fallar(malo)
             return
         }
@@ -302,10 +285,6 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
         ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.int64Value ?? 0
     }
 
-    private static func hexadecimal(_ huella: SHA256.Digest) -> String {
-        huella.map { String(format: "%02x", $0) }.joined()
-    }
-
     /// Los bytes de las primeras `cuantas` partes.
     static func antesDe(_ cuantas: Int, _ m: Manifiesto) -> Int64 {
         m.partes.prefix(cuantas).reduce(Int64(0)) { $0 + $1.tamano }
@@ -313,7 +292,6 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
 
     /// Baja la última versión. `capsula`: a cuál conectarle la ISO al terminar.
     func descargar(para capsula: UUID? = nil) {
-        let a = Ajustes.compartidos
         if let capsula { capsulaPendiente = capsula }
         guard !ocupado else { return }
         guard let m = manifiesto, urlsPartes.count == m.partes.count else {
@@ -333,67 +311,45 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
         for otro in archivos where otro.lastPathComponent.hasSuffix(".parcial") && otro.lastPathComponent != parcial.lastPathComponent {
             try? fm.removeItem(at: otro)
         }
-        // Caben la ISO entera y una parte suelta (la que se está revisando), con medio GB de holgura.
-        let yaBajado: Int64 = AndromedaLinux.tamano(parcial)
-        let parteMayor: Int64 = m.partes.map { $0.tamano }.max() ?? 0
-        let holgura: Int64 = 512 * 1024 * 1024
-        let falta: Int64 = m.tamano - yaBajado + parteMayor + holgura
-        let valores = try? AndromedaLinux.carpeta.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        if let libres = valores?.volumeAvailableCapacityForImportantUsage, libres < falta {
-            estado = .falla(a.t("Para descargar Andromeda Linux hacen falta \(Formato.bytes(falta)) libres en esta Mac, y hay \(Formato.bytes(libres)).",
-                                "Downloading Andromeda Linux needs \(Formato.bytes(falta)) free on this Mac, and there's \(Formato.bytes(libres))."))
-            return
-        }
         intento += 1
         let esteIntento = intento
         estado = .revisando
         cola.async {
-            // Si quedó algo de una descarga anterior, se revisan sus partes y se sigue desde ahí.
-            let (unidas, huella) = AndromedaLinux.retomar(parcial, m)
-            self.partesUnidas = unidas
-            self.huellaTotal = huella
-            DispatchQueue.main.async {
-                guard esteIntento == self.intento else { return }
-                self.bajarParte(unidas)
+            self.descarga = nil
+            do {
+                let descarga = try DescargaISO.retomar(parcial, m) {
+                    let valores = try? AndromedaLinux.carpeta.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+                    return valores?.volumeAvailableCapacityForImportantUsage
+                }
+                self.descarga = descarga
+                DispatchQueue.main.async {
+                    guard esteIntento == self.intento else { return }
+                    self.bajarParte(descarga.partesUnidas)
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    guard esteIntento == self.intento else { return }
+                    self.estado = .falla(self.mensajeDescarga(error))
+                }
             }
         }
     }
 
-    /// Revisa lo que quedó de una descarga anterior: devuelve cuántas partes completas y buenas hay (lo demás se
-    /// corta) y la huella de la ISO hasta ahí. Corre en `cola`.
-    private static func retomar(_ parcial: URL, _ m: Manifiesto) -> (Int, SHA256) {
-        let fm = FileManager.default
-        let tamano = AndromedaLinux.tamano(parcial)
-        var total = SHA256()
-        guard tamano > 0, !m.partes.isEmpty else {
-            try? fm.removeItem(at: parcial)
-            return (0, total)
+    private func mensajeDescarga(_ error: Error) -> String {
+        let a = Ajustes.compartidos
+        switch error {
+        case DescargaISO.Fallo.sinEspacio(let falta, let libres):
+            return a.t("Para descargar Andromeda Linux hacen falta \(Formato.bytes(falta)) libres en esta Mac, y hay \(Formato.bytes(libres)).",
+                       "Downloading Andromeda Linux needs \(Formato.bytes(falta)) free on this Mac, and there's \(Formato.bytes(libres)).")
+        case DescargaISO.Fallo.desordenada:
+            return a.t("La descarga de Andromeda Linux se desordenó. Inténtalo otra vez.",
+                       "Andromeda Linux's download got out of order. Try again.")
+        case DescargaISO.Fallo.parteDanada(let numero):
+            return a.t("La parte \(numero) de Andromeda Linux llegó dañada y no la usé. Inténtalo otra vez.",
+                       "Part \(numero) of Andromeda Linux arrived damaged and I didn't use it. Try again.")
+        default:
+            return error.localizedDescription
         }
-        guard let cuantas = (1...m.partes.count).first(where: { antesDe($0, m) == tamano }),
-              let lector = try? FileHandle(forReadingFrom: parcial) else {
-            try? fm.removeItem(at: parcial)
-            return (0, total)
-        }
-        defer { try? lector.close() }
-        for (indice, parte) in m.partes.prefix(cuantas).enumerated() {
-            let antes = total
-            var dePartes = SHA256()
-            var restante = parte.tamano
-            while restante > 0 {
-                guard let bloque = try? lector.read(upToCount: Int(min(restante, 1 << 20))), !bloque.isEmpty else { break }
-                dePartes.update(data: bloque)
-                total.update(data: bloque)
-                restante -= Int64(bloque.count)
-            }
-            if restante != 0 || hexadecimal(dePartes.finalize()) != parte.sha256.lowercased() {
-                if let escritor = try? FileHandle(forWritingTo: parcial) {
-                    try? escritor.truncate(atOffset: UInt64(antesDe(indice, m)))
-                    try? escritor.close()
-                }
-                return (indice, antes)
-            }
-        }
-        return (cuantas, total)
     }
 
     private func bajarParte(_ indice: Int) {
@@ -466,14 +422,17 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
             let esteIntento = self.intento
             self.estado = .uniendo(parte: indice, hecho: AndromedaLinux.antesDe(indice + 1, m))
             self.cola.async {
-                let falla = self.unir(temporal, indice, m)
+                let resultado = Result<Void, Error> {
+                    guard var descarga = self.descarga else { throw DescargaISO.Fallo.desordenada }
+                    try descarga.unir(temporal, indice)
+                    self.descarga = descarga
+                }
                 try? FileManager.default.removeItem(at: temporal)
                 DispatchQueue.main.async {
                     guard esteIntento == self.intento else { return }
-                    if let falla {
-                        self.estado = .falla(falla)
-                    } else {
-                        self.bajarParte(indice + 1)
+                    switch resultado {
+                    case .failure(let error): self.estado = .falla(self.mensajeDescarga(error))
+                    case .success: self.bajarParte(indice + 1)
                     }
                 }
             }
@@ -493,53 +452,6 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
         }
     }
 
-    /// Revisa la parte que llegó y la pega al final de las anteriores. Devuelve el problema, o nil. Corre en `cola`.
-    private func unir(_ temporal: URL, _ indice: Int, _ m: Manifiesto) -> String? {
-        let a = Ajustes.compartidos
-        let parte = m.partes[indice]
-        let parcial = AndromedaLinux.parcial(m)
-        let fm = FileManager.default
-        guard indice == partesUnidas, AndromedaLinux.tamano(parcial) == AndromedaLinux.antesDe(indice, m) else {
-            return a.t("La descarga de Andromeda Linux se desordenó. Inténtalo otra vez.",
-                       "Andromeda Linux's download got out of order. Try again.")
-        }
-        if !fm.fileExists(atPath: parcial.path) {
-            fm.createFile(atPath: parcial.path, contents: nil)
-        }
-        guard let lector = try? FileHandle(forReadingFrom: temporal),
-              let escritor = try? FileHandle(forWritingTo: parcial) else {
-            return a.t("No pude abrir la descarga de Andromeda Linux.", "Couldn't open Andromeda Linux's download.")
-        }
-        defer {
-            try? lector.close()
-            try? escritor.close()
-        }
-        let inicio = UInt64(AndromedaLinux.antesDe(indice, m))
-        var dePartes = SHA256()
-        var total = huellaTotal
-        var escritos: Int64 = 0
-        do {
-            try escritor.seek(toOffset: inicio)
-            while let bloque = try lector.read(upToCount: 1 << 20), !bloque.isEmpty {
-                dePartes.update(data: bloque)
-                total.update(data: bloque)
-                try escritor.write(contentsOf: bloque)
-                escritos += Int64(bloque.count)
-            }
-        } catch {
-            try? escritor.truncate(atOffset: inicio)
-            return error.localizedDescription
-        }
-        guard escritos == parte.tamano, AndromedaLinux.hexadecimal(dePartes.finalize()) == parte.sha256.lowercased() else {
-            try? escritor.truncate(atOffset: inicio)
-            return a.t("La parte \(indice + 1) de Andromeda Linux llegó dañada y no la usé. Inténtalo otra vez.",
-                       "Part \(indice + 1) of Andromeda Linux arrived damaged and I didn't use it. Try again.")
-        }
-        huellaTotal = total
-        partesUnidas = indice + 1
-        return nil
-    }
-
     /// Todas las partes están: revisa la ISO entera y la deja con su nombre.
     private func terminar(_ m: Manifiesto) {
         let a = Ajustes.compartidos
@@ -552,11 +464,9 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
             let destino = AndromedaLinux.destino(m)
             let fm = FileManager.default
             var falla: String?
-            if AndromedaLinux.tamano(parcial) != m.tamano
-                || AndromedaLinux.hexadecimal(self.huellaTotal.finalize()) != m.sha256.lowercased() {
-                try? fm.removeItem(at: parcial)
-                falla = a.t("La ISO de Andromeda Linux no pasó la revisión, así que la borré. Inténtalo otra vez.",
-                            "Andromeda Linux's ISO didn't pass the check, so I deleted it. Try again.")
+            if AndromedaLinux.tamano(parcial) != m.tamano || self.descarga?.sha256 != m.sha256.lowercased() {
+                falla = a.t("La ISO de Andromeda Linux no pasó la revisión, así que no la usé. Inténtalo otra vez.",
+                            "Andromeda Linux's ISO didn't pass the check, so I didn't use it. Try again.")
             } else {
                 do {
                     if fm.fileExists(atPath: destino.path) {
@@ -567,8 +477,7 @@ final class AndromedaLinux: NSObject, ObservableObject, URLSessionDownloadDelega
                     falla = error.localizedDescription
                 }
             }
-            self.partesUnidas = 0
-            self.huellaTotal = SHA256()
+            self.descarga = nil
             DispatchQueue.main.async {
                 guard esteIntento == self.intento else { return }
                 if let falla {

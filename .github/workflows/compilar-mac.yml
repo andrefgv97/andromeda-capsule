@@ -160,6 +160,9 @@ jobs:
           xcodebuild -version
           swift --version
 
+      - name: Probar la reanudación de la ISO sin red
+        run: ./herramientas/prueba-descarga.sh
+
       - name: Recuperar libkrun ya compilado
         id: libkrun-guardado
         uses: actions/cache/restore@v5

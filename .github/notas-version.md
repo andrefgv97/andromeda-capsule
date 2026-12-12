@@ -14,6 +14,11 @@ Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo.
 
 **Andromeda-Capsule-QEMU-x86_64.zip** (Intel) y **Andromeda-Capsule-QEMU-arm64.zip** (Apple Silicon) no hay que bajarlos a mano: la app descarga el de tu Mac (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
 
+## Novedades de la 1.14.3
+
+- **Reanudar Andromeda Linux.** Si Capsule se cierra mientras guarda una parte de la ISO, vuelve a pulsar **Descargar Andromeda Linux**. La app comprueba las partes anteriores con SHA-256 y continúa desde la primera que esté incompleta o dañada.
+- Capsule calcula el espacio libre necesario después de recortar los datos que no puede aprovechar. Si el disco se llena al guardar una parte, puedes liberar espacio y volver a intentarlo sin perder las partes ya verificadas.
+
 ## Novedades de la 1.14.2
 
 - En una cápsula que todavía no ha despegado, la fila **Disco** ya no dice que ocupa «cero KB».

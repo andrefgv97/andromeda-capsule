@@ -4,7 +4,7 @@
 
 Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
 
-**Versión 1.14.2** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.14.3** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
 
 ## Lo que trae
 
@@ -82,9 +82,14 @@ El script firma la app en tu Mac con el permiso `com.apple.security.virtualizati
 En la lista de prevuelo de una cápsula Linux sin ISO (o en el formulario, en la fila ISO), **Descargar Andromeda Linux** baja la última versión publicada en [andrefgv97/andromeda-linux](https://github.com/andrefgv97/andromeda-linux/releases) para la arquitectura de tu Mac y la conecta sola a la cápsula. Si ya está en tu Mac, **Usar Andromeda Linux** la conecta sin bajarla otra vez.
 
 - La ISO pesa varios GB y GitHub Releases solo acepta archivos de menos de 2 GiB, así que se publica en partes, con un manifiesto (`andromeda-linux-<versión>-<arquitectura>.json`) que da el tamaño y la huella SHA-256 de cada parte y de la ISO entera.
-- La app pregunta a GitHub por la última versión, baja las partes una tras otra, revisa cada una al pegarla a las anteriores y revisa la ISO completa antes de usarla. Si la descarga se corta (o la cancelas), la siguiente vez sigue desde la última parte completa.
-- Antes de empezar revisa que haya espacio (la ISO más una parte, con holgura).
+- La app pregunta a GitHub por la última versión, baja las partes una tras otra, revisa cada una al pegarla a las anteriores y revisa la ISO completa antes de usarla.
+- Si se corta la descarga, vuelve a pulsar **Descargar Andromeda Linux**. La app verifica por SHA-256 cada parte completa desde el principio y conserva todas las consecutivas que pasen la revisión. Si encuentra una parte incompleta o dañada, recorta el archivo desde ese punto y vuelve a pedir esa parte.
+- Después de recortar, comprueba que quepan los datos pendientes, la mayor de las partes que faltan como archivo temporal y 512 MiB de margen. Si ya se guardaron todas las partes, pasa directamente a la revisión final.
 - Las ISOs quedan en `~/Library/Application Support/Andromeda Capsule/ISOs/`. Al bajar una versión nueva, se borran las anteriores que ninguna cápsula use.
+
+### Probar la reanudación sin descargar una ISO
+
+En una Mac con las herramientas de línea de comandos de Apple, ejecuta `./herramientas/prueba-descarga.sh` desde la raíz del repositorio. Usa una carpeta temporal y una ISO de 15 bytes dividida en partes de 7, 5 y 3 bytes. Prueba cada punto de corte, partes dañadas, bytes de más, el umbral de espacio libre y un error de disco lleno durante la escritura. Comprueba el contenido y la huella SHA-256 al reanudar y al completar la ISO. GitHub ejecuta la misma prueba antes de publicar la app.
 
 ## Motor GPU (experimental)
 
