@@ -187,10 +187,10 @@ progress::-webkit-progress-value { background: repeating-linear-gradient(115deg,
 
 .anunciador { display: inline-grid; place-items: center; justify-self: start; min-width: 70px; min-height: 26px; padding: 0 9px; border-radius: 4px; font: var(--peso-rotulo) 11.500px/1 var(--letra-rotulo), sans-serif; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; color: rgb(255 255 255 / .42); background: linear-gradient(rgb(255 255 255 / .07), transparent), #1a1e20; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .65), 0 1px var(--hilo); }
 .anunciador[data-color="exito"] { --c: var(--exito); } .anunciador[data-color="acento"] { --c: var(--acento); }
-.anunciador[data-color="peligro"] { --c: var(--peligro); } .anunciador[data-color="lectura"] { --c: var(--lectura); }
+.anunciador[data-color="lectura"] { --c: var(--lectura); }
 .anunciador.encendido { color: rgb(0 0 0 / .95); background: linear-gradient(rgb(255 255 255 / .38), transparent), var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .5), 0 0 10px color-mix(in srgb, var(--c) 60%, transparent); }
-.anunciador.encendido[data-color="peligro"] { color: #fff; text-shadow: 0 1px 1px rgb(0 0 0 / .5); }
-html[data-modo="claro"] .anunciador.encendido[data-color="exito"] { color: #fff; }
+/* Letras oscuras sobre la lámpara encendida, como en un tablero de verdad; el rojo se aclara para que se lean. */
+.anunciador[data-color="peligro"] { --c: color-mix(in srgb, var(--peligro) 82%, #fff); }
 /* Parpadea cinco veces para llamar la atención y se queda encendido. */
 .anunciador.parpadea { animation: parpadeo 1s steps(1) 5; }
 @keyframes parpadeo { 50% { filter: brightness(.45) saturate(.6); } }

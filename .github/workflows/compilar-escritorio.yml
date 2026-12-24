@@ -171,7 +171,8 @@ jobs:
           pulseaudio --start --exit-idle-time=-1 || true
           pactl load-module module-null-sink sink_name=prueba && pactl set-default-sink prueba
           export PRUEBA_SONIDO="parec -d prueba.monitor --format=s16le --rate=48000 --channels=2"
-          ANDROMEDA_CAPSULE_DATOS="$RUNNER_TEMP/datos" xvfb-run -a -s "-screen 0 1920x1080x24" \
+          # Con espacios, coma y letras de otros alfabetos, como la carpeta personal de mucha gente.
+          ANDROMEDA_CAPSULE_DATOS="$RUNNER_TEMP/datos de José, ñandú 日本" xvfb-run -a -s "-screen 0 1920x1080x24" \
             node pruebas/completa.mjs "/opt/Andromeda Capsule/andromeda-capsule" "$RUNNER_TEMP/registro"
       - name: Guardar el registro y las capturas
         if: always()
@@ -232,13 +233,16 @@ jobs:
           $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Andromeda Capsule.exe' | Select-Object -First 1
           "APP=$($app.FullName)" | Tee-Object -Append $env:GITHUB_ENV
           $disco = Get-PSDrive -PSProvider FileSystem | Sort-Object Free -Descending | Select-Object -First 1
-          "ANDROMEDA_CAPSULE_DATOS=$($disco.Root)datos" | Tee-Object -Append $env:GITHUB_ENV
+          # Con espacios, coma y acentos, como la carpeta personal de mucha gente.
+          "ANDROMEDA_CAPSULE_DATOS=$($disco.Root)datos de José, ñandú" | Tee-Object -Append $env:GITHUB_ENV
           Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
-      - name: Abrir la app en una computadora sin sonido
+      - name: Abrir la app sin tarjeta de sonido y desde carpetas con letras de otros alfabetos
         run: |
-          $env:PRUEBA_CORTA = '1'; $env:ANDROMEDA_CAPSULE_DATOS = "$env:RUNNER_TEMP/datos-cortos"
-          node pruebas/completa.mjs $env:APP "$env:RUNNER_TEMP/registro/sin-sonido"
+          $raro = "$env:RUNNER_TEMP/Programas de José 日本"
+          Copy-Item (Split-Path $env:APP) "$raro/app" -Recurse
+          $env:PRUEBA_CORTA = '1'; $env:ANDROMEDA_CAPSULE_DATOS = "$raro/datos"
+          node pruebas/completa.mjs "$raro/app/Andromeda Capsule.exe" "$env:RUNNER_TEMP/registro/carpetas-raras"
       # Una tarjeta de sonido de mentira, solo con bocinas: como una PC de escritorio sin micrófono.
       - name: Poner bocinas
         run: |
