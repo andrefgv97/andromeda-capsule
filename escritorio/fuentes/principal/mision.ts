@@ -165,7 +165,7 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
       }
       const [codigo, senal] = await this.salida;
       // Sin bocinas ni audífonos, QEMU se niega a arrancar con sonido: la cápsula despega en silencio.
-      if (this.sonido && !this.abortada && /audio driver/i.test(ultimoError(Mision.registro(this.config.id)))) {
+      if (this.sonido && !this.abortada && /sound|audio|pulse|alsa/i.test(ultimoError(Mision.registro(this.config.id)))) {
         this.sonido = null;
         this.aviso = t("Tu computadora no tiene por dónde sonar, así que la cápsula despegó sin sonido.",
           "Your computer has no sound output, so the capsule launched without sound.");

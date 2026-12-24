@@ -170,7 +170,8 @@ jobs:
           export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"; sudo mkdir -p "$XDG_RUNTIME_DIR"; sudo chown "$(id -u)" "$XDG_RUNTIME_DIR"
           pulseaudio --start --exit-idle-time=-1 || true
           pactl load-module module-null-sink sink_name=prueba && pactl set-default-sink prueba
-          PRUEBA_SONIDO=prueba ANDROMEDA_CAPSULE_DATOS="$RUNNER_TEMP/datos" xvfb-run -a -s "-screen 0 1920x1080x24" \
+          export PRUEBA_SONIDO="parec -d prueba.monitor --format=s16le --rate=48000 --channels=2"
+          ANDROMEDA_CAPSULE_DATOS="$RUNNER_TEMP/datos" xvfb-run -a -s "-screen 0 1920x1080x24" \
             node pruebas/completa.mjs "/opt/Andromeda Capsule/andromeda-capsule" "$RUNNER_TEMP/registro"
       - name: Guardar el registro y las capturas
         if: always()
@@ -234,8 +235,27 @@ jobs:
           "ANDROMEDA_CAPSULE_DATOS=$($disco.Root)datos" | Tee-Object -Append $env:GITHUB_ENV
           Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Abrir la app en una computadora sin sonido
+        run: |
+          $env:PRUEBA_CORTA = '1'; $env:ANDROMEDA_CAPSULE_DATOS = "$env:RUNNER_TEMP/datos-cortos"
+          node pruebas/completa.mjs $env:APP "$env:RUNNER_TEMP/registro/sin-sonido"
+      # Una tarjeta de sonido de mentira, solo con bocinas: como una PC de escritorio sin micrófono.
+      - name: Poner bocinas
+        run: |
+          Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip -OutFile "$env:RUNNER_TEMP/cable.zip"
+          Expand-Archive "$env:RUNNER_TEMP/cable.zip" "$env:RUNNER_TEMP/cable"
+          $firma = (Get-AuthenticodeSignature "$env:RUNNER_TEMP/cable/vbaudio_cable64_win10.cat").SignerCertificate
+          $almacen = [System.Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublisher', 'LocalMachine'); $almacen.Open('ReadWrite'); $almacen.Add($firma); $almacen.Close()
+          Set-Service Audiosrv -StartupType Automatic; Start-Service Audiosrv
+          Start-Process "$env:RUNNER_TEMP/cable/VBCABLE_Setup_x64.exe" -ArgumentList '-i', '-h' -Wait
+          Start-Sleep 5
+          Get-PnpDevice -Class AudioEndpoint | Where-Object FriendlyName -like 'CABLE Output*' | Disable-PnpDevice -Confirm:$false
+          Get-PnpDevice -Class AudioEndpoint | Format-Table Status, FriendlyName
+          pip install -q PyAudioWPatch
       - name: La prueba grande, con Andromeda Linux
-        run: node pruebas/completa.mjs $env:APP "$env:RUNNER_TEMP/registro"
+        run: |
+          $env:PRUEBA_SONIDO = 'python pruebas/escuchar.py'
+          node pruebas/completa.mjs $env:APP "$env:RUNNER_TEMP/registro"
       - name: Guardar el registro y las capturas
         if: always()
         shell: bash

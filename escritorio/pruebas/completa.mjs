@@ -5,7 +5,7 @@
 //   node pruebas/completa.mjs <programa> <carpeta para capturas y registro>
 //
 // Con PRUEBA_CORTA=1 solo abre la app, busca el hipervisor y enciende una cápsula vacía: sirve para revisar cada
-// paquete. Con PRUEBA_SONIDO=<salida de PulseAudio> también escucha si la cápsula suena.
+// paquete. Con PRUEBA_SONIDO=<orden que escribe lo que suena, en s16le> también escucha si la cápsula suena.
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -136,6 +136,12 @@ await correr(async () => {
     await foto("10-tecleado");
   });
 
+  await paso("Abrir la esclusa con el administrador de archivos de KDE (WebDAV)", async () => {
+    await escribir(`kioclient ls ${direccion.replace("http", "webdav")}/Esclusa/ > /tmp/w.txt 2>&1; curl -s -T /tmp/w.txt ${direccion}/Esclusa/\n`);
+    const texto = await llega("w.txt", 40);
+    if (!/^ks\.cfg$/m.test(texto)) throw new Error(`contestó «${texto.trim().slice(0, 200)}»`);
+  });
+
   await paso("Copiar en la computadora y pegar en la cápsula", async () => {
     const agente = await p.evaluate(() => document.querySelector(".vidrio").dataset.agente);
     if (agente !== "true") throw new Error("el agente del portapapeles no contesta");
@@ -193,12 +199,13 @@ await correr(async () => {
     return `${((b.cuadros - a.cuadros) / s).toFixed(1)} cuadros por segundo, ${((b.bytes - a.bytes) / s / 1e6).toFixed(0)} MB/s, ${b.conGL ? "WebGL" : "lienzo 2D"}`;
   });
 
-  const salidaDeSonido = process.env.PRUEBA_SONIDO;
-  if (salidaDeSonido) {
+  if (process.env.PRUEBA_SONIDO) {
     await paso("Oír la cápsula", async () => {
       const oido = [];
-      const escucha = spawn("parec", ["-d", `${salidaDeSonido}.monitor`, "--format=s16le", "--rate=48000", "--channels=2"], { stdio: ["ignore", "pipe", "ignore"] });
+      const [orden, ...lista] = process.env.PRUEBA_SONIDO.split(" ");
+      const escucha = spawn(orden, lista, { stdio: ["ignore", "pipe", "inherit"] });
       escucha.stdout.on("data", (x) => oido.push(x));
+      await esperar(3000);
       await escribir("\npw-play $(find /usr/share/sounds -name 'alarm-clock-elapsed.oga' | head -1)\n");
       await esperar(9000);
       escucha.kill();

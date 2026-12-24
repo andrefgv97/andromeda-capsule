@@ -9,7 +9,7 @@ import { setTimeout as esperar } from "node:timers/promises";
 import { _electron } from "playwright";
 
 export const [programa, salida] = process.argv.slice(2, 4).map((x) => path.resolve(x));
-export const datos = path.resolve(process.env.ANDROMEDA_CAPSULE_DATOS ?? path.join(os.tmpdir(), "andromeda-prueba"));
+export const datos = path.resolve(process.env.ANDROMEDA_CAPSULE_DATOS || path.join(os.tmpdir(), "andromeda-prueba"));
 fs.mkdirSync(salida, { recursive: true });
 fs.mkdirSync(datos, { recursive: true });
 
