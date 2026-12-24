@@ -214,11 +214,12 @@ export class ServidorCarpetas {
   private async copiar(pedido: http.IncomingMessage, respuesta: http.ServerResponse): Promise<void> {
     const trozos: Buffer[] = [];
     let largo = 0;
+    // Lo que sobra se lee y se tira: si se corta a la mitad, quien lo manda ve un error de red y no la respuesta.
     for await (const trozo of pedido as AsyncIterable<Buffer>) {
       largo += trozo.length;
-      if (largo > TEXTO_MAXIMO) throw new ErrorHTTP(413);
-      trozos.push(trozo);
+      if (largo <= TEXTO_MAXIMO) trozos.push(trozo);
     }
+    if (largo > TEXTO_MAXIMO) throw new ErrorHTTP(413);
     const texto = Buffer.concat(trozos).toString("utf8");
     if (texto) this.o.alCopiar(texto);
     respuesta.writeHead(204);
