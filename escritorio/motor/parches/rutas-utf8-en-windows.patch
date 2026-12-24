@@ -1,0 +1,37 @@
+Rutas con cualquier alfabeto en Windows: con este manifiesto (el recurso 1 de tipo 24), Windows 10 1903 o más nuevo le
+pasa a QEMU los textos en UTF-8. Sin él, una carpeta con letras que no están en la página de códigos del sistema llega
+como «??» y no abre.
+
+diff -Naur a/utf8.manifest b/utf8.manifest
+--- a/utf8.manifest
++++ b/utf8.manifest
+@@ -0,0 +1,20 @@
++<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
++<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
++  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
++    <security>
++      <requestedPrivileges>
++        <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
++      </requestedPrivileges>
++    </security>
++  </trustInfo>
++  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
++    <application>
++      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
++    </application>
++  </compatibility>
++  <application xmlns="urn:schemas-microsoft-com:asm.v3">
++    <windowsSettings>
++      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
++    </windowsSettings>
++  </application>
++</assembly>
+diff -Naur a/version.rc b/version.rc
+--- a/version.rc
++++ b/version.rc
+@@ -28,3 +28,5 @@
+ }
+ 
+ IDI_ICON1 ICON "pc-bios/qemu-nsis.ico"
++
++1 24 "utf8.manifest"

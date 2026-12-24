@@ -162,7 +162,10 @@ jobs:
         run: |
           docker run --rm --device /dev/kvm --shm-size=1g --security-opt seccomp=unconfined -v "$PWD:/repo" -v "$RUNNER_TEMP/registro:/registro" -w /repo fedora:latest bash -ec '
             cat /etc/fedora-release
-            dnf install -y -q ./paquetes/Andromeda-Capsule-Linux.rpm nodejs xorg-x11-server-Xvfb xauth > /dev/null
+            # Los espejos de Fedora a veces no contestan: se intenta varias veces.
+            N=0; until dnf install -y -q ./paquetes/Andromeda-Capsule-Linux.rpm nodejs xorg-x11-server-Xvfb xauth > /dev/null; do
+              N=$((N + 1)); [ "$N" -lt 6 ]; sleep 30
+            done
             PRUEBA_CORTA=1 ANDROMEDA_CAPSULE_ARGUMENTOS=--no-sandbox ANDROMEDA_CAPSULE_DATOS=/tmp/datos xvfb-run -a -s "-screen 0 1920x1080x24" \
               node pruebas/completa.mjs "/opt/Andromeda Capsule/andromeda-capsule" /registro/rpm'
       - name: La prueba grande, con Andromeda Linux
