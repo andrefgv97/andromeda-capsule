@@ -6,7 +6,7 @@ name: Probar Windows 11 en una cápsula
 on:
   push:
     branches: [escritorio]
-    paths: ['.github/workflows/probar-capsula-windows.yml', 'escritorio/pruebas/capsula-windows.mjs']
+    paths: ['.github/workflows/probar-capsula-windows.yml', 'escritorio/pruebas/capsula-windows.mjs', 'escritorio/pruebas/comun.mjs']
   workflow_dispatch:
 
 permissions:
