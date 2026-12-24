@@ -120,6 +120,8 @@ async function todo() {
   await paso("Abrir la app", async () => {
     await p.waitForSelector(".sala", { timeout: 60_000 });
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ x: 0, y: 0, width: 1600, height: 1000 }));
+    // La app abre en el idioma del sistema; la prueba busca los botones en español.
+    await pedir("fijarAjustes", { idioma: "es" });
     await esperar(1500);
     await foto("01-abierta");
     const e = await estado();
