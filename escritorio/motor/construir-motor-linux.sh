@@ -131,10 +131,13 @@ rm -f "$PAQ/firmware/firmware.json"
 printf '{"version": "%s-%s", "qemu": "%s", "sistema": "linux"}\n' "$VERSION_QEMU" "$REVISION" "$VERSION_QEMU" > "$PAQ/motor.json"
 
 echo "== Pruebas"
+# QEMU busca sus módulos en la carpeta donde se instaló; la app le dice dónde quedaron en el paquete.
+export QEMU_MODULE_DIR="$PAQ/lib/qemu"
 "$PAQ/bin/qemu-system-x86_64" --version | head -1
 "$PAQ/bin/qemu-system-x86_64" -accel help
-"$PAQ/bin/qemu-system-x86_64" -chardev help | grep -q qemu-vdagent || { echo "Falta qemu-vdagent"; exit 1; }
-"$PAQ/bin/qemu-system-x86_64" -device help | grep -q virtio-vga-gl || { echo "Falta virtio-vga-gl"; exit 1; }
+"$PAQ/bin/qemu-system-x86_64" -chardev help | grep qemu-vdagent || { echo "Falta qemu-vdagent"; exit 1; }
+"$PAQ/bin/qemu-system-x86_64" -device help 2>&1 | grep '"virtio-vga' || true
+"$PAQ/bin/qemu-system-x86_64" -device help 2>&1 | grep '"virtio-vga-gl"' > /dev/null || { echo "Falta virtio-vga-gl"; exit 1; }
 "$PAQ/bin/qemu-system-x86_64" -audiodev help
 "$PAQ/bin/qemu-img" --version | head -1
 "$PAQ/bin/swtpm" socket --tpm2 --print-capabilities
