@@ -1,11 +1,11 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import * as formato from "../../comun/formato.ts";
 import type { Capsula, ConfigCapsula, RevisionDestino, Sistema } from "../../comun/tipos.ts";
 import { Hoja } from "../componentes/Hoja.tsx";
 import { Boton, Deslizador, Eleccion, Palanca, Posiciones, Rotulo, Tornillos } from "../componentes/Instrumentos.tsx";
 import { Parche } from "../componentes/Parche.tsx";
-import { fijar, pedir, t, useEstado } from "../estado.ts";
+import { fijar, pedir, preguntar, t, useEstado } from "../estado.ts";
 import { DescargaLinux } from "./DescargaLinux.tsx";
 import { AvisoCarpetaAmplia, Enlace, Integracion } from "./Prevuelo.tsx";
 
@@ -21,16 +21,24 @@ export function Formulario({ original }: { original: Capsula | null }) {
   const [destino, setDestino] = useState<string | null>(null);
   const [revision, setRevision] = useState<RevisionDestino | null>(null);
   const [esperaISO, setEsperaISO] = useState(false);
+  /** Ya se intentó guardar: a partir de ahí se señala lo que falta. */
+  const [intentado, setIntentado] = useState(false);
+  const inicial = useRef("");
   const nueva = original === null;
 
   const empezar = async (sistema: Sistema) => {
     const borrador = await pedir("borrador", sistema);
     if (!borrador) return;
-    setC((antes) => ({ ...borrador, nombre: antes?.nombre ?? "", rutaCompartida: antes?.rutaCompartida ?? null }));
+    setC((antes) => {
+      const nuevo = { ...borrador, nombre: antes?.nombre ?? "", rutaCompartida: antes?.rutaCompartida ?? null };
+      if (!antes) inicial.current = JSON.stringify(nuevo);
+      return nuevo;
+    });
     setDisco(String(borrador.discoGB));
   };
   useEffect(() => {
     if (nueva) void empezar("linux");
+    else inicial.current = JSON.stringify(original.config);
   }, []);
   useEffect(() => {
     if (!nueva || !c) return;
@@ -76,13 +84,25 @@ export function Formulario({ original }: { original: Capsula | null }) {
   const minimaGB = windows ? 4 : 1;
   const maximaGB = Math.max(minimaGB, Math.floor(equipo.memoriaMaximaMB / 1024));
   const resolucion = `${c.anchoPantalla}×${c.altoPantalla}`;
-  const listo = c.nombre.trim() !== "" && discoBien && !(nueva && revision?.error) && trabajando === null;
+  const conNombre = c.nombre.trim() !== "";
+  const listo = conNombre && discoBien && !(nueva && revision?.error);
+  /** Esc se aprieta sin querer: si ya hay algo escrito, primero pregunta. */
+  const alEscapar = async () => {
+    if (JSON.stringify(c) === inicial.current) cerrar();
+    else if (await preguntar(t("¿Descartar lo que cambiaste?", "Discard what you changed?"),
+      nueva ? t("La cápsula todavía no se crea.", "The capsule hasn't been created yet.") : t("Los ajustes de la cápsula se quedan como estaban.", "The capsule's settings stay as they were."),
+      t("Descartar", "Discard"))) cerrar();
+  };
 
   return (
-    <Hoja clase="formulario" etiqueta={nueva ? t("Nueva misión", "New mission") : t("Ajustes de misión", "Mission settings")} alCerrar={cerrar}>
-      <form onSubmit={(e) => {
+    <Hoja clase="formulario" etiqueta={nueva ? t("Nueva misión", "New mission") : t("Ajustes de misión", "Mission settings")} alCerrar={() => void alEscapar()}>
+      <form noValidate onSubmit={(e) => {
         e.preventDefault();
         if (listo) void guardar();
+        else {
+          setIntentado(true);
+          document.getElementById(conNombre ? "disco" : "nombre")?.focus();
+        }
       }}>
         <Tornillos />
         <header>
@@ -102,13 +122,15 @@ export function Formulario({ original }: { original: Capsula | null }) {
             </Campo>
           )}
           <Campo nombre={t("Nombre", "Name")} para="nombre">
-            <input id="nombre" type="text" value={c.nombre} maxLength={80} autoFocus={nueva} autocomplete="off" spellcheck={false}
+            <input id="nombre" name="nombre" type="text" value={c.nombre} maxLength={80} autoFocus={nueva} autocomplete="off" spellcheck={false}
+              aria-invalid={intentado && !conNombre} aria-describedby="ayuda-nombre"
               placeholder={windows ? t("Por ejemplo: Windows de trabajo", "For example: Work Windows") : t("Por ejemplo: Linux de pruebas", "For example: Test Linux")}
               onInput={(e) => cambiar({ nombre: e.currentTarget.value })} />
+            <p id="ayuda-nombre" class="malo" role="alert" hidden={!intentado || conNombre}>{t("Ponle un nombre a la cápsula.", "Give the capsule a name.")}</p>
           </Campo>
           <Campo nombre={t("Procesadores", "Processors")} para="cpus">
             <div class="fila">
-              <input id="cpus" type="number" min={windows ? 2 : 1} max={equipo.cpuMaximo} value={c.cpus} class="numero"
+              <input id="cpus" name="cpus" type="number" autocomplete="off" min={windows ? 2 : 1} max={equipo.cpuMaximo} value={c.cpus} class="numero"
                 onInput={(e) => {
                   const n = Math.round(Number(e.currentTarget.value));
                   if (n >= 1) cambiar({ cpus: Math.min(equipo.cpuMaximo, n) });
@@ -130,7 +152,7 @@ export function Formulario({ original }: { original: Capsula | null }) {
             {nueva ? (
               <>
                 <div class="fila">
-                  <input id="disco" type="text" inputMode="numeric" class="numero" value={disco} aria-invalid={!discoBien} aria-describedby="ayuda-disco" onInput={(e) => escribirDisco(e.currentTarget.value)}
+                  <input id="disco" name="disco" type="text" inputMode="numeric" autocomplete="off" class="numero" value={disco} aria-invalid={!discoBien} aria-describedby="ayuda-disco" onInput={(e) => escribirDisco(e.currentTarget.value)}
                     onKeyDown={(e) => {
                       if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
                       e.preventDefault();
@@ -217,7 +239,7 @@ export function Formulario({ original }: { original: Capsula | null }) {
           "This capsule is suspended. Changing CPU, RAM, ISO, display, sound or clipboard discards the saved state and it will boot fresh.")}</p>}
         <footer class="fila fin">
           <Boton alPulsar={cerrar}>{t("Cancelar", "Cancel")}</Boton>
-          <button type="submit" class="boton principal" disabled={!listo}>{nueva ? t("Crear cápsula", "Create capsule") : t("Guardar cambios", "Save changes")}</button>
+          <button type="submit" class="boton principal" disabled={trabajando !== null}>{nueva ? t("Crear cápsula", "Create capsule") : t("Guardar cambios", "Save changes")}</button>
         </footer>
       </form>
     </Hoja>

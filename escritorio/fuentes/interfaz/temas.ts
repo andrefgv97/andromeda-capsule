@@ -24,7 +24,7 @@ export interface Tema {
 export const temas: Tema[] = [
   {
     id: "sala", nombre: { es: "Sala de control 1969", en: "Control Room 1969" },
-    fondo: "#0c1214", panel: "#3b4844", texto: "#eae6d8", textoSuave: "#b1bbb5", grabado: "#eae6d8",
+    fondo: "#0c1214", panel: "#3b4844", texto: "#eae6d8", textoSuave: "#c9d1cc", grabado: "#eae6d8",
     acento: "#ffb23e", textoSobreAcento: "#1d1406", peligro: "#e5483b", exito: "#7df2a6", lectura: "#7df2a6",
     titulo: ["Sofia Sans Condensed", 900], rotulo: ["Jost", 500], metal: true, oscuro: true,
   },

@@ -225,11 +225,11 @@ export interface Acciones {
   enviarArchivos(id: string, rutas: string[]): void;
   abrirEsclusa(id: string): void;
   vaciarEsclusa(id: string): void;
-  quitarCarga(id: string, nombre: string): void;
   mostrarCarga(id: string, nombre: string): void;
   olvidarEsclusa(id: string): void;
 
   elegirISO(): string | null;
+  elegirArchivos(): string[];
   elegirCarpeta(): string | null;
   elegirDestino(): string | null;
   abrirEnlace(url: string): void;

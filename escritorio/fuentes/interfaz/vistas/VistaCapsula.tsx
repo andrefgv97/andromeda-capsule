@@ -51,6 +51,7 @@ function Cabecera({ capsula: c }: { capsula: Capsula }) {
       <Parche nombre={config.nombre} tamano={74} />
       <div class="identidad">
         <h1 class="titulo" title={config.nombre}>{config.nombre}</h1>
+        <span class="solo-lector" role="status">{textoEstado(c)}</span>
         <p>{config.sistema === "windows" ? "Windows 11" : "Linux"} · {config.cpus} CPU · {formato.memoria(config.memoriaMB)} RAM · {config.discoGB} GB</p>
         {c.aviso && (
           <p class="mensaje malo" role="alert">{c.aviso}

@@ -90,6 +90,8 @@ export function Pantalla({ capsula: c, mandos }: { capsula: Capsula; mandos: { c
     let luces: number | null = null;
     let ultimaLuz = 0;
     let controlEnDuda: { codigo: string; reloj: ReturnType<typeof setTimeout> } | null = null;
+    /** Están apretadas Ctrl y Alt, y nada más: al soltarlas, el teclado regresa a la app. */
+    let porSalir = false;
     const tecla = (nombre: string, bajar: boolean) => {
       const codigo = codigos[nombre];
       if (codigo === undefined) return;
@@ -133,6 +135,7 @@ export function Pantalla({ capsula: c, mandos }: { capsula: Capsula; mandos: { c
       }
       igualarLuces(e);
       tecla(e.code, true);
+      porSalir = !document.fullscreenElement && abajo.size === 2 && [...abajo].some((x) => x.startsWith("Control")) && abajo.has("AltLeft");
     };
     const alSubir = (e: KeyboardEvent) => {
       e.preventDefault();
@@ -145,6 +148,10 @@ export function Pantalla({ capsula: c, mandos }: { capsula: Capsula; mandos: { c
       // Windows solo avisa de Impr Pant al soltarla.
       if (e.code === "PrintScreen" && !abajo.has(e.code)) tecla(e.code, true);
       if (abajo.has(e.code)) tecla(e.code, false);
+      if (porSalir) {
+        porSalir = false;
+        document.querySelector<HTMLElement>(".mandos .boton:enabled")?.focus();
+      }
     };
 
     // MARK: Puntero
@@ -332,7 +339,7 @@ export function Pantalla({ capsula: c, mandos }: { capsula: Capsula; mandos: { c
         setEncima(false);
         if (c.config.esclusa) soltar(e, id);
       }}>
-      <div ref={caja} class="vidrio" tabIndex={0} role="application" aria-label={t(`Pantalla de ${c.config.nombre}. Haz clic para escribir en ella.`, `${c.config.nombre}'s screen. Click to type into it.`)} />
+      <div ref={caja} class="vidrio" tabIndex={0} role="application" aria-label={t(`Pantalla de ${c.config.nombre}. Recibe todas las teclas; Ctrl + Alt, solas, regresan el teclado a la app.`, `${c.config.nombre}'s screen. It gets every key; Ctrl + Alt on their own give the keyboard back to the app.`)} />
       {fase === "esperando" && <p class="sin-imagen">{t("Esperando la señal de la cápsula…", "Waiting for the capsule's signal…")}</p>}
       {c.estado === "pausa" && <p class="velo">{t("En pausa", "On hold")}</p>}
       {c.estado === "suspendiendo" && <p class="velo">{t("Guardando la memoria de la cápsula…", "Saving the capsule's memory…")}</p>}
@@ -392,16 +399,25 @@ export function MenuTeclas({ mandos }: { mandos: { current: MandosPantalla | nul
   const boton = useRef<HTMLButtonElement>(null);
   const abrir = () => {
     const m = menu.current!;
-    m.togglePopover({ source: boton.current! });
+    if (!m.togglePopover({ source: boton.current! })) return;
     const b = boton.current!.getBoundingClientRect();
     m.style.left = `${Math.min(b.left, innerWidth - m.offsetWidth - 12)}px`;
     m.style.top = b.top > innerHeight / 2 ? `${b.top - m.offsetHeight - 8}px` : `${b.bottom + 8}px`;
+    m.querySelector("button")!.focus();
+  };
+  const alMoverse = (e: KeyboardEvent) => {
+    const lista = [...menu.current!.querySelectorAll("button")];
+    const aqui = lista.indexOf(document.activeElement as HTMLButtonElement);
+    const a = { ArrowDown: aqui + 1, ArrowUp: aqui - 1, Home: 0, End: lista.length - 1 }[e.key];
+    if (a === undefined) return;
+    e.preventDefault();
+    lista[(a + lista.length) % lista.length]!.focus();
   };
   return (
     <>
       <button ref={boton} type="button" class="boton normal" aria-haspopup="menu" onClick={abrir}
         title={t("Manda a la cápsula combinaciones que tu computadora se queda para ella.", "Sends the capsule key combinations your computer keeps for itself.")}>{t("Teclas", "Keys")}</button>
-      <div ref={menu} popover="auto" role="menu" class="menu">
+      <div ref={menu} popover="auto" role="menu" class="menu" aria-label={t("Teclas", "Keys")} onKeyDown={alMoverse}>
         {combinaciones.map((x) => (
           <button key={x.nombre.en} type="button" role="menuitem" onClick={() => {
             menu.current!.hidePopover();

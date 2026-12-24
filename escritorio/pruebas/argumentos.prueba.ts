@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import { test } from "node:test";
 import type { ConfigCapsula } from "../fuentes/comun/tipos.ts";
 import { argumentos, type Entorno } from "../fuentes/principal/argumentos.ts";
@@ -18,7 +19,7 @@ const tras = (lista: string[], clave: string) => lista.flatMap((x, i) => (lista[
 test("las comas de los nombres y las rutas van dobles", () => {
   const lista = argumentos(config, entorno);
   assert.deepEqual(tras(lista, "-name"), ["Pruebas,, con coma"]);
-  assert.ok(tras(lista, "-drive").some((x) => x.endsWith("file=/c,, rara/disco.qcow2")));
+  assert.ok(tras(lista, "-drive").some((x) => x.endsWith(`file=${path.join("/c,, rara", "disco.qcow2")}`)));
 });
 
 test("arranca del disco y deja la ISO para cuando esté vacío, salvo que se pida al revés", () => {

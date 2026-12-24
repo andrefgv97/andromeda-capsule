@@ -26,6 +26,10 @@ export function ContenidoEsclusa({ capsula: c, conTitulo }: { capsula: Capsula; 
       t("Lo que hay en la esclusa se va a la papelera de tu computadora y deja de verse en la cápsula.", "Everything in the airlock goes to your computer's trash and disappears from the capsule."),
       t("Mandar todo a la papelera", "Move everything to the trash"))) void pedir("vaciarEsclusa", id);
   };
+  const elegir = async () => {
+    const rutas = await pedir("elegirArchivos");
+    if (rutas?.length) void pedir("enviarArchivos", id, rutas);
+  };
   return (
     <div class={`esclusa ${encima ? "encima" : ""}`}
       onDragOver={(e) => {
@@ -51,9 +55,14 @@ export function ContenidoEsclusa({ capsula: c, conTitulo }: { capsula: Capsula; 
               : activa
                 ? t("Suelta archivos aquí o sobre la pantalla para mandarlos a la cápsula.", "Drop files here or on the screen to send them to the capsule.")
                 : t("Suelta archivos aquí: la cápsula los encontrará cuando despegue.", "Drop files here: the capsule will find them when it launches.")}</p>
+          <button type="button" class="enlace" onClick={() => void elegir()}>{t("Elegir archivos…", "Choose files…")}</button>
         </div>
       </div>
-      {falla && <button type="button" class="mensaje malo" onClick={() => void pedir("olvidarEsclusa", id)}>{falla}</button>}
+      {falla && (
+        <p class="mensaje malo" role="alert">{falla}{" "}
+          <button type="button" class="enlace" onClick={() => void pedir("olvidarEsclusa", id)}>{t("Ocultar", "Hide")}</button>
+        </p>
+      )}
       {aviso && <p class="mensaje bueno" role="status">{aviso}</p>}
       {cargas.length > 0 && (
         <ul class="cargas">

@@ -19,7 +19,7 @@ function probar(acelerador: "kvm" | "whpx"): Promise<string | null> {
     let texto = "";
     const proceso = spawn(motor().qemu,
       ["-L", motor().datos, "-nodefaults", "-no-user-config", "-machine", "q35", "-accel", acelerador, "-cpu", "host", "-m", "64", "-display", "none", "-S",
-        "-chardev", "stdio,id=control,signal=off", "-mon", "chardev=control,mode=readline"],
+        "-chardev", "stdio,id=control,signal=off", "-object", "monitor-qmp,id=mando,chardev=control"],
       { env: entornoMotor(), windowsHide: true, stdio: ["pipe", "ignore", "pipe"] });
     const plazo = setTimeout(() => proceso.kill("SIGKILL"), 20_000);
     proceso.stderr.setEncoding("utf8").on("data", (x: string) => (texto += x));
@@ -29,7 +29,7 @@ function probar(acelerador: "kvm" | "whpx"): Promise<string | null> {
       bien(codigo === 0 ? null : texto.trim() || `QEMU: ${codigo}`);
     });
     proceso.stdin.on("error", () => {});
-    proceso.stdin.write("quit\n");
+    proceso.stdin.write('{"execute":"qmp_capabilities"}\n{"execute":"quit"}\n');
   });
 }
 

@@ -33,11 +33,12 @@ const ENLACES = [
 ];
 
 export function crearAcciones({ biblioteca: b, linux, actualizador, estado, avisar, ventana }: Partes): Tardadas {
-  const elegir = async (opciones: OpenDialogOptions): Promise<string | null> => {
+  const elegirVarios = async (opciones: OpenDialogOptions): Promise<string[]> => {
     const w = ventana();
     const { canceled, filePaths } = await (w ? dialog.showOpenDialog(w, opciones) : dialog.showOpenDialog(opciones));
-    return canceled ? null : (filePaths[0] ?? null);
+    return canceled ? [] : filePaths;
   };
+  const elegir = async (opciones: OpenDialogOptions): Promise<string | null> => (await elegirVarios(opciones))[0] ?? null;
 
   return {
     estado,
@@ -131,7 +132,6 @@ export function crearAcciones({ biblioteca: b, linux, actualizador, estado, avis
       if (error) throw new Falla(error);
     },
     vaciarEsclusa: (id) => b.registro(id).esclusa.vaciar(),
-    quitarCarga: (id, nombre) => b.registro(id).esclusa.quitar(nombre),
     mostrarCarga(id, nombre) {
       const ruta = b.registro(id).esclusa.ruta(nombre);
       if (ruta) shell.showItemInFolder(ruta);
@@ -142,6 +142,11 @@ export function crearAcciones({ biblioteca: b, linux, actualizador, estado, avis
       title: t("Elige la imagen ISO del sistema", "Choose the system's ISO image"),
       filters: [{ name: "ISO", extensions: ["iso", "img"] }, { name: t("Todos los archivos", "All files"), extensions: ["*"] }],
       properties: ["openFile"],
+    }),
+    elegirArchivos: () => elegirVarios({
+      title: t("Elige los archivos que irán a la esclusa", "Choose the files that will go to the airlock"),
+      buttonLabel: t("Mandar a la esclusa", "Send to the airlock"),
+      properties: ["openFile", "multiSelections"],
     }),
     elegirCarpeta: () => elegir({
       title: t("Elige la carpeta que verá la cápsula", "Choose the folder the capsule will see"),
