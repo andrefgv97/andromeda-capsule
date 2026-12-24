@@ -1,0 +1,39 @@
+{
+  "name": "andromeda-capsule",
+  "productName": "Andromeda Capsule",
+  "version": "1.15.0",
+  "description": "Cápsulas Linux y Windows dentro de tu PC, con una sala de control de 1969",
+  "author": "Andromeda Phantom",
+  "homepage": "https://github.com/andrefgv97/andromeda-capsule",
+  "repository": "github:andrefgv97/andromeda-capsule",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "salida/principal.js",
+  "scripts": {
+    "construir": "node construir.mjs",
+    "revisar": "tsc --noEmit",
+    "abrir": "node construir.mjs && electron .",
+    "empacar": "node construir.mjs && electron-builder --publish never",
+    "probar": "node pruebas/correr.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/bodoni-moda": "5.3.1",
+    "@fontsource/cinzel": "5.3.1",
+    "@fontsource/dejavu-mono": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/jost": "5.3.1",
+    "@fontsource/shippori-mincho": "5.3.1",
+    "@fontsource/sofia-sans-condensed": "5.3.1",
+    "@types/node": "22.20.8",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-updater": "6.8.11",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "preact": "11.3.0",
+    "typescript": "7.1.2"
+  },
+  "desktopName": "andromeda-capsule.desktop"
+}

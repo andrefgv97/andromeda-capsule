@@ -1,0 +1,67 @@
+# Cómo se empaca la app para Windows (instalador) y para Linux (AppImage, .deb y .rpm).
+appId: com.andromedaphantom.capsule
+productName: Andromeda Capsule
+copyright: © 2026 Andromeda Phantom
+directories:
+  output: paquetes
+  buildResources: recursos
+# Todo el código ya va junto en salida/ (ver construir.mjs): no hace falta node_modules.
+files:
+  - salida/**
+  - package.json
+  - "!node_modules"
+extraResources:
+  - from: motor-listo/motor
+    to: motor
+  - from: recursos/icono.png
+    to: icono.png
+  - from: recursos/carga.png
+    to: carga.png
+  - from: recursos/letras.txt
+    to: letras.txt
+electronLanguages: [es, es-419, en-US]
+publish:
+  provider: github
+  owner: andrefgv97
+  repo: andromeda-capsule
+toolsets:
+  # El AppImage moderno: no pide instalar libfuse2 (Ubuntu ya no la trae).
+  appimage: 1.0.3
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: recursos/icono.png
+  artifactName: Andromeda-Capsule-Windows.${ext}
+nsis:
+  # Un clic, solo para la persona que la instala y sin permisos de administrador. Al desinstalar, las cápsulas se quedan.
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+  shortcutName: Andromeda Capsule
+
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+    - target: rpm
+      arch: [x64]
+  executableName: andromeda-capsule
+  icon: recursos/icono.png
+  category: System
+  synopsis: Cápsulas Linux y Windows dentro de tu computadora
+  description: Máquinas virtuales con una sala de control de 1969. Usa QEMU, que viene incluido.
+  maintainer: Andromeda Phantom <andrefgv97@users.noreply.github.com>
+  vendor: Andromeda Phantom
+  syncDesktopName: true
+  artifactName: Andromeda-Capsule-Linux.${ext}
+  desktop:
+    entry:
+      Name: Andromeda Capsule
+      Comment: Capsules running Linux and Windows inside your computer
+      Comment[es]: Cápsulas Linux y Windows dentro de tu computadora
+      Keywords: virtual;machine;vm;qemu;kvm;máquina;virtual;
+      StartupWMClass: andromeda-capsule
