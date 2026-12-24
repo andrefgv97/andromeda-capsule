@@ -42,6 +42,7 @@ jobs:
           ls -l /dev/kvm || true
           sudo chmod 666 /dev/kvm || true
           P=$(mktemp -d); cp motor-listo/motor/firmware/ovmf-variables.fd "$P/vars.fd"
+          export QEMU_MODULE_DIR="$PWD/motor-listo/motor/lib/qemu"
           timeout 40 motor-listo/motor/bin/qemu-system-x86_64 -L motor-listo/motor/share/qemu -nodefaults -machine q35,accel=kvm,smm=off \
             -cpu host -m 1024 -display none -device virtio-vga -serial "file:$P/serie.log" \
             -drive if=pflash,format=raw,unit=0,readonly=on,file=motor-listo/motor/firmware/ovmf-codigo.fd \

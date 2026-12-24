@@ -25,7 +25,7 @@ PAQ="$TRABAJO/listo/motor"
 rm -rf "$PAQ" "$TRABAJO/prefijo"
 mkdir -p "$PAQ/datos/keymaps" "$PAQ/firmware" "$PAQ/LICENCIAS"
 
-PAQUETES=(gcc pkgconf ninja python glib2 pixman libslirp libjpeg-turbo zlib zstd spice-protocol dtc)
+PAQUETES=(gcc pkgconf ninja python glib2 pixman libslirp libjpeg-turbo zlib zstd spice-protocol dtc libgcrypt)
 pacman -S --needed --noconfirm "${PAQUETES[@]/#/mingw-w64-ucrt-x86_64-}" make diffutils tar xz patch bison flex
 pip --version >/dev/null 2>&1 || true
 
@@ -44,7 +44,7 @@ for parche in "$AQUI"/parches/*.patch; do echo "Parche: $(basename "$parche")"; 
 
 OPCIONES=(
   --target-list=x86_64-softmmu --without-default-features --enable-system --enable-tools
-  --enable-whpx --enable-tcg --enable-pixman --enable-slirp --enable-vnc --enable-vnc-jpeg --enable-zstd
+  --enable-whpx --enable-tcg --enable-pixman --enable-slirp --enable-vnc --enable-vnc-jpeg --enable-gcrypt --enable-zstd
   --enable-spice-protocol --enable-dsound --enable-vdi --enable-vmdk --enable-vhdx --enable-vpc
   --disable-docs --disable-werror --disable-debug-info
 )
@@ -112,7 +112,7 @@ cd "$PAQ"
 env PATH="/c/Windows/System32:/c/Windows" ./qemu-system-x86_64.exe --version
 env PATH="/c/Windows/System32:/c/Windows" ./qemu-img.exe --version | head -1
 ./qemu-system-x86_64.exe -accel help
-./qemu-system-x86_64.exe -chardev help | grep -q qemu-vdagent || { echo "Falta qemu-vdagent"; exit 1; }
+./qemu-system-x86_64.exe -chardev help | grep qemu-vdagent || { echo "Falta qemu-vdagent"; exit 1; }
 ./qemu-system-x86_64.exe -audiodev help
 du -sh "$PAQ"
 ls "$PAQ" | head -60
