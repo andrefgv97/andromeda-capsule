@@ -23,6 +23,12 @@ export interface Entorno {
   continuar: boolean;
 }
 
+/**
+ * El modelo de computadora va fijo: cada cápsula ve siempre el mismo equipo, y su memoria guardada se puede cargar
+ * aunque la app traiga un QEMU más nuevo (QEMU conserva los modelos anteriores).
+ */
+const MAQUINA = "pc-q35-11.2";
+
 /** En las opciones de QEMU, una coma dentro de un valor se escribe doble. */
 const valor = (texto: string) => texto.replaceAll(",", ",,");
 
@@ -35,7 +41,7 @@ export function argumentos(c: ConfigCapsula, e: Entorno): string[] {
     "-L", e.motor.datos,
     "-nodefaults",
     "-no-user-config",
-    "-machine", "q35,smm=off,hpet=off,vmport=off",
+    "-machine", `${MAQUINA},smm=off,hpet=off,vmport=off`,
     "-accel", e.acelerador === "tcg" ? "tcg,thread=multi" : e.acelerador,
     "-cpu", procesador(e.acelerador, paraWindows),
     "-smp", `cpus=${c.cpus},sockets=1,cores=${c.cpus},threads=1`,

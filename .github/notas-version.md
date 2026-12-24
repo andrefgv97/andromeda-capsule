@@ -34,10 +34,9 @@ Los archivos `latest.yml`, `latest-linux.yml` y `.blockmap` son para que la app 
 - **Andromeda Capsule ya corre en Windows y en Linux.** Es una app hermana de la de Mac: la misma sala de control, los mismos siete temas con fondo animado, en español y en inglés. Las cápsulas corren con QEMU 11.2, que viene dentro, sobre el hipervisor de Windows o sobre KVM.
 - Trae cápsulas Linux desde cualquier ISO x86_64, **Descargar Andromeda Linux** con un botón, instantáneas, duplicar, exportar e importar, cápsulas en discos externos, esclusa de carga, carpeta compartida, copiar y pegar texto, sonido y pantalla completa. Se actualiza sola.
 - **Los archivos ya no piden preparar nada dentro de la cápsula:** la esclusa y la carpeta compartida se abren en su navegador.
-- **En Linux, además:** suspender y continuar, devolver RAM a la computadora (la válvula de oxígeno), aceleración 3D (experimental) y cápsulas de Windows 11 (experimental). En Windows todavía no se puede: QEMU no lo permite con el hipervisor de Windows.
+- **En Linux, además:** suspender y continuar, devolver RAM a la computadora (la válvula de oxígeno), aceleración 3D (experimental) y cápsulas de Windows 11 (experimental). En Windows todavía no se puede, por límites de QEMU en ese sistema.
 - **Trae tus cápsulas de una Mac con Intel:** Exportar copia… en la Mac, Importar cápsula… en la PC.
-
-La app de Mac no cambia en esta versión.
+- **Arreglo en Mac con Intel:** el instalador de Windows 11 podía decir que la PC no cumple los requisitos, porque el firmware que traía el paquete QEMU ya no admitía Arranque seguro. El paquete nuevo sí lo admite: la app te lo ofrece la próxima vez que abras una cápsula de Windows.
 
 ## Novedades de la 1.14.3
 
