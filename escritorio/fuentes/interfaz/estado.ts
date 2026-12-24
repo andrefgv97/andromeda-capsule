@@ -15,7 +15,8 @@ export interface Pregunta {
   titulo: string;
   mensaje: string;
   boton: string;
-  peligro: boolean;
+  /** Lo que dice el otro botón, si no es Cancelar. */
+  regresar: string | undefined;
   responder: (si: boolean) => void;
 }
 
@@ -71,8 +72,8 @@ export async function pedir<A extends Accion>(accion: A, ...datos: Parameters<Ac
   }
 }
 
-export function preguntar(titulo: string, mensaje: string, boton: string, peligro = true): Promise<boolean> {
-  return new Promise((responder) => fijar({ pregunta: { titulo, mensaje, boton, peligro, responder } }));
+export function preguntar(titulo: string, mensaje: string, boton: string, regresar?: string): Promise<boolean> {
+  return new Promise((responder) => fijar({ pregunta: { titulo, mensaje, boton, regresar, responder } }));
 }
 
 export const estaActiva = (c: Capsula): boolean => ACTIVOS.includes(c.estado);

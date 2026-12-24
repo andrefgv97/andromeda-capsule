@@ -79,7 +79,7 @@ html[data-modo="claro"] .rotulo { text-shadow: 0 1px 0 rgb(255 255 255 / .9); }
 /* MARK: Panel: lámina pintada con grano, bisel y tornillos */
 
 .panel {
-  position: relative; min-width: 0; border-radius: 14px; padding: 16px; display: grid; gap: 10px; align-content: start;
+  position: relative; min-width: 0; border-radius: 14px; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start;
   background: var(--grano-panel), linear-gradient(rgb(var(--brillo) / .075), rgb(0 0 0 / .17)), rgb(from var(--panel) r g b / var(--opacidad));
   box-shadow: var(--sombra-panel), inset 0 1.2px var(--filo-luz), inset 1.2px 0 rgb(from var(--filo-luz) r g b / .1), inset -1.2px 0 rgb(from var(--filo-sombra) r g b / .22), inset 0 -1.2px var(--filo-sombra);
   /* Cuanto más transparente el panel, más se apaga lo que tiene detrás: el texto se lee igual sobre el sol de Vaporwave. */
@@ -125,6 +125,7 @@ html[data-modo="claro"] .boton { border-color: rgb(110 58 88 / .35); box-shadow:
 html[data-tema="codigo"] .boton { font-size: 12.500px; letter-spacing: .03em; }
 html[data-tema="steampunk"] .boton { font-size: 13px; letter-spacing: .04em; }
 html[data-tema="nebulosa"] .boton, html[data-tema="vaporwave"] .boton { font-size: 15.500px; }
+html[data-tema="sakura"] .boton, html[data-tema="kintsugi"] .boton { font-size: 13px; letter-spacing: .04em; }
 
 /* MARK: Palanca */
 
@@ -263,6 +264,7 @@ html[data-modo="claro"] .anunciador.encendido[data-color="exito"] { color: #fff;
 .punto > .luz { margin-top: 4px; }
 .punto > div { display: grid; gap: 8px; justify-items: start; }
 .punto > div > :is(.interruptor, .esclusa, .andromeda-linux, .dos-lineas, .recortada) { width: 100%; }
+.punto > div > .esclusa { max-width: 620px; }
 .punto h3, .manual h3 { font-weight: 600; font-size: 14.500px; color: var(--texto); }
 .andromeda-linux { display: grid; gap: 8px; justify-items: start; }
 .andromeda-linux > :is(progress, .fila) { width: 100%; }
@@ -387,6 +389,11 @@ html[data-modo="claro"] .hoja { background: var(--grano-suave), linear-gradient(
   .cuerpo { grid-template-columns: minmax(0, 1fr) 276px; }
   .anunciador { min-width: 0; padding: 0 7px; font-size: 11px; }
   .cabecera .parche { width: 60px; height: 60px; }
+  .mandos { gap: 7px; }
+  html[data-tema] .mandos .boton { padding: 0 11px; font-size: 12.500px; letter-spacing: .04em; }
+  html[data-tema="nebulosa"] .mandos .boton, html[data-tema="vaporwave"] .mandos .boton { font-size: 14px; }
+  .mandos .lanzar { min-width: 150px; }
+  .abortar { width: 108px; } .abortar .boton { width: 98px; padding: 0; }
 }
 @media (max-height: 780px) {
   .cabecera { padding-block: 10px; }

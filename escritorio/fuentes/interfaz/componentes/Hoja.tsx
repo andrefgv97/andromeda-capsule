@@ -45,8 +45,8 @@ export function Avisos() {
       <h2 class="titulo">{pregunta.titulo}</h2>
       <p>{pregunta.mensaje}</p>
       <div class="fila fin">
-        <Boton alPulsar={() => responder(false)}>{t("Cancelar", "Cancel")}</Boton>
-        <Boton tono={pregunta.peligro ? "peligro" : "principal"} alPulsar={() => responder(true)}>{pregunta.boton}</Boton>
+        <Boton alPulsar={() => responder(false)}>{pregunta.regresar ?? t("Cancelar", "Cancel")}</Boton>
+        <Boton tono="peligro" alPulsar={() => responder(true)}>{pregunta.boton}</Boton>
       </div>
     </Hoja>
   );

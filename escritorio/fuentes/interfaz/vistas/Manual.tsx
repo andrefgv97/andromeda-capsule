@@ -31,9 +31,9 @@ export function Manual() {
         "Press Launch. The installer shows up on the capsule's screen; install Linux as on any PC. Click inside the screen to type into it. When it finishes and restarts, the capsule boots from its disk; you can remove the ISO then."),
     },
     {
-      titulo: t("Pantalla completa y teclas", "Full screen and keys"),
-      texto: t("A pantalla completa, la cápsula recibe también Alt+Tab y la tecla Windows. Para salir, lleva el puntero al borde de arriba o deja Esc apretada. En la ventana, el botón Teclas manda Ctrl+Alt+Supr y otras combinaciones que tu computadora se queda para ella.",
-        "In full screen, the capsule also gets Alt+Tab and the Windows key. To exit, move the pointer to the top edge or hold Esc. In the window, the Keys button sends Ctrl+Alt+Del and other combinations your computer keeps for itself."),
+      titulo: t("Teclado y pantalla completa", "Keyboard and full screen"),
+      texto: t("La pantalla de la cápsula recibe todo lo que tecleas; para regresar el teclado a la app, aprieta y suelta Ctrl + Alt. El botón Teclas le manda Ctrl + Alt + Supr y otras combinaciones que tu computadora se queda para ella. A pantalla completa, la cápsula recibe también Alt + Tab y la tecla Windows; para salir, lleva el puntero al borde de arriba o deja Esc apretada.",
+        "The capsule's screen gets everything you type; to give the keyboard back to the app, press and release Ctrl + Alt. The Keys button sends it Ctrl + Alt + Del and other combinations your computer keeps for itself. In full screen, the capsule also gets Alt + Tab and the Windows key; to exit, move the pointer to the top edge or hold Esc."),
     },
     {
       titulo: t("Copia y pega entre los dos", "Copy and paste between both"),

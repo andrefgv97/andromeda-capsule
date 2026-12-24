@@ -8,7 +8,8 @@ import { ContenidoEsclusa } from "./PanelEsclusa.tsx";
 
 const WINDOWS_ISO = "https://www.microsoft.com/software-download/windows11";
 const VIRTIO_WIN = "https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/";
-/** Un disco virtual más lleno que esto ya tiene un sistema instalado. */
+/** Un disco virtual recién creado ocupa menos que esto; uno que pasa de lo segundo ya tiene un sistema instalado. */
+const VACIO = 1024 ** 2;
 const CON_SISTEMA = 300 * 1024 ** 2;
 const nombreDe = (ruta: string) => ruta.split(/[\\/]/).pop() ?? ruta;
 
@@ -51,7 +52,9 @@ export function ListaPrevuelo({ capsula: c }: { capsula: Capsula }) {
             </>
           ) : (
             <>
-              <p>{t("Sin ISO: la cápsula arranca desde su propio disco.", "No ISO: the capsule boots from its own disk.")}</p>
+              <p>{c.usoDisco < VACIO
+                ? t("El disco está vacío: conecta la ISO del sistema que quieras instalar.", "The disk is empty: attach the ISO of the system you want to install.")
+                : t("Sin ISO: la cápsula arranca desde su propio disco.", "No ISO: the capsule boots from its own disk.")}</p>
               {windows
                 ? <p>{t("Para instalar Windows 11, descarga de Microsoft la imagen de disco (ISO) para dispositivos x64 y conéctala aquí.", "To install Windows 11, download the disk image (ISO) for x64 devices from Microsoft and attach it here.")}{" "}
                     <Enlace url={WINDOWS_ISO}>{t("Abrir la página de descarga de Microsoft", "Open Microsoft's download page")}</Enlace></p>

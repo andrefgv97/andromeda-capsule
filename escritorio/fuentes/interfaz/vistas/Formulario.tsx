@@ -91,7 +91,7 @@ export function Formulario({ original }: { original: Capsula | null }) {
     if (JSON.stringify(c) === inicial.current) cerrar();
     else if (await preguntar(t("¿Descartar lo que cambiaste?", "Discard what you changed?"),
       nueva ? t("La cápsula todavía no se crea.", "The capsule hasn't been created yet.") : t("Los ajustes de la cápsula se quedan como estaban.", "The capsule's settings stay as they were."),
-      t("Descartar", "Discard"))) cerrar();
+      t("Descartar", "Discard"), t("Seguir aquí", "Keep going"))) cerrar();
   };
 
   return (
