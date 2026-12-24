@@ -536,7 +536,12 @@ export class Biblioteca extends EventEmitter<{ cambio: []; sonido: [string]; mos
   async lanzar(id: string): Promise<void> {
     const r = this.enTierra(id);
     if (this.trabajando) throw new Falla(t("Espera a que termine lo que está en curso.", "Wait for the current task to finish."));
-    const c = r.config;
+    // Una cápsula hecha en otra computadora puede pedir más de lo que tiene esta.
+    const c = {
+      ...r.config,
+      cpus: Math.min(r.config.cpus, this.equipo.cpuMaximo),
+      memoriaMB: Math.min(r.config.memoriaMB, this.equipo.memoriaMaximaMB),
+    };
     const continuar = estaSuspendida(r.carpeta);
     if (!continuar && c.rutaISO && !fs.existsSync(c.rutaISO)) {
       throw new Falla(t(`No encuentro la ISO: ${c.rutaISO}. Quítala o elige otra.`, `Can't find the ISO: ${c.rutaISO}. Remove it or choose another one.`));
@@ -547,23 +552,24 @@ export class Biblioteca extends EventEmitter<{ cambio: []; sonido: [string]; mos
         `Your computer has ${formato.memoria(Math.max(1, Math.round(libre / 102.4)) * 102.4)} of free RAM: close something before launching the capsule.`));
     }
     r.aviso = null;
-    if (c.esclusa || c.rutaCompartida) {
-      r.esclusa.crear();
-      await r.servidor.abrir(puertoPreferido(c.id));
-    }
     const acelerador = this.aceleracion.tipo === "lista" ? (enWindows ? "whpx" : "kvm") : "tcg";
     const mision = new Mision(c, r.carpeta, acelerador, continuar);
     r.mision = mision;
     mision.on("cambio", () => this.emit("cambio"));
     mision.on("fin", (aviso) => {
       r.mision = null;
-      r.aviso = aviso;
+      // Si la cápsula se detuvo porque se fue su disco, ese aviso ya está puesto.
+      r.aviso = aviso ?? r.aviso;
       r.servidor.cerrar();
       this.refrescar(r);
       this.emit("sonido", "quindar-fin");
       this.emit("cambio");
     });
     this.emit("sonido", "quindar-inicio");
+    if (c.esclusa || c.rutaCompartida) {
+      r.esclusa.crear();
+      await r.servidor.abrir(puertoPreferido(c.id));
+    }
     await mision.lanzar();
   }
 

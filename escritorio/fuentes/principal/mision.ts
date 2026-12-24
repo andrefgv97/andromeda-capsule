@@ -8,7 +8,7 @@ import { setTimeout as esperar } from "node:timers/promises";
 import type { ConfigCapsula, EstadoMision, Presion } from "../comun/tipos.ts";
 import { argumentos, type Entorno } from "./argumentos.ts";
 import { Falla, t } from "./idioma.ts";
-import { entornoMotor, motor, qemuImg } from "./motor.ts";
+import { entornoMotor, motor } from "./motor.ts";
 import { QMP } from "./qmp.ts";
 import { carpetaEjecucion, enWindows, escribirEntero, leerJSON, registros } from "./rutas.ts";
 
@@ -85,10 +85,13 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
   private reloj: NodeJS.Timeout | null = null;
   private relojApagado: NodeJS.Timeout | null = null;
   private abortada = false;
+  private falla = "";
   private guardada = false;
   private terminada = false;
+  /** Se cumple cuando el proceso de QEMU termina, con su código y su señal. */
+  private salida: Promise<[number | null, NodeJS.Signals | null]> | null = null;
   private readonly tarjeta: string | null;
-  private readonly sonido: Entorno["sonido"];
+  private sonido: Entorno["sonido"];
   private readonly nombreCorto: string;
 
   constructor(
@@ -143,18 +146,36 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
   // MARK: Lanzar
 
   async lanzar(): Promise<void> {
+    if (this.terminada) return;
     this.cambiar(this.continuar ? "restaurando" : "arrancando");
     try {
       await this.encender();
     } catch (error) {
       if (this.terminada) return;
-      const mensaje = error instanceof Error ? error.message : String(error);
-      this.aviso ??= mensaje;
-      if (this.qemu && this.qemu.exitCode === null && this.qemu.signalCode === null) {
-        this.qemu.kill("SIGKILL");
-      } else if (!this.qemu) {
+      if (!this.qemu || !this.salida) {
+        this.aviso = error instanceof Error ? error.message : String(error);
         this.terminar(null, null);
+        return;
       }
+      // Si QEMU se cerró, su registro dice por qué. Si sigue vivo, lo que falló fue la orden de la app.
+      const cerrado = await Promise.race([this.salida.then(() => true), esperar(1500, false)]);
+      if (!cerrado) {
+        this.falla = error instanceof Error ? error.message : String(error);
+        this.qemu.kill("SIGKILL");
+      }
+      const [codigo, senal] = await this.salida;
+      // Sin bocinas ni audífonos, QEMU se niega a arrancar con sonido: la cápsula despega en silencio.
+      if (this.sonido && !this.abortada && /audio driver/i.test(ultimoError(Mision.registro(this.config.id)))) {
+        this.sonido = null;
+        this.aviso = t("Tu computadora no tiene por dónde sonar, así que la cápsula despegó sin sonido.",
+          "Your computer has no sound output, so the capsule launched without sound.");
+        this.qemu = null;
+        this.salida = null;
+        this.cerrarAyudantes();
+        await this.lanzar();
+        return;
+      }
+      this.terminar(codigo, senal);
     }
   }
 
@@ -167,7 +188,12 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
     }
     const suspension = this.continuar ? leerJSON<Suspension>(archivoSuspension(this.carpeta)) : null;
     if (suspension) this.iso = suspension.iso && fs.existsSync(suspension.iso) ? suspension.iso : null;
-    const discoVacio = !suspension && this.iso !== null && (await estaVacio(path.join(this.carpeta, "disco.qcow2")));
+    // Un disco recién creado solo tiene los índices de qcow2: menos de 1 MB.
+    const discoVacio = fs.statSync(path.join(this.carpeta, "disco.qcow2")).size < MIB;
+    if (discoVacio && !this.iso) {
+      this.aviso = t("Esta cápsula todavía no tiene un sistema. Conéctale una ISO en la lista de prevuelo, o descarga ahí Andromeda Linux.",
+        "This capsule doesn't have a system yet. Attach an ISO in the pre-flight checklist, or download Andromeda Linux there.");
+    }
 
     const archivo = Mision.registro(this.config.id);
     if (fs.existsSync(archivo)) fs.renameSync(archivo, archivo.replace(/\.log$/, ".anterior.log"));
@@ -195,6 +221,8 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
       tarjeta3D: this.tarjeta,
       continuar: suspension !== null,
     });
+    // Alguien pulsó Abortar mientras se preparaba todo.
+    if (this.terminada) return;
     fs.writeSync(this.registro, `${rutas.qemu}\n  ${lista.join("\n  ")}\n\n`);
 
     const qemu = spawn(rutas.qemu, lista, {
@@ -203,11 +231,17 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
       windowsHide: true,
       stdio: ["pipe", "pipe", this.registro],
     });
-    this.qemu = qemu;
-    qemu.on("exit", (codigo, senal) => this.terminar(codigo, senal));
     await new Promise<void>((bien, mal) => {
       qemu.once("spawn", bien);
       qemu.once("error", mal);
+    });
+    this.qemu = qemu;
+    this.salida = new Promise((bien) => {
+      qemu.once("exit", (codigo, senal) => {
+        bien([codigo, senal]);
+        // Antes de llegar a órbita, lo que sigue lo decide `lanzar`.
+        if (this.inicio !== null) this.terminar(codigo, senal);
+      });
     });
 
     const qmp = new QMP(qemu.stdout!, qemu.stdin!);
@@ -230,7 +264,7 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
     this.inicio = Date.now();
     this.cambiar("orbita");
     this.vigilar();
-    if (discoVacio && this.config.sistema === "windows") void this.pulsarParaInstalar();
+    if (discoVacio && this.iso && this.config.sistema === "windows") void this.pulsarParaInstalar();
   }
 
   private async encenderTPM(programa: string | null): Promise<void> {
@@ -280,24 +314,30 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
     }
   }
 
+  /** El TPM, el registro y los sockets de un proceso de QEMU que ya terminó. */
+  private cerrarAyudantes(): void {
+    if (this.tpm && this.tpm.exitCode === null) this.tpm.kill();
+    if (this.registro >= 0) fs.closeSync(this.registro);
+    this.registro = -1;
+    for (const archivo of [this.puerta?.ruta, this.socketTPM, this.socketTPM?.replace(/\.tpm$/, ".estado")]) {
+      if (archivo) fs.rmSync(archivo, { force: true });
+    }
+  }
+
   private terminar(codigo: number | null, senal: NodeJS.Signals | null): void {
     if (this.terminada) return;
     this.terminada = true;
     if (this.reloj) clearInterval(this.reloj);
     if (this.relojApagado) clearTimeout(this.relojApagado);
-    if (this.tpm && this.tpm.exitCode === null) this.tpm.kill();
-    if (this.registro >= 0) fs.closeSync(this.registro);
-    for (const archivo of [this.puerta?.ruta, this.socketTPM, this.socketTPM?.replace(/\.tpm$/, ".estado")]) {
-      if (archivo) fs.rmSync(archivo, { force: true });
-    }
+    this.cerrarAyudantes();
     const llego = this.inicio !== null;
-    let aviso = this.aviso;
-    if (this.guardada) {
-      aviso = null;
-    } else if (this.abortada) {
-      aviso = null;
-    } else if (codigo !== 0 && this.qemu) {
-      const detalle = ultimoError(Mision.registro(this.config.id));
+    let aviso: string | null = null;
+    if (this.guardada || this.abortada) {
+      // Terminó como la persona pidió.
+    } else if (!this.qemu) {
+      aviso = this.aviso;
+    } else if (codigo !== 0) {
+      const detalle = this.falla || ultimoError(Mision.registro(this.config.id));
       if (this.continuar && !llego) {
         aviso = t("QEMU no pudo cargar la memoria guardada. Si vuelve a pasar, descarta el estado guardado para arrancar desde cero.",
           "QEMU couldn't load the saved memory. If it happens again, discard the saved state to boot fresh.");
@@ -478,16 +518,6 @@ export function medirPresion(antes: Presion, libre = os.freemem(), total = os.to
   if (libre < critica || (antes === "critica" && libre < critica * 1.4)) return "critica";
   if (libre < aviso || (antes !== "normal" && libre < aviso * 1.3)) return "aviso";
   return "normal";
-}
-
-/** Si el disco virtual no tiene nada todavía. */
-async function estaVacio(disco: string): Promise<boolean> {
-  try {
-    const mapa = JSON.parse(await qemuImg("map", "--output=json", disco)) as { data: boolean }[];
-    return mapa.every((tramo) => !tramo.data);
-  } catch {
-    return false;
-  }
 }
 
 /** La última línea útil del registro de QEMU, sin la hora ni la ruta del programa. */

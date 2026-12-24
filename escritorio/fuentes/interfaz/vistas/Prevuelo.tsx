@@ -8,6 +8,8 @@ import { ContenidoEsclusa } from "./PanelEsclusa.tsx";
 
 const WINDOWS_ISO = "https://www.microsoft.com/software-download/windows11";
 const VIRTIO_WIN = "https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/";
+/** Un disco virtual más lleno que esto ya tiene un sistema instalado. */
+const CON_SISTEMA = 300 * 1024 ** 2;
 const nombreDe = (ruta: string) => ruta.split(/[\\/]/).pop() ?? ruta;
 
 /** Lista de prevuelo: todo lo que la cápsula lleva puesto antes de despegar. */
@@ -53,7 +55,7 @@ export function ListaPrevuelo({ capsula: c }: { capsula: Capsula }) {
               {windows
                 ? <p>{t("Para instalar Windows 11, descarga de Microsoft la imagen de disco (ISO) para dispositivos x64 y conéctala aquí.", "To install Windows 11, download the disk image (ISO) for x64 devices from Microsoft and attach it here.")}{" "}
                     <Enlace url={WINDOWS_ISO}>{t("Abrir la página de descarga de Microsoft", "Open Microsoft's download page")}</Enlace></p>
-                : <DescargaLinux capsula={config.id} alUsar={(rutaISO) => cambiar({ rutaISO })} />}
+                : <DescargaLinux capsula={config.id} destacado={c.usoDisco < CON_SISTEMA} alUsar={(rutaISO) => cambiar({ rutaISO })} />}
               <div class="fila"><Boton alPulsar={() => void elegirISO()}>{windows ? t("Conectar ISO…", "Attach ISO…") : t("Conectar otra ISO…", "Attach another ISO…")}</Boton></div>
             </>
           )}

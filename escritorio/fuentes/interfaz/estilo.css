@@ -319,7 +319,7 @@ button.mensaje { border: 0; background: none; padding: 0; text-align: start; cur
 .cuenta { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .cuenta span { padding: 16px 36px; border-radius: 22px; font: var(--peso-titulo) 64px/1.1 var(--letra-titulo), sans-serif; color: var(--acento); background: rgb(0 0 0 / .62); backdrop-filter: blur(12px); text-shadow: 0 0 20px color-mix(in srgb, var(--acento) 70%, transparent); }
 .cuenta.sale { opacity: 0; transition: opacity .45s; }
-.barra-completa { position: absolute; left: 50%; top: 0; translate: -50% -110%; display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 0 0 14px 14px; white-space: nowrap; background: var(--grano-panel), linear-gradient(rgb(255 255 255 / .08), rgb(0 0 0 / .2)), var(--panel); box-shadow: 0 8px 24px rgb(0 0 0 / .55); transition: translate .22s ease-out; }
+.barra-completa { position: absolute; left: 50%; top: 0; translate: -50% calc(-100% - 40px); display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 0 0 14px 14px; white-space: nowrap; background: var(--grano-panel), linear-gradient(rgb(255 255 255 / .08), rgb(0 0 0 / .2)), var(--panel); box-shadow: 0 8px 24px rgb(0 0 0 / .55); transition: translate .22s ease-out; }
 .barra-completa.visible { translate: -50% 0; }
 .barra-completa > span:not(.tiempo) { font-size: 13px; color: var(--texto-suave); }
 

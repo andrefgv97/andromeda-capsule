@@ -52,8 +52,8 @@ linux:
   executableName: andromeda-capsule
   icon: recursos/icono.png
   category: System
-  synopsis: Cápsulas Linux y Windows dentro de tu computadora
-  description: Máquinas virtuales con una sala de control de 1969. Usa QEMU, que viene incluido.
+  synopsis: Linux and Windows capsules inside your computer
+  description: Virtual machines with a 1969 control room. It uses QEMU, which is included.
   maintainer: Andromeda Phantom <andrefgv97@users.noreply.github.com>
   vendor: Andromeda Phantom
   syncDesktopName: true
@@ -61,7 +61,6 @@ linux:
   desktop:
     entry:
       Name: Andromeda Capsule
-      Comment: Capsules running Linux and Windows inside your computer
       Comment[es]: Cápsulas Linux y Windows dentro de tu computadora
       Keywords: virtual;machine;vm;qemu;kvm;máquina;virtual;
       StartupWMClass: andromeda-capsule
