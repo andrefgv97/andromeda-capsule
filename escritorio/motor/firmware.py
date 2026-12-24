@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Baja el firmware UEFI (OVMF) de Debian estable y lo deja en una carpeta.
+"""Baja el firmware UEFI (OVMF) de Debian y lo deja en una carpeta.
 
-Uso: python3 firmware.py <carpeta de destino> [versión de Debian]
+Uso: python3 firmware.py <carpeta de destino> [--windows11]
 
-Es el mismo OVMF que usa la app de Mac: OVMF_CODE_4M.fd admite Arranque seguro sin pedir SMM, que el hipervisor de
-Windows no ofrece. Se toma del índice de Debian, se comprueba con su sha256 y se saca del .deb aquí mismo (ar + tar.xz),
-sin depender de las herramientas de cada sistema. Deja también firmware.json, para FUENTES.txt.
+Las cápsulas Linux usan el de Debian estable. Con --windows11 baja además el de Debian 12, para las cápsulas de
+Windows 11: su instalador exige un firmware que admita Arranque seguro, y desde la 2023.11-7 el OVMF de Debian
+solo lo admite pidiendo SMM, que esta app no usa. Se toman del índice de Debian, se comprueban con su sha256 y se sacan
+del .deb aquí mismo (ar + tar.xz), sin depender de las herramientas de cada sistema. Deja también firmware.txt, para
+FUENTES.txt.
 """
 import hashlib
 import io
-import json
 import lzma
 import os
 import sys
@@ -18,11 +19,9 @@ import time
 import urllib.request
 
 BASE = "https://deb.debian.org/debian/"
-ARCHIVOS = {
-    "usr/share/OVMF/OVMF_CODE_4M.fd": "ovmf-codigo.fd",
-    "usr/share/OVMF/OVMF_VARS_4M.fd": "ovmf-variables.fd",
-    "usr/share/doc/ovmf/copyright": "ovmf-licencia.txt",
-}
+CODIGO, VARIABLES = "usr/share/OVMF/OVMF_CODE_4M.fd", "usr/share/OVMF/OVMF_VARS_4M.fd"
+# Las dos memorias flash juntas tienen que medir 4 MiB, como las espera QEMU con este firmware.
+TAMANO_CODIGO, TAMANO_VARIABLES = 3653632, 540672
 
 
 def bajar(url):
@@ -66,26 +65,34 @@ def contenido(datos):
     sys.exit("El .deb de ovmf no trae data.tar.")
 
 
-def main():
-    destino = sys.argv[1]
-    debian = sys.argv[2] if len(sys.argv) > 2 else "trixie"
-    os.makedirs(destino, exist_ok=True)
+def guardar(debian, destino, archivos):
+    """Copia a <destino> los archivos pedidos del paquete de esa versión de Debian, y devuelve de dónde salieron."""
     campos, datos = paquete_ovmf(debian)
     tar = contenido(datos)
-    for origen, nombre in ARCHIVOS.items():
+    for origen, (archivo, tamano) in archivos.items():
         miembro = tar.extractfile(tar.getmember("./" + origen))
-        if miembro is None:
-            sys.exit(f"Al paquete ovmf le falta {origen}")
-        with open(os.path.join(destino, nombre), "wb") as salida:
-            salida.write(miembro.read())
-    # Las dos memorias flash juntas tienen que medir 4 MiB, como las espera QEMU con este firmware.
-    codigo = os.path.getsize(os.path.join(destino, "ovmf-codigo.fd"))
-    variables = os.path.getsize(os.path.join(destino, "ovmf-variables.fd"))
-    if codigo + variables != 4 * 1024 * 1024:
-        sys.exit(f"El firmware mide {codigo} + {variables} bytes y se esperaban 4 MiB.")
-    with open(os.path.join(destino, "firmware.json"), "w", encoding="utf-8") as salida:
-        json.dump({"version": campos["Version"], "url": BASE + campos["Filename"], "sha256": campos["SHA256"]}, salida)
+        bytes_ = miembro.read() if miembro else b""
+        if not bytes_ or (tamano and len(bytes_) != tamano):
+            sys.exit(f"{origen} mide {len(bytes_)} bytes y no es lo que se esperaba.")
+        with open(os.path.join(destino, archivo), "wb") as salida:
+            salida.write(bytes_)
     print("OVMF de Debian:", campos["Version"])
+    return f'  {campos["Version"]} {BASE}{campos["Filename"]}\n  sha256 {campos["SHA256"]}\n'
+
+
+def main():
+    destino = sys.argv[1]
+    os.makedirs(destino, exist_ok=True)
+    origen = guardar("trixie", destino, {
+        CODIGO: ("ovmf-codigo.fd", TAMANO_CODIGO),
+        VARIABLES: ("ovmf-variables.fd", TAMANO_VARIABLES),
+        "usr/share/doc/ovmf/copyright": ("ovmf-licencia.txt", None),
+    })
+    if "--windows11" in sys.argv:
+        origen += "  El de las cápsulas de Windows 11, con Arranque seguro:\n"
+        origen += guardar("bookworm", destino, {CODIGO: ("ovmf-codigo-windows11.fd", TAMANO_CODIGO)})
+    with open(os.path.join(destino, "firmware.txt"), "w", encoding="utf-8", newline="\n") as salida:
+        salida.write(origen)
 
 
 main()

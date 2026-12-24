@@ -101,7 +101,7 @@ copiar_bibliotecas "$PAQ/lib/qemu/hw-display-virtio-gpu-gl.so"
 for f in "$PAQ"/bin/*; do strip --strip-unneeded "$f"; patchelf --set-rpath '$ORIGIN/../lib' "$f"; done
 for f in "$PAQ"/lib/*.so*; do strip --strip-unneeded "$f"; patchelf --set-rpath '$ORIGIN' "$f"; done
 for f in "$PAQ"/lib/qemu/*.so; do strip --strip-unneeded "$f"; patchelf --set-rpath '$ORIGIN/..' "$f"; done
-python3 -I "$AQUI/firmware.py" "$PAQ/firmware"
+python3 -I "$AQUI/firmware.py" "$PAQ/firmware" --windows11
 
 echo "== Licencias y fuentes"
 cp "$TRABAJO/qemu/COPYING" "$PAQ/LICENCIAS/qemu-GPL-2.0.txt"
@@ -120,14 +120,14 @@ done < "$TRABAJO/duenos.txt" || true
   echo "  cambios en el código (escritorio/motor/parches): $(cd "$AQUI/parches" && ls | tr '\n' ' ')"
   echo
   echo "Firmware UEFI (paquete ovmf de Debian, EDK2, BSD-2-Clause-Patent)"
-  python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); print('  %s %s\n  sha256 %s' % (d['version'], d['url'], d['sha256']))" "$PAQ/firmware/firmware.json"
+  cat "$PAQ/firmware/firmware.txt"
   echo
   echo "Bibliotecas y swtpm de Ubuntu 22.04; la fuente de cada uno está en https://packages.ubuntu.com/source/jammy/<paquete>"
   while read -r paquete; do dpkg-query -W -f '  ${Package} ${Version} (fuente: ${source:Package})\n' "$paquete" 2>/dev/null || true; done < "$TRABAJO/duenos.txt"
   echo
   echo "Este paquete se armó con escritorio/motor/construir-motor-linux.sh, en la repo andrefgv97/andromeda-capsule."
 } > "$PAQ/FUENTES.txt"
-rm -f "$PAQ/firmware/firmware.json"
+rm -f "$PAQ/firmware/firmware.txt"
 printf '{"version": "%s-%s", "qemu": "%s", "sistema": "linux"}\n' "$VERSION_QEMU" "$REVISION" "$VERSION_QEMU" > "$PAQ/motor.json"
 
 echo "== Pruebas"
@@ -141,6 +141,8 @@ export QEMU_MODULE_DIR="$PAQ/lib/qemu"
 "$PAQ/bin/qemu-system-x86_64" -audiodev help
 "$PAQ/bin/qemu-img" --version | head -1
 "$PAQ/bin/swtpm" socket --tpm2 --print-capabilities
+python3 -I "$AQUI/../../qemu/probar-arranque-seguro.py" "$PAQ/bin/qemu-system-x86_64" "$PAQ/share/qemu" \
+  "$PAQ/firmware/ovmf-codigo-windows11.fd" "$PAQ/firmware/ovmf-variables.fd"
 ldd "$PAQ/bin/qemu-system-x86_64" | grep "not found" && exit 1
 echo "Bibliotecas que pone el sistema:"
 ldd "$PAQ/bin/qemu-system-x86_64" "$PAQ"/lib/qemu/*.so | awk '/=> \//{print $3}' | grep -v "$PAQ" | sort -u | tr '\n' ' '

@@ -2,6 +2,7 @@ import { app } from "electron";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import type { Sistema } from "../comun/tipos.ts";
 import { Falla, t } from "./idioma.ts";
 import { enWindows } from "./rutas.ts";
 
@@ -12,7 +13,8 @@ export interface RutasMotor {
   imagen: string;
   tpm: string | null;
   datos: string;
-  codigoUEFI: string;
+  /** El firmware UEFI de cada sistema: el de Windows 11 admite Arranque seguro, que su instalador exige. */
+  codigoUEFI: Record<Sistema, string>;
   variablesUEFI: string;
 }
 
@@ -34,7 +36,10 @@ export function motor(): RutasMotor {
     imagen: path.join(bin, `qemu-img${exe}`),
     tpm: fs.existsSync(tpm) ? tpm : null,
     datos: enWindows ? path.join(carpeta, "datos") : path.join(carpeta, "share", "qemu"),
-    codigoUEFI: path.join(carpeta, "firmware", "ovmf-codigo.fd"),
+    codigoUEFI: {
+      linux: path.join(carpeta, "firmware", "ovmf-codigo.fd"),
+      windows: path.join(carpeta, "firmware", "ovmf-codigo-windows11.fd"),
+    },
     variablesUEFI: path.join(carpeta, "firmware", "ovmf-variables.fd"),
   };
   if (!fs.existsSync(rutas.qemu)) {

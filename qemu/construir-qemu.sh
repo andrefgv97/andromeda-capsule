@@ -16,8 +16,8 @@
 #             (libslirp), audio de macOS, TPM, qemu-img y el portapapeles con Windows (qemu-vdagent, que solo usa
 #             los encabezados de spice-protocol: no lleva el servidor SPICE).
 #   swtpm     Homebrew (con libtpms, glib, json-glib…); si no hay botella para Intel, Homebrew lo compila.
-#   firmware  OVMF_CODE_4M.fd y OVMF_VARS_4M*.fd del paquete «ovmf» de Debian estable, verificado con el índice
-#             de paquetes de Debian.
+#   firmware  OVMF_CODE_4M.fd y OVMF_VARS_4M*.fd del paquete «ovmf» de Debian 12, verificado con el índice de
+#             paquetes de Debian.
 #   bibliotecas de Homebrew (glib, pixman, libslirp…), copiadas al paquete con rutas @executable_path/@loader_path.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,9 +27,11 @@ SALIDA="${1:-build-qemu}"
 VERSION_QEMU="10.2.1"
 URL_QEMU="https://download.qemu.org/qemu-${VERSION_QEMU}.tar.xz"
 # Sube cuando cambie el paquete aunque QEMU sea el mismo.
-REVISION="3"
+REVISION="4"
 VERSION_PAQUETE="${VERSION_QEMU}-${REVISION}"
-DEBIAN="trixie"
+# Debian 12: desde la 2023.11-7, el OVMF_CODE_4M.fd de Debian ya no trae Secure Boot, y sin él el instalador de
+# Windows 11 no deja seguir.
+DEBIAN="bookworm"
 ARCHIVO="Andromeda-Capsule-QEMU-x86_64.zip"
 # QEMU va dentro de una app para que macOS le dé nombre, ícono y un identificador propio (con él se le puede pedir
 # a la Touch Bar que muestre F1–F12 mientras se usa Windows).
@@ -314,6 +316,8 @@ if [[ "$CHARDEVS" != *qemu-vdagent* ]]; then
 fi
 "$PAQ/bin/qemu-img" --version
 "$PAQ/bin/swtpm" socket --print-capabilities
+python3 -I qemu/probar-arranque-seguro.py "$QEMU_APP" "$PAQ/share/qemu" "$PAQ/share/ovmf/OVMF_CODE_4M.fd" \
+  "$PAQ/share/ovmf/OVMF_VARS_4M.fd"
 PRUEBA="$(mktemp -d /tmp/aqp.XXXX)"
 "$PAQ/bin/qemu-img" create -f raw "$PRUEBA/disco.img" 1G > /dev/null
 cp "$PAQ/share/ovmf/OVMF_VARS_4M.fd" "$PRUEBA/vars.fd"

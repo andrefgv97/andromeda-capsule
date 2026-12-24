@@ -11,7 +11,7 @@ const config: ConfigCapsula = {
   direccionMAC: "52:54:00:aa:bb:cc", creada: "2026-12-24T00:00:00Z",
 };
 const entorno: Entorno = {
-  windows: false, acelerador: "kvm", motor: { datos: "/m/datos", codigoUEFI: "/m/codigo.fd" }, carpeta: "/c, rara", iso: null, pantalla: "unix:/s",
+  windows: false, acelerador: "kvm", motor: { datos: "/m/datos", codigoUEFI: { linux: "/m/linux.fd", windows: "/m/windows.fd" } }, carpeta: "/c, rara", iso: null, pantalla: "unix:/s",
   sonido: "pa", socketTPM: null, controladores: null, tarjeta3D: null, continuar: false,
 };
 const tras = (lista: string[], clave: string) => lista.flatMap((x, i) => (lista[i - 1] === clave ? [x] : []));
@@ -44,7 +44,7 @@ test("en Windows no se usa lo que ahí no existe", () => {
 
 test("una cápsula de Windows lleva piezas que Windows reconoce solo", () => {
   const todo = argumentos({ ...config, sistema: "windows" }, { ...entorno, socketTPM: "/t" }).join(" ");
-  for (const pieza of ["ide-hd,drive=disco", "e1000e", "tpm-tis", "hv_time"]) assert.ok(todo.includes(pieza), pieza);
+  for (const pieza of ["ide-hd,drive=disco", "e1000e", "tpm-tis", "hv_time", "file=/m/windows.fd"]) assert.ok(todo.includes(pieza), pieza);
   assert.ok(!todo.includes("virtio-blk"));
 });
 

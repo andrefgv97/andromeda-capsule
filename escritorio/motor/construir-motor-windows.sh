@@ -97,14 +97,14 @@ done < "$TRABAJO/duenos.txt"
   echo "  cambios en el código (escritorio/motor/parches): $(cd "$AQUI/parches" && ls | tr '\n' ' ')"
   echo
   echo "Firmware UEFI (paquete ovmf de Debian, EDK2, BSD-2-Clause-Patent)"
-  python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); print('  %s %s\n  sha256 %s' % (d['version'], d['url'], d['sha256']))" "$(cygpath -w "$PAQ/firmware/firmware.json")"
+  cat "$PAQ/firmware/firmware.txt"
   echo
   echo "Bibliotecas de MSYS2 (UCRT64); la fuente de cada una está en https://repo.msys2.org/mingw/sources/"
   while read -r paquete; do pacman -Q "$paquete" | sed 's/^/  /'; done < "$TRABAJO/duenos.txt"
   echo
   echo "Este paquete se armó con escritorio/motor/construir-motor-windows.sh, en la repo andrefgv97/andromeda-capsule."
 } > "$PAQ/FUENTES.txt"
-rm -f "$PAQ/firmware/firmware.json"
+rm -f "$PAQ/firmware/firmware.txt"
 printf '{"version": "%s-%s", "qemu": "%s", "sistema": "windows"}\n' "$VERSION_QEMU" "$REVISION" "$VERSION_QEMU" > "$PAQ/motor.json"
 
 echo "== Probar que abre sin MSYS2 en el PATH"
