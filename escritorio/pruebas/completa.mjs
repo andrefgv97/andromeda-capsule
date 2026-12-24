@@ -10,144 +10,19 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { setTimeout as esperar } from "node:timers/promises";
-import { _electron } from "playwright";
+import { abrir, app, capsula, correr, crear, cual, decir, enfocar, enTierra, esclusa, escribir, esperar, estado, foto, hasta, lanzar, llega, p, paso, pedir, salida, segundos } from "./comun.mjs";
 
-const [programa, salida] = process.argv.slice(2).map((x) => path.resolve(x));
 const enWindows = process.platform === "win32";
 const corta = process.env.PRUEBA_CORTA === "1";
-const datos = path.resolve(process.env.ANDROMEDA_CAPSULE_DATOS ?? path.join(os.tmpdir(), "andromeda-prueba"));
-fs.mkdirSync(salida, { recursive: true });
-fs.mkdirSync(datos, { recursive: true });
 
-const inicio = Date.now();
-const segundos = (desde = inicio) => Math.round((Date.now() - desde) / 1000);
-const resultados = [];
-const decir = (texto) => {
-  const linea = `[${String(segundos()).padStart(5)} s] ${texto}`;
-  console.log(linea);
-  fs.appendFileSync(path.join(salida, "prueba.log"), `${linea}\n`);
-};
-
-const app = await _electron.launch({
-  executablePath: programa,
-  args: process.env.ANDROMEDA_CAPSULE_ARGUMENTOS?.split(" ") ?? [],
-  env: { ...process.env, ANDROMEDA_CAPSULE_DATOS: datos, ANDROMEDA_CAPSULE_PRUEBA: "1", LANGUAGE: "es", LANG: "es_MX.UTF-8" },
-  timeout: 90_000,
-});
-const p = await app.firstWindow();
-p.on("pageerror", (e) => decir(`ERROR en la interfaz: ${e.message}`));
-p.on("console", (m) => {
-  if (m.type() === "error") decir(`consola: ${m.text().slice(0, 300)}`);
-});
-
-const pedir = (accion, ...lista) => p.evaluate(([a, x]) => window.andromeda.pedir(a, ...x), [accion, lista]);
-const estado = () => pedir("estado");
-const foto = async (nombre) => {
-  await p.screenshot({ path: path.join(salida, `${nombre}.jpg`), type: "jpeg", quality: 78, timeout: 60_000 }).catch((e) => decir(`sin captura ${nombre}: ${e.message.split("\n")[0]}`));
-};
-
-/** Espera a que algo se cumpla y devuelve lo que contestó. */
-async function hasta(que, limite, condicion, cada = 500) {
-  const desde = Date.now();
-  for (;;) {
-    const valor = await condicion();
-    if (valor) return valor;
-    if (Date.now() - desde > limite * 1000) throw new Error(`${que}: no pasó en ${limite} s`);
-    await esperar(cada);
-  }
-}
-
-/** Un paso de la prueba: si falla se anota y se sigue, salvo que lo demás dependa de él. */
-async function paso(nombre, trabajo, indispensable = false) {
-  const desde = Date.now();
-  try {
-    const nota = await trabajo();
-    resultados.push({ nombre, bien: true, segundos: segundos(desde), nota: nota ?? "" });
-    decir(`BIEN  ${nombre}${nota ? ` — ${nota}` : ""}`);
-  } catch (error) {
-    resultados.push({ nombre, bien: false, segundos: segundos(desde), nota: error.message });
-    decir(`FALLA ${nombre} — ${error.message}`);
-    await foto(`falla-${resultados.length}`);
-    if (indispensable) throw error;
-  }
-}
-
-// MARK: Teclas
-
-const TECLAS = {};
-for (const c of "abcdefghijklmnopqrstuvwxyz") {
-  TECLAS[c] = [`Key${c.toUpperCase()}`, false];
-  TECLAS[c.toUpperCase()] = [`Key${c.toUpperCase()}`, true];
-}
-[..."1234567890"].forEach((c, i) => {
-  TECLAS[c] = [`Digit${c}`, false];
-  TECLAS["!@#$%^&*()"[i]] = [`Digit${c}`, true];
-});
-for (const [codigo, normal, mayus] of [["Minus", "-", "_"], ["Equal", "=", "+"], ["BracketLeft", "[", "{"], ["BracketRight", "]", "}"],
-  ["Backslash", "\\", "|"], ["Semicolon", ";", ":"], ["Quote", "'", '"'], ["Backquote", "`", "~"], ["Comma", ",", "<"], ["Period", ".", ">"], ["Slash", "/", "?"]]) {
-  TECLAS[normal] = [codigo, false];
-  TECLAS[mayus] = [codigo, true];
-}
-TECLAS[" "] = ["Space", false];
-TECLAS["\n"] = ["Enter", false];
-
-async function escribir(texto, ritmo = 20) {
-  for (const c of texto) {
-    const [codigo, mayus] = TECLAS[c];
-    if (mayus) await p.keyboard.down("ShiftLeft");
-    await p.keyboard.press(codigo, { delay: ritmo });
-    if (mayus) await p.keyboard.up("ShiftLeft");
-    if (ritmo > 20) await esperar(ritmo);
-  }
-}
-
-const enfocar = () => p.evaluate(() => document.querySelector(".vidrio").focus());
-
-// MARK: La sala de control
-
-let id = "";
-const capsula = async () => (await estado()).capsulas.find((c) => c.config.id === id);
-const enTierra = async () => (await capsula()).estado === "tierra";
-const esclusa = () => path.join(datos, "Capsulas", `${id}.capsula`, "esclusa");
-/** Un archivo que la cápsula subió a la esclusa. */
-const llega = (nombre, limite) => hasta(`que la cápsula suba ${nombre}`, limite, () => {
-  const ruta = path.join(esclusa(), nombre);
-  return fs.existsSync(ruta) && fs.readFileSync(ruta, "utf8");
-});
-
-async function todo() {
-  await paso("Abrir la app", async () => {
-    await p.waitForSelector(".sala", { timeout: 60_000 });
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ x: 0, y: 0, width: 1600, height: 1000 }));
-    // La app abre en el idioma del sistema; la prueba busca los botones en español.
-    await pedir("fijarAjustes", { idioma: "es" });
-    await esperar(1500);
-    await foto("01-abierta");
-    const e = await estado();
-    return `versión ${e.version}, ${e.equipo.nombre}, ${e.equipo.hilos} hilos, ${e.equipo.memoriaMB} MB`;
-  }, true);
-
-  await paso("Encontrar el hipervisor", async () => {
-    const e = await hasta("revisar la aceleración", 90, async () => {
-      const x = await estado();
-      return x.aceleracion.tipo !== "revisando" && x;
-    });
-    if (e.aceleracion.tipo !== "lista") throw new Error(JSON.stringify(e.aceleracion));
-    return e.aceleracion.motor;
-  });
-
-  await paso("Crear una cápsula", async () => {
-    const borrador = await pedir("borrador", "linux");
-    const { equipo } = await estado();
-    id = await pedir("crear", { ...borrador, nombre: "Andromeda", cpus: Math.min(4, equipo.hilos), memoriaMB: Math.min(8192, equipo.memoriaMaximaMB - 1024), discoGB: 64 }, null);
-    await p.waitForSelector(".lanzar");
-  }, true);
+await correr(async () => {
+  await abrir();
+  await paso("Crear una cápsula", () => crear("linux", { nombre: "Andromeda", discoGB: 64 }), true);
+  const id = cual();
 
   if (corta) {
     await paso("Encender una cápsula vacía", async () => {
-      await p.click(".lanzar");
-      await hasta("llegar a órbita", 60, async () => (await capsula()).estado === "orbita");
+      await lanzar();
       await esperar(15_000);
       const c = await capsula();
       if (c.estado !== "orbita") throw new Error(c.aviso ?? c.estado);
@@ -187,8 +62,7 @@ async function todo() {
   }, true);
 
   await paso("Instalar Andromeda Linux", async () => {
-    await p.click(".lanzar");
-    await hasta("llegar a órbita", 60, async () => (await capsula()).estado === "orbita");
+    await lanzar();
     const { direccionCarpetas } = await capsula();
     fs.writeFileSync(path.join(esclusa(), "ks.cfg"), respuestas(iso, direccionCarpetas));
     await esperar(9000);
@@ -222,7 +96,7 @@ async function todo() {
 
   await paso("Encender Andromeda Linux desde su disco", async () => {
     fs.rmSync(path.join(esclusa(), "informe.txt"), { force: true });
-    await p.click(".lanzar");
+    await lanzar();
     const desde = Date.now();
     let siguiente = 15;
     const informe = await hasta("el escritorio", 1200, async () => {
@@ -382,7 +256,7 @@ async function todo() {
     if (aviso) throw new Error(aviso);
     return `${segundos(desde)} s`;
   });
-}
+});
 
 // MARK: Las respuestas del instalador
 
@@ -437,22 +311,3 @@ exit 0
 %end
 `;
 }
-
-let error = null;
-try {
-  await todo();
-} catch (e) {
-  error = e;
-  decir(`La prueba se detuvo: ${e.message}`);
-} finally {
-  await foto("99-final");
-  if (id && !(await enTierra().catch(() => true))) await pedir("abortar", id).catch(() => {});
-  for (const x of fs.existsSync(path.join(datos, "Registros")) ? fs.readdirSync(path.join(datos, "Registros")) : []) {
-    fs.copyFileSync(path.join(datos, "Registros", x), path.join(salida, x));
-  }
-  fs.writeFileSync(path.join(salida, "resultado.json"), JSON.stringify(resultados, null, 2));
-  await Promise.race([app.evaluate(({ app }) => app.exit(0)).catch(() => {}), esperar(5000)]);
-}
-const fallas = resultados.filter((x) => !x.bien);
-decir(`${resultados.length - fallas.length} de ${resultados.length} pasos bien`);
-process.exit(error || fallas.length > 0 ? 1 : 0);
