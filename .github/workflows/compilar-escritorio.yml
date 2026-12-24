@@ -1,0 +1,108 @@
+# Compila Andromeda Capsule para Windows y para Linux (la carpeta escritorio/).
+#
+# - Los motores QEMU (uno por sistema) se arman con las recetas de escritorio/motor y salen de la caché de GitHub
+#   mientras no cambien.
+name: Compilar app para Windows y Linux
+
+on:
+  push:
+    branches: [escritorio]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: escritorio-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  motor-linux:
+    name: Motor QEMU para Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - name: Recuperar el motor ya armado
+        id: guardado
+        uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256') }}
+      - name: Armar el motor (solo cuando cambia su receta)
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p motor-trabajo
+          docker run --rm -v "$PWD:/repo" -w /repo ubuntu:22.04 escritorio/motor/construir-motor-linux.sh motor-trabajo
+          sudo chown -R "$(id -u):$(id -g)" motor-trabajo
+          mv motor-trabajo/listo motor-listo
+      - name: Probar el motor con KVM
+        run: |
+          ls -l /dev/kvm || true
+          sudo chmod 666 /dev/kvm || true
+          P=$(mktemp -d); cp motor-listo/motor/firmware/ovmf-variables.fd "$P/vars.fd"
+          timeout 40 motor-listo/motor/bin/qemu-system-x86_64 -L motor-listo/motor/share/qemu -nodefaults -machine q35,accel=kvm,smm=off \
+            -cpu host -m 1024 -display none -device virtio-vga -serial "file:$P/serie.log" \
+            -drive if=pflash,format=raw,unit=0,readonly=on,file=motor-listo/motor/firmware/ovmf-codigo.fd \
+            -drive if=pflash,format=raw,unit=1,file="$P/vars.fd" || echo "salida $?"
+          tr -d '\r' < "$P/serie.log" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | grep -a -v '^\s*$' | tail -15
+      - name: Guardar el motor para las próximas compilaciones
+        if: steps.guardado.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: motor-listo
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256') }}
+
+  motor-windows:
+    name: Motor QEMU para Windows
+    runs-on: windows-2025
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Conservar los finales de línea
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+      - name: Recuperar el motor ya armado
+        id: guardado
+        uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256') }}
+      - name: Armar el motor (solo cuando cambia su receta)
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          escritorio/motor/construir-motor-windows.sh motor-trabajo
+          mv motor-trabajo/listo motor-listo
+      - name: Probar el motor con el emulador y con el hipervisor de Windows
+        shell: pwsh
+        run: |
+          "Hipervisor presente: $((Get-CimInstance Win32_ComputerSystem).HypervisorPresent)"
+          Get-CimInstance Win32_Processor | Select-Object Name, NumberOfLogicalProcessors, VirtualizationFirmwareEnabled, VMMonitorModeExtensions | Format-List
+          foreach ($f in 'HypervisorPlatform','VirtualMachinePlatform','Microsoft-Hyper-V') { try { Get-WindowsOptionalFeature -Online -FeatureName $f | Select-Object FeatureName, State | Format-Table -HideTableHeaders } catch { "$f : $_" } }
+          try { Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -All -NoRestart | Format-List } catch { "No se pudo activar: $_" }
+          foreach ($acel in 'tcg','whpx') {
+            "=== $acel"
+            Copy-Item motor-listo/motor/firmware/ovmf-variables.fd "$env:TEMP/vars-$acel.fd" -Force
+            $a = @('-L','motor-listo/motor/datos','-nodefaults','-machine',"q35,smm=off",'-accel',$acel,'-m','1024','-display','none','-device','virtio-vga',
+              '-serial',"file:$env:TEMP/serie-$acel.log",'-drive','if=pflash,format=raw,unit=0,readonly=on,file=motor-listo/motor/firmware/ovmf-codigo.fd',
+              '-drive',"if=pflash,format=raw,unit=1,file=$env:TEMP/vars-$acel.fd")
+            $p = Start-Process -FilePath motor-listo/motor/qemu-system-x86_64.exe -ArgumentList $a -PassThru -NoNewWindow -RedirectStandardError "$env:TEMP/error-$acel.log" -RedirectStandardOutput "$env:TEMP/salida-$acel.log"
+            Start-Sleep 45
+            if ($p.HasExited) { "Se cerró con código $($p.ExitCode)" } else { "Sigue corriendo"; Stop-Process -Id $p.Id -Force; Start-Sleep 1 }
+            Get-Content "$env:TEMP/error-$acel.log" -ErrorAction SilentlyContinue | Select-Object -First 15
+            if (Test-Path "$env:TEMP/serie-$acel.log") { (Get-Content "$env:TEMP/serie-$acel.log" -Raw) -replace "`e\[[0-9;?]*[A-Za-z]","" -split "`n" | Where-Object { $_.Trim() } | Select-Object -Last 12 }
+          }
+      - name: Guardar el motor para las próximas compilaciones
+        if: steps.guardado.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: motor-listo
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256') }}
