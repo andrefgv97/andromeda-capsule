@@ -1,0 +1,14 @@
+La pantalla de la cápsula va dentro de la ventana de la app por VNC, en la misma computadora. QEMU la refresca como
+mucho cada 30 ms (33 cuadros por segundo), pensando en redes lentas; aquí se refresca cada 16 ms (unos 60).
+
+--- a/ui/vnc.c
++++ b/ui/vnc.c
+@@ -58,7 +58,7 @@
+ #include "io/dns-resolver.h"
+ #include "monitor/monitor.h"
+ 
+-#define VNC_REFRESH_INTERVAL_BASE GUI_REFRESH_INTERVAL_DEFAULT
++#define VNC_REFRESH_INTERVAL_BASE 16
+ #define VNC_REFRESH_INTERVAL_INC  50
+ #define VNC_REFRESH_INTERVAL_MAX  GUI_REFRESH_INTERVAL_IDLE
+ static const struct timeval VNC_REFRESH_STATS = { 0, 500000 };

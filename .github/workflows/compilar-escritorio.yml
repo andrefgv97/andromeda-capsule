@@ -29,7 +29,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: motor-listo
-          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256') }}
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
       - name: Armar el motor (solo cuando cambia su receta)
         if: steps.guardado.outputs.cache-hit != 'true'
         run: |
@@ -52,7 +52,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: motor-listo
-          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256') }}
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
 
   motor-windows:
     name: Motor QEMU para Windows
@@ -75,7 +75,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: motor-listo
-          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256') }}
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
       - name: Armar el motor (solo cuando cambia su receta)
         if: steps.guardado.outputs.cache-hit != 'true'
         run: |
@@ -105,4 +105,4 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: motor-listo
-          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256') }}
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}

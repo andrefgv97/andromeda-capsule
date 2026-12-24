@@ -16,7 +16,6 @@
 set -euo pipefail
 
 VERSION_QEMU=11.2.0
-SHA_QEMU=
 REVISION=1
 
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -41,6 +40,7 @@ rm -rf "$TRABAJO/qemu"
 mkdir -p "$TRABAJO/qemu"
 # Los enlaces simbólicos de roms/ no hacen falta y en Windows fallan.
 tar xf "$TRABAJO/qemu.tar.xz" -C "$TRABAJO/qemu" --strip-components=1 --exclude='*/roms/*' || true
+for parche in "$AQUI"/parches/*.patch; do echo "Parche: $(basename "$parche")"; patch -d "$TRABAJO/qemu" -p1 < "$parche"; done
 
 OPCIONES=(
   --target-list=x86_64-softmmu --without-default-features --enable-system --enable-tools
@@ -94,7 +94,7 @@ done < "$TRABAJO/duenos.txt"
   echo "QEMU $VERSION_QEMU (GPL-2.0): $URL_QEMU"
   echo "  sha256 $SHA_REAL"
   echo "  opciones: ${OPCIONES[*]}"
-  echo "  sin cambios en el código"
+  echo "  cambios en el código (escritorio/motor/parches): $(cd "$AQUI/parches" && ls | tr '\n' ' ')"
   echo
   echo "Firmware UEFI (paquete ovmf de Debian, EDK2, BSD-2-Clause-Patent)"
   python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); print('  %s %s\n  sha256 %s' % (d['version'], d['url'], d['sha256']))" "$(cygpath -w "$PAQ/firmware/firmware.json")"

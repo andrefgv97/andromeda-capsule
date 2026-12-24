@@ -32,7 +32,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends build-essential ca-certificates curl xz-utils python3 python3-pip python3-venv ninja-build \
   pkg-config flex bison patchelf file libglib2.0-dev libpixman-1-dev libslirp-dev libpulse-dev libasound2-dev \
-  libvirglrenderer-dev libepoxy-dev libgbm-dev libegl-dev libjpeg-dev libzstd-dev libspice-protocol-dev libseccomp-dev \
+  libvirglrenderer-dev libepoxy-dev libgbm-dev libegl-dev libjpeg-dev libzstd-dev libspice-protocol-dev libseccomp-dev libfdt-dev git \
   zlib1g-dev swtpm swtpm-tools > "$TRABAJO/apt.log" 2>&1 || { tail -40 "$TRABAJO/apt.log"; exit 1; }
 
 echo "== Fuente de QEMU $VERSION_QEMU"
@@ -43,6 +43,7 @@ SHA_REAL="$(sha256sum "$TRABAJO/qemu.tar.xz" | cut -d' ' -f1)"
 rm -rf "$TRABAJO/qemu"
 mkdir -p "$TRABAJO/qemu/build"
 tar xf "$TRABAJO/qemu.tar.xz" -C "$TRABAJO/qemu" --strip-components=1 --exclude='*/roms/*'
+for parche in "$AQUI"/parches/*.patch; do echo "Parche: $(basename "$parche")"; patch -d "$TRABAJO/qemu" -p1 < "$parche"; done
 
 OPCIONES=(
   --target-list=x86_64-softmmu --without-default-features --enable-system --enable-tools --enable-modules
@@ -116,7 +117,7 @@ done < "$TRABAJO/duenos.txt" || true
   echo "QEMU $VERSION_QEMU (GPL-2.0): $URL_QEMU"
   echo "  sha256 $SHA_REAL"
   echo "  opciones: ${OPCIONES[*]}"
-  echo "  sin cambios en el código"
+  echo "  cambios en el código (escritorio/motor/parches): $(cd "$AQUI/parches" && ls | tr '\n' ' ')"
   echo
   echo "Firmware UEFI (paquete ovmf de Debian, EDK2, BSD-2-Clause-Patent)"
   python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); print('  %s %s\n  sha256 %s' % (d['version'], d['url'], d['sha256']))" "$PAQ/firmware/firmware.json"
