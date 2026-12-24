@@ -30,7 +30,7 @@ mkdir -p "$PAQ/bin" "$PAQ/lib/qemu" "$PAQ/share/qemu/keymaps" "$PAQ/firmware" "$
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends build-essential ca-certificates curl xz-utils python3 python3-venv ninja-build \
+apt-get install -y -qq --no-install-recommends build-essential ca-certificates curl xz-utils python3 python3-pip python3-venv ninja-build \
   pkg-config flex bison patchelf file libglib2.0-dev libpixman-1-dev libslirp-dev libpulse-dev libasound2-dev \
   libvirglrenderer-dev libepoxy-dev libgbm-dev libegl-dev libjpeg-dev libzstd-dev libspice-protocol-dev libseccomp-dev \
   zlib1g-dev swtpm swtpm-tools > "$TRABAJO/apt.log" 2>&1 || { tail -40 "$TRABAJO/apt.log"; exit 1; }
@@ -52,8 +52,14 @@ OPCIONES=(
   --disable-docs --disable-werror --disable-debug-info
 )
 echo "== Configurar"
+# QEMU 11.2 pide Python 3.12 para compilarse y Ubuntu 22.04 trae 3.10: uv baja uno aparte, solo para esto.
+python3 -m pip install -q uv 2>/dev/null
+export UV_PYTHON_INSTALL_DIR="$TRABAJO/python"
+uv python install -q 3.12
+PYTHON="$(uv python find 3.12)"
+"$PYTHON" --version
 cd "$TRABAJO/qemu/build"
-../configure --prefix="$TRABAJO/prefijo" --libexecdir=lib/qemu "${OPCIONES[@]}" > "$TRABAJO/configurar.log" 2>&1 \
+../configure --python="$PYTHON" --prefix="$TRABAJO/prefijo" --libexecdir=lib/qemu "${OPCIONES[@]}" > "$TRABAJO/configurar.log" 2>&1 \
   || { tail -60 "$TRABAJO/configurar.log"; exit 1; }
 grep -E "KVM support|VNC support|VirGL support|slirp support|PulseAudio|ALSA support|spice protocol|TPM support" "$TRABAJO/configurar.log" || true
 echo "== Compilar"
