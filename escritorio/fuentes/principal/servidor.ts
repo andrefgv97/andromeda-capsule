@@ -23,7 +23,13 @@ export interface OpcionesServidor {
   /** El proceso de QEMU de la cápsula: solo él puede entrar. */
   pid: () => number | null;
   alCambiar: () => void;
+  /** Texto que se copió en la cápsula y va al portapapeles de la computadora. */
+  alCopiar: (texto: string) => void;
 }
+
+/** Aquí manda la cápsula lo que copia cuando su agente no puede (KDE Plasma con Wayland). */
+export const RUTA_PORTAPAPELES = "/.portapapeles";
+const TEXTO_MAXIMO = 4 * 1024 ** 2;
 
 /** Con esta dirección ve la cápsula a la computadora donde corre. */
 export const ANFITRION = "10.0.2.2";
@@ -165,6 +171,7 @@ export class ServidorCarpetas {
       case "PROPPATCH":
         return this.cambiarPropiedades(pedido, respuesta, url);
       case "PUT":
+        if (url === RUTA_PORTAPAPELES) return this.copiar(pedido, respuesta);
         return this.escribir(pedido, respuesta, url);
       case "MKCOL": {
         const { ruta } = this.paraEscribir(url);
@@ -202,6 +209,20 @@ export class ServidorCarpetas {
       default:
         throw new ErrorHTTP(405);
     }
+  }
+
+  private async copiar(pedido: http.IncomingMessage, respuesta: http.ServerResponse): Promise<void> {
+    const trozos: Buffer[] = [];
+    let largo = 0;
+    for await (const trozo of pedido as AsyncIterable<Buffer>) {
+      largo += trozo.length;
+      if (largo > TEXTO_MAXIMO) throw new ErrorHTTP(413);
+      trozos.push(trozo);
+    }
+    const texto = Buffer.concat(trozos).toString("utf8");
+    if (texto) this.o.alCopiar(texto);
+    respuesta.writeHead(204);
+    respuesta.end();
   }
 
   private hecho(respuesta: http.ServerResponse, codigo: number): void {

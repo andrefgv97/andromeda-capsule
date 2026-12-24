@@ -94,6 +94,8 @@ export interface Capsula {
   esclusa: EstadoEsclusa;
   /** La dirección que se abre dentro de la cápsula para la esclusa y la carpeta compartida. */
   direccionCarpetas: string | null;
+  /** A dónde puede mandar la cápsula lo que copia, si su agente no lo hace. */
+  direccionPortapapeles: string | null;
   /** Por qué no se puede suspender ahora, o null si se puede. */
   sinSuspender: string | null;
   /** Corre con el procesador emulado: lento. */

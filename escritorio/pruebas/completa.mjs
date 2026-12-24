@@ -152,8 +152,18 @@ await correr(async () => {
   });
 
   await paso("Copiar en la cápsula y pegar en la computadora", async () => {
+    // KDE con Wayland no deja que el agente vea lo que se copia: se instala el ayudante que ofrece la app, como dice ahí.
+    await p.click(".columna details summary");
+    await p.click(".columna details .comando .boton");
+    await enfocar();
+    await esperar(1500);
+    await p.keyboard.press("Control+Shift+KeyV");
+    await esperar(1200);
+    await escribir("\n");
+    await esperar(5000);
+    await foto("12-ayudante");
     await app.evaluate(({ clipboard }) => clipboard.writeText("antes"));
-    await escribir("\nprintf Copiado-%s $((6*8)) | (wl-copy || xclip -selection clipboard)\n");
+    await escribir("printf Copiado-%s $((6*8)) | wl-copy\n");
     const texto = await hasta("que llegue el texto", 20, async () => {
       const x = await app.evaluate(({ clipboard }) => clipboard.readText());
       return x !== "antes" && x;
@@ -207,7 +217,7 @@ await correr(async () => {
       await pedir("fijarGlobo", id, antes.minimoMB);
       await esperar(15_000);
       const despues = await capsula();
-      await foto("12-globo");
+      await foto("13-globo");
       await pedir("valvula", id, true);
       return `de ${antes.objetivoMB} a ${despues.objetivoMB} MB; la cápsula usa ${despues.usadaMB} MB`;
     });
@@ -221,7 +231,7 @@ await correr(async () => {
       const c = await capsula();
       if (!c.suspendida) throw new Error(`no quedó suspendida: ${c.aviso}`);
       const guardar = segundos(desde);
-      await foto("13-suspendida");
+      await foto("14-suspendida");
       const otra = Date.now();
       await p.click(".lanzar");
       await hasta("continuar", 180, async () => (await capsula()).estado === "orbita");
@@ -231,7 +241,7 @@ await correr(async () => {
       await escribir(`\necho $MARCA > /tmp/s.txt; curl -s -T /tmp/s.txt ${direccion}/Esclusa/\n`);
       const texto = await llega("s.txt", 40);
       if (texto.trim() !== "sigue-aqui") throw new Error(`llegó «${texto.trim()}»`);
-      await foto("14-continuada");
+      await foto("15-continuada");
       return `guardar ${guardar} s, continuar ${cargar} s`;
     });
   }
@@ -239,7 +249,7 @@ await correr(async () => {
   await paso("Pantalla completa", async () => {
     await p.click('.mandos button:has-text("Pantalla completa")');
     await esperar(7000);
-    await foto("15-pantalla-completa");
+    await foto("16-pantalla-completa");
     const r = await p.evaluate(() => [document.querySelector(".vidrio").dataset.resolucion, innerWidth, innerHeight, devicePixelRatio].join(" "));
     await p.evaluate(() => document.exitFullscreen());
     await esperar(4000);
@@ -249,13 +259,40 @@ await correr(async () => {
   await paso("Apagar", async () => {
     const desde = Date.now();
     await p.click('.mandos button:has-text("Apagar")');
-    await esperar(4000);
-    await foto("16-apagando");
+    await esperar(5000);
+    await foto("17-apagando");
+    // KDE pregunta si de verdad se apaga: Entrar es sí.
+    if (!(await enTierra())) {
+      await enfocar();
+      await p.keyboard.press("Enter");
+    }
     await hasta("el apagado", 120, enTierra);
     const { aviso } = await capsula();
     if (aviso) throw new Error(aviso);
     return `${segundos(desde)} s`;
   });
+
+  // Con una tarjeta de video (o la de mentira que GitHub presta, vgem) se prueba también la aceleración 3D.
+  if (fs.existsSync("/dev/dri/renderD128")) {
+    await paso("Encender con aceleración 3D", async () => {
+      fs.rmSync(path.join(esclusa(), "informe.txt"), { force: true });
+      const { config } = await capsula();
+      await pedir("actualizar", { ...config, aceleracion3D: true });
+      await lanzar();
+      await llega("informe.txt", 900);
+      await esperar(9000);
+      await enfocar();
+      await escribir(`\n(glxinfo -B || eglinfo -B) > /tmp/g.txt 2>&1; curl -s -T /tmp/g.txt ${direccion}/Esclusa/\n`);
+      const texto = await llega("g.txt", 60);
+      fs.writeFileSync(path.join(salida, "informe-3d.txt"), texto);
+      await foto("18-con-3d");
+      const tarjeta = /renderer.*:\s*(.+)/i.exec(texto)?.[1] ?? texto.slice(0, 200);
+      if (!/virgl/i.test(texto)) throw new Error(`la cápsula dibuja con ${tarjeta}`);
+      const { sinSuspender } = await capsula();
+      if (!sinSuspender) throw new Error("la app debería avisar que no se puede suspender con 3D");
+      return tarjeta;
+    });
+  }
 });
 
 // MARK: Las respuestas del instalador

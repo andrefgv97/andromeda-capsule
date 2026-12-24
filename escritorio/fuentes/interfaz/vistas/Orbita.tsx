@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import * as formato from "../../comun/formato.ts";
 import type { Capsula } from "../../comun/tipos.ts";
-import { Boton, Deslizador, MedidorOxigeno, Palanca, Panel, Rotulo } from "../componentes/Instrumentos.tsx";
+import { Boton, Comando, Deslizador, MedidorOxigeno, Palanca, Panel, Rotulo } from "../componentes/Instrumentos.tsx";
 import { pedir, t, useEstado } from "../estado.ts";
 import { ContenidoEsclusa, DireccionCarpetas } from "./PanelEsclusa.tsx";
 
@@ -60,6 +60,7 @@ export function ColumnaOrbita({ capsula: c }: { capsula: Capsula }) {
           <DireccionCarpetas direccion={c.direccionCarpetas} />
         </Panel>
       )}
+      {config.sistema === "linux" && c.direccionPortapapeles && <Portapapeles direccion={c.direccionPortapapeles} />}
       <Panel>
         <Rotulo>{t("Lector de discos", "Disc drive")}</Rotulo>
         <p class="recortada" title={c.isoPuesta ?? undefined}>{c.isoPuesta ? nombreDe(c.isoPuesta) : t("Vacío", "Empty")}</p>
@@ -69,6 +70,24 @@ export function ColumnaOrbita({ capsula: c }: { capsula: Capsula }) {
         </div>
       </Panel>
     </div>
+  );
+}
+
+/** El agente SPICE no entiende el portapapeles de Wayland: en KDE Plasma pega, pero lo que se copia dentro no sale. */
+function Portapapeles({ direccion }: { direccion: string }) {
+  const comando = "mkdir -p ~/.config/systemd/user && printf '%s\\n' '[Unit]' 'PartOf=graphical-session.target' '[Service]' "
+    + `'ExecStart=/usr/bin/wl-paste --type text --watch curl -s -T - ${direccion}' 'Restart=on-failure' '[Install]' 'WantedBy=graphical-session.target' `
+    + "> ~/.config/systemd/user/portapapeles-capsula.service && systemctl --user enable --now portapapeles-capsula";
+  return (
+    <Panel>
+      <Rotulo>{t("Portapapeles", "Clipboard")}</Rotulo>
+      <details>
+        <summary>{t("¿No llega aquí lo que copias en la cápsula?", "Doesn't what you copy in the capsule get here?")}</summary>
+        <p>{t("Pasa con KDE Plasma en Wayland, como en Andromeda Linux. Copia este comando y pégalo una vez en la terminal de la cápsula:",
+          "It happens with KDE Plasma on Wayland, as in Andromeda Linux. Copy this command and paste it once in the capsule's terminal:")}</p>
+        <Comando texto={comando} />
+      </details>
+    </Panel>
   );
 }
 

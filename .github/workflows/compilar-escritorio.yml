@@ -151,7 +151,9 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift
           sudo apt-get install -y ./paquetes/Andromeda-Capsule-Linux.deb
           sudo chmod 666 /dev/kvm
-          df -h / /mnt; nproc; free -m
+          # Una tarjeta de video de mentira, para probar la aceleración 3D (dibuja el procesador).
+          sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" > /dev/null && sudo modprobe vgem && sudo chmod 666 /dev/dri/render* || echo "Sin vgem: no se prueba el 3D"
+          ls -la /dev/dri || true; df -h / /mnt; nproc; free -m
       - name: Abrir el AppImage
         run: |
           PRUEBA_CORTA=1 ANDROMEDA_CAPSULE_DATOS="$RUNNER_TEMP/datos-appimage" xvfb-run -a -s "-screen 0 1920x1080x24" \

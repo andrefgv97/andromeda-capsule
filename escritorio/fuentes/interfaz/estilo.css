@@ -307,7 +307,11 @@ html[data-modo="claro"] .aguja polygon { fill: #ff6f9f; }
 .mensaje { font-size: 12.500px; font-weight: 500; }
 .direccion { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--hilo); }
 .direccion code { font-size: 13px; flex: 1; }
-.comando { display: grid; gap: 8px; width: 100%; } .comando code { padding: 8px 10px; }
+.comando { display: grid; gap: 8px; width: 100%; } .comando code { padding: 8px 10px; max-height: 96px; overflow-y: auto; }
+summary { cursor: pointer; font-size: 13px; line-height: 1.45; border-radius: 6px; }
+summary::marker { color: var(--acento); }
+details[open] > summary { margin-bottom: 8px; }
+details > p { margin-bottom: 8px; }
 
 /* MARK: Pantalla de la cápsula */
 

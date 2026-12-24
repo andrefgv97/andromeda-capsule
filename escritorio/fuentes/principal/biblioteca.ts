@@ -1,4 +1,4 @@
-import { shell } from "electron";
+import { clipboard, shell } from "electron";
 import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
@@ -12,7 +12,7 @@ import { Falla, t } from "./idioma.ts";
 import { descartarMemoria, estaSuspendida, Mision } from "./mision.ts";
 import { qemuImg } from "./motor.ts";
 import { capsulas as raiz, enWindows, escribirEntero, leerJSON } from "./rutas.ts";
-import { type RaizCompartida, ServidorCarpetas } from "./servidor.ts";
+import { type RaizCompartida, RUTA_PORTAPAPELES, ServidorCarpetas } from "./servidor.ts";
 
 export const DISCO_MINIMO = 8;
 export const DISCO_MAXIMO = 4096;
@@ -96,6 +96,9 @@ export class Biblioteca extends EventEmitter<{ cambio: []; sonido: [string]; mos
         raices: () => this.raices(registro),
         pid: () => registro.mision?.pid ?? null,
         alCambiar: () => esclusa.leer(),
+        alCopiar: (texto) => {
+          if (registro.config.portapapeles) void copiarDeLaCapsula(texto);
+        },
       }),
     };
     esclusa.on("cambio", () => this.emit("cambio"));
@@ -177,6 +180,7 @@ export class Biblioteca extends EventEmitter<{ cambio: []; sonido: [string]; mos
         instantaneas: r.instantaneas,
         esclusa: r.esclusa.estado,
         direccionCarpetas: m && this.raices(r).length > 0 ? r.servidor.direccion : null,
+        direccionPortapapeles: m && r.config.portapapeles && r.servidor.direccion ? r.servidor.direccion + RUTA_PORTAPAPELES : null,
         sinSuspender: m?.sinSuspender ?? null,
         emulada: m?.emulada ?? false,
         isoPuesta: m ? m.iso : null,
@@ -566,8 +570,8 @@ export class Biblioteca extends EventEmitter<{ cambio: []; sonido: [string]; mos
       this.emit("cambio");
     });
     this.emit("sonido", "quindar-inicio");
-    if (c.esclusa || c.rutaCompartida) {
-      r.esclusa.crear();
+    if (c.esclusa || c.rutaCompartida || c.portapapeles) {
+      if (c.esclusa) r.esclusa.crear();
       await r.servidor.abrir(puertoPreferido(c.id));
     }
     await mision.lanzar();
@@ -596,6 +600,11 @@ export class Biblioteca extends EventEmitter<{ cambio: []; sonido: [string]; mos
 }
 
 // MARK: - Ayudantes
+
+async function copiarDeLaCapsula(texto: string): Promise<void> {
+  const mio = enWindows ? texto.replace(/\r?\n/g, "\r\n") : texto;
+  if ((await clipboard.readText()) !== mio) await clipboard.writeText(mio);
+}
 
 function leerConfig(carpeta: string): ConfigCapsula | null {
   const datos = leerJSON<Partial<ConfigCapsula>>(path.join(carpeta, "config.json"));

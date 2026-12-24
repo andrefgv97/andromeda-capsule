@@ -12,7 +12,8 @@ const raices: RaizCompartida[] = [
   { nombre: "Fotos", carpeta: path.join(base, "fotos"), soloLectura: true },
 ];
 let permitido: number | null = process.pid;
-const servidor = new ServidorCarpetas({ capsula: () => "Pruebas", raices: () => raices, pid: () => permitido, alCambiar: () => {} });
+let copiado = "";
+const servidor = new ServidorCarpetas({ capsula: () => "Pruebas", raices: () => raices, pid: () => permitido, alCambiar: () => {}, alCopiar: (x) => void (copiado = x) });
 
 /** Un pedido como los que hace la cápsula: con el nombre de la computadora vista desde dentro. */
 function pedir(metodo: string, ruta: string, cuerpo?: string | Buffer, cabeceras: Record<string, string> = {}): Promise<{ codigo: number; texto: string; cabeceras: http.IncomingHttpHeaders }> {
@@ -68,6 +69,17 @@ test("la carpeta de solo lectura no se deja cambiar", async () => {
     assert.equal((await pedir(metodo, ruta, metodo === "PUT" ? "x" : undefined)).codigo, 403, `${metodo} ${ruta}`);
   }
   assert.equal((await pedir("COPY", "/Fotos/perro%20%C3%B1.txt", undefined, { Destination: "/Esclusa/perro.txt" })).codigo, 201);
+});
+
+test("el texto que copia la cápsula llega a la app, y nada más se puede hacer con esa dirección", async () => {
+  assert.equal((await pedir("PUT", "/.portapapeles", "ñandú\ndos")).codigo, 204);
+  assert.equal(copiado, "ñandú\ndos");
+  assert.equal((await pedir("PUT", "/.portapapeles", "")).codigo, 204);
+  assert.equal(copiado, "ñandú\ndos");
+  assert.equal((await pedir("GET", "/.portapapeles")).codigo, 404);
+  assert.equal((await pedir("PUT", "/.portapapeles", "x", { Origin: "http://malo.example" })).codigo, 403);
+  assert.equal((await pedir("PUT", "/.portapapeles", Buffer.alloc(5 * 1024 ** 2, 97))).codigo, 413);
+  assert.equal(copiado, "ñandú\ndos");
 });
 
 test("nadie se sale de las carpetas compartidas", async () => {
