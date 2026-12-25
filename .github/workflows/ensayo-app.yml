@@ -1,0 +1,64 @@
+# Temporal: el instalador de Andromeda Linux con la app de verdad, en Windows, varias veces.
+name: Ensayo con la app
+on:
+  push:
+    branches: [escritorio]
+    paths: ['.github/workflows/ensayo-app.yml', '.github/ensayo2/app.mjs']
+permissions:
+  contents: read
+concurrency:
+  group: ensayo-app
+  cancel-in-progress: true
+jobs:
+  probar:
+    name: ${{ matrix.v }} ${{ matrix.n }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [sonido, mudo]
+        n: [1, 2, 3]
+    steps:
+      - run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          fail-on-cache-miss: true
+      - name: Preparar
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /d/iso && cd /d/iso && gh release download v0.3 -R andrefgv97/andromeda-linux -p 'andromeda-linux-0.3-x86_64.iso*'
+          cat $(ls | sort) > /d/linux.iso && ls -la /d/linux.iso && rm -rf /d/iso
+          cd "$(cygpath "$GITHUB_WORKSPACE")"/escritorio && mv ../motor-listo motor-listo
+          python - <<'PY'
+          p = "fuentes/principal/argumentos.ts"; s = open(p, encoding="utf8").read(); a = '"-msg", "timestamp=on",'
+          assert s.count(a) == 1
+          open(p, "w", encoding="utf8", newline="\n").write(s.replace(a, a + ' ...(process.env.SERIE ? ["-serial", `file:${process.env.SERIE}`] : []),'))
+          PY
+          npm ci --no-audit --no-fund > /dev/null && npm run construir && npx electron-builder --win dir --publish never | tail -2
+      - name: Poner bocinas
+        if: matrix.v == 'sonido'
+        run: |
+          Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip -OutFile "$env:RUNNER_TEMP/cable.zip"
+          Expand-Archive "$env:RUNNER_TEMP/cable.zip" "$env:RUNNER_TEMP/cable"
+          $firma = (Get-AuthenticodeSignature "$env:RUNNER_TEMP/cable/vbaudio_cable64_win10.cat").SignerCertificate
+          $almacen = [System.Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublisher', 'LocalMachine'); $almacen.Open('ReadWrite'); $almacen.Add($firma); $almacen.Close()
+          Set-Service Audiosrv -StartupType Automatic; Start-Service Audiosrv
+          Start-Process "$env:RUNNER_TEMP/cable/VBCABLE_Setup_x64.exe" -ArgumentList '-i', '-h' -Wait
+          Start-Sleep 5
+          Get-PnpDevice -Class AudioEndpoint | Where-Object FriendlyName -like 'CABLE Output*' | Disable-PnpDevice -Confirm:$false
+      - name: Encender varias veces
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $env:SERIE = "D:\serie.log"; $env:ANDROMEDA_CAPSULE_DATOS = "D:\datos"
+          node .github/ensayo2/app.mjs "escritorio/paquetes/win-unpacked/Andromeda Capsule.exe" "$env:RUNNER_TEMP/registro" D:/linux.iso ${{ matrix.v }}
