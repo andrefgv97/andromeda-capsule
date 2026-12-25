@@ -64,3 +64,6 @@ linux:
       Comment[es]: Cápsulas Linux y Windows dentro de tu computadora
       Keywords: virtual;machine;vm;qemu;kvm;máquina;virtual;
       StartupWMClass: andromeda-capsule
+deb:
+  # Para la aceleración 3D. En un escritorio ya están.
+  recommends: [libegl1, libgbm1, libgl1-mesa-dri]

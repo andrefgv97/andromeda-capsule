@@ -170,13 +170,16 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
       }
       const [codigo, senal] = await this.salida;
       // Sin bocinas ni audífonos, o con una tarjeta de video que no le sirve, QEMU se niega a arrancar: la cápsula
-      // despega sin eso.
-      const causa = this.abortada ? "" : ultimoError(Mision.registro(this.config.id));
-      if (this.sonido && /sound|audio|pulse|alsa/i.test(causa)) {
+      // despega sin eso. Lo que falla con la tarjeta depende de sus controladores, así que se prueba sin ella.
+      if (this.abortada) {
+        this.terminar(codigo, senal);
+        return;
+      }
+      if (this.sonido && /sound|audio|pulse|alsa/i.test(ultimoError(Mision.registro(this.config.id)))) {
         this.sonido = null;
         this.aviso = t("Tu computadora no tiene por dónde sonar, así que la cápsula despegó sin sonido.",
           "Your computer has no sound output, so the capsule launched without sound.");
-      } else if (this.tarjeta && /egl|opengl|virgl|gbm|render ?node/i.test(causa)) {
+      } else if (this.tarjeta) {
         this.tarjeta = null;
         this.aviso = t("QEMU no pudo usar tu tarjeta de video, así que la cápsula despegó sin aceleración 3D.",
           "QEMU couldn't use your graphics card, so the capsule launched without 3D acceleration.");
