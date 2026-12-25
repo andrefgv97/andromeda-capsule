@@ -3,7 +3,7 @@ name: Ensayo WHPX
 on:
   push:
     branches: [escritorio]
-    paths: ['.github/workflows/ensayo-whpx.yml', '.github/ensayo/whpx.py']
+    paths: ['.github/workflows/ensayo-whpx.yml', '.github/ensayo2/whpx.py']
 permissions:
   contents: read
 concurrency:
@@ -18,11 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: 1, v: "app sinhyperv sinirqchip sinhyperv+sinirqchip" }
-          - { n: 2, v: "app sinhyperv sinirqchip sinhyperv+sinirqchip" }
-          - { n: 3, v: "app uno pelon tcg" }
-          - { n: 4, v: "app cpu=qemu64 cpu=max dos" }
-          - { n: 5, v: "app app app app" }
+          - { n: 1, v: "tty0 tty0+plymouth tty0+sonido tty0+num" }
+          - { n: 2, v: "tty0+plymouth tty0 tty0+num+plymouth tty0+plymouth+sonido" }
+          - { n: 3, v: "tty0+plymouth+sonido tty0+plymouth tty0+sinhyperv+plymouth tty0" }
+          - { n: 4, v: "tty0 tty0+scroll tty0+plymouth tty0+uno" }
     steps:
       - run: |
           git config --global core.autocrlf false
@@ -39,6 +38,6 @@ jobs:
         run: |
           mkdir -p /d/iso && cd /d/iso && gh release download v0.3 -R andrefgv97/andromeda-linux -p 'andromeda-linux-0.3-x86_64*' && ls -la
           cat $(ls | grep -v -E '\.(json|txt|sha256)$' | sort) > /d/linux.iso && ls -la /d/linux.iso && rm -rf /d/iso
-      - run: python .github/ensayo/whpx.py motor-listo/motor D:/linux.iso ${{ matrix.v }}
+      - run: python .github/ensayo2/whpx.py motor-listo/motor D:/linux.iso ${{ matrix.v }}
         env:
           PYTHONUTF8: 1
