@@ -1,17 +1,17 @@
-# Temporal: ¿se pierde un despertador cuando la cápsula está quieta, con el hipervisor de Windows?
-name: Ensayo de siestas
+# Temporal: ¿se pierde la patada que despierta a quien espera un candado, con el hipervisor de Windows?
+name: Ensayo de candados
 on:
   push:
     branches: [escritorio]
-    paths: ['.github/workflows/ensayo-siestas.yml', '.github/ensayo2/ocioso.*']
+    paths: ['.github/workflows/ensayo-candados.yml', '.github/ensayo2/candados.*']
 permissions:
   contents: read
 concurrency:
-  group: ensayo-siestas
+  group: ensayo-candados
   cancel-in-progress: true
 jobs:
   probar:
-    name: Siestas ${{ matrix.n }}
+    name: Candados ${{ matrix.n }}
     runs-on: windows-2025
     timeout-minutes: 60
     strategy:
@@ -35,4 +35,4 @@ jobs:
         run: |
           powershell -Command '(Get-CimInstance Win32_Processor).Name'
           cd "$(cygpath "$GITHUB_WORKSPACE")" && pip install -q ziglang && mkdir -p /d/nucleo && python .github/ensayo2/leer-iso.py D:/nucleo images/pxeboot/vmlinuz
-          python .github/ensayo2/ocioso.py motor-listo/motor D:/nucleo/vmlinuz .github/ensayo2/ocioso.c 9 trabajo solo trabajo+sinhyperv
+          python .github/ensayo2/candados.py motor-listo/motor D:/nucleo/vmlinuz .github/ensayo2/candados.c 8 ocupada normal ocupada+nopvspin
