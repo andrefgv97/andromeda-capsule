@@ -54,6 +54,8 @@ jobs:
             -drive if=pflash,format=raw,unit=0,readonly=on,file=motor-listo/motor/firmware/ovmf-linux-codigo.fd \
             -drive if=pflash,format=raw,unit=1,file="$P/vars.fd" || echo "salida $?"
           tr -d '\r' < "$P/serie.log" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | grep -a -v '^\s*$' | tail -15
+      - name: Probar el controlador de interrupciones
+        run: python3 escritorio/motor/probar-interrupciones.py motor-listo/motor
       - name: Guardar el motor para las próximas compilaciones
         if: steps.guardado.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5

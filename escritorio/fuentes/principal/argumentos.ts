@@ -85,6 +85,9 @@ export function argumentos(c: ConfigCapsula, e: Entorno): string[] {
   lista.push("-netdev", "user,id=red");
   lista.push("-device", `${paraWindows ? "e1000e" : "virtio-net-pci"},netdev=red,mac=${c.direccionMAC},romfile=`);
   lista.push("-device", "qemu-xhci,id=usb", "-device", "usb-tablet,bus=usb.0");
+  // En cuanto Linux carga su controlador, este teclado releva al PS/2 de siempre: si la cápsula se queda quieta un
+  // momento, recuerda el doble de teclas.
+  if (!paraWindows) lista.push("-device", "virtio-keyboard-pci");
   lista.push("-object", "rng-builtin,id=azar", "-device", "virtio-rng-pci,rng=azar");
   // El globo le devuelve RAM a la computadora. QEMU no puede hacerlo en Windows: ahí solo cuenta la que se usa.
   lista.push("-device", e.windows ? "virtio-balloon-pci,id=globo" : "virtio-balloon-pci,id=globo,free-page-reporting=on,deflate-on-oom=on");

@@ -293,7 +293,7 @@ await correr(async () => {
       const texto = await llega("g.txt", 60);
       fs.writeFileSync(path.join(salida, "informe-3d.txt"), texto);
       await foto("18-con-3d");
-      const tarjeta = /renderer.*:\s*(.+)/i.exec(texto)?.[1] ?? texto.slice(0, 200);
+      const tarjeta = /renderer string:\s*(.+)/i.exec(texto)?.[1] ?? texto.slice(0, 200);
       if (!/virgl/i.test(texto)) throw new Error(`la cápsula dibuja con ${tarjeta}`);
       const { sinSuspender } = await capsula();
       if (!sinSuspender) throw new Error("la app debería avisar que no se puede suspender con 3D");
