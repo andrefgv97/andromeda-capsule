@@ -1,0 +1,729 @@
+C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe
+  -name
+  Andromeda
+  -uuid
+  57240470-0f18-4175-afc0-122afee9432e
+  -L
+  C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\datos
+  -nodefaults
+  -no-user-config
+  -machine
+  pc-q35-11.2,smm=off,hpet=off,vmport=off
+  -accel
+  whpx
+  -cpu
+  host,-amx-tile,-amx-int8,-amx-bf16,-amx-fp16,-amx-complex,-xfd
+  -smp
+  cpus=4,sockets=1,cores=4,threads=1
+  -m
+  8192M
+  -rtc
+  base=utc
+  -smbios
+  type=1,manufacturer=Andromeda Phantom,product=Andromeda Capsule,uuid=57240470-0f18-4175-afc0-122afee9432e
+  -global
+  ICH9-LPC.disable_s3=1
+  -global
+  ICH9-LPC.disable_s4=1
+  -chardev
+  stdio,id=control,signal=off
+  -object
+  monitor-qmp,id=mando,chardev=control
+  -msg
+  timestamp=on
+  -drive
+  if=pflash,format=raw,unit=0,readonly=on,file=C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\firmware\ovmf-linux-codigo.fd
+  -drive
+  if=pflash,format=raw,unit=1,file=D:\datos de José,, ñandú\Capsulas\57240470-0F18-4175-AFC0-122AFEE9432E.capsula\efi-vars.fd
+  -drive
+  if=none,id=disco,format=qcow2,discard=unmap,detect-zeroes=unmap,file=D:\datos de José,, ñandú\Capsulas\57240470-0F18-4175-AFC0-122AFEE9432E.capsula\disco.qcow2
+  -device
+  virtio-blk-pci,drive=disco,serial=andromeda,bootindex=1
+  -drive
+  if=none,id=iso,format=raw,media=cdrom,readonly=on,file=D:\datos de José,, ñandú\ISOs\andromeda-linux-0.3-x86_64.iso
+  -device
+  ide-cd,id=lector,drive=iso,bus=ide.0,bootindex=2
+  -netdev
+  user,id=red
+  -device
+  virtio-net-pci,netdev=red,mac=52:54:00:7b:eb:22,romfile=
+  -device
+  qemu-xhci,id=usb
+  -device
+  usb-tablet,bus=usb.0
+  -object
+  rng-builtin,id=azar
+  -device
+  virtio-rng-pci,rng=azar
+  -device
+  virtio-balloon-pci,id=globo
+  -device
+  virtio-vga,xres=1920,yres=1080,max_outputs=1
+  -vnc
+  127.0.0.1:0,to=300,password=on,non-adaptive=on,lock-key-sync=off,key-delay-ms=0
+  -audiodev
+  dsound,id=sonido
+  -device
+  ich9-intel-hda
+  -device
+  hda-output,audiodev=sonido
+  -device
+  virtio-serial-pci,id=serie
+  -chardev
+  qemu-vdagent,id=agente,name=vdagent,clipboard=on,mouse=off
+  -device
+  virtserialport,bus=serie.0,chardev=agente,name=com.redhat.spice.0
+
+2026-12-25T08:38:46.084368Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+2026-12-25T08:38:46.084762Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+2026-12-25T08:38:46.085760Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+2026-12-25T08:38:46.086370Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+VNC server running on 127.0.0.1:5900
+2026-12-25T08:42:04.954589Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+2026-12-25T08:42:04.955591Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+2026-12-25T08:42:04.956590Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+2026-12-25T08:42:04.957263Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+2026-12-25T08:45:05.246980Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.247492Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.248008Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.248008Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.248520Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.249031Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.249031Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.249543Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.250054Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.250565Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.250565Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.251076Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.251587Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.252097Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.252097Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.252608Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.253119Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.253119Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.253629Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.254139Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.254649Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.254649Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.255160Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.255670Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.255670Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.256181Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.256691Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.257200Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.257200Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.257711Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.258221Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.258221Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.258730Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.259241Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.259751Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.259751Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.260260Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.260770Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.260770Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.261281Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.261789Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.262300Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.262300Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.262810Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.263321Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.263321Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.263832Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.264343Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.264852Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.264852Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.265363Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.265875Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.265875Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.266384Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.266895Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.267404Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.267404Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.267915Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.268425Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.268425Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.268936Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.269445Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.269954Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.269954Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.270468Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.270978Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.270978Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.271489Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.272000Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.272509Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.272509Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.273020Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.273529Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.273529Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.274037Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.274544Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.275053Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.275053Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.275564Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.276072Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.276072Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.276581Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.277092Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.277601Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.277601Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.278109Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.278618Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.278923Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.279225Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.279637Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.280147Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.280469Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.280784Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.280784Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.281468Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.281986Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.282308Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.282689Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.282689Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.282689Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.283832Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.284212Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.284212Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.284212Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.285078Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.285595Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.285595Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.286112Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.286629Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.287147Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.287147Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.287664Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.288181Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.288181Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.288698Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.289216Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.289733Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.289733Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.290251Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.290769Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.290769Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.291286Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.291804Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.292320Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.292320Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.292840Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.293357Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.293357Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.293874Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.294383Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.294892Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.294892Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.295400Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.295908Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.295908Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.296416Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.296926Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.297434Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.297434Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.297943Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.298451Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.298451Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.298959Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.299469Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.299977Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.299977Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.300485Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.300995Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.301503Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.301503Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.302011Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.302520Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.302520Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.303028Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.303536Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.304045Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.304045Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.304553Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.305061Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.305061Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.305570Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.306079Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.306079Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.306587Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.307096Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.307605Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.307605Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.308112Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.308621Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.308621Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.309129Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.309637Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.310146Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.310146Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.310653Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.311162Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.311162Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.311670Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.312180Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.312180Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.312687Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.313196Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.313704Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.313704Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.314212Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.314721Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.314721Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.315229Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.315537Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.316246Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.316246Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.316920Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.317262Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.317262Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.317262Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.318080Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.318441Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.318771Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.318771Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.319624Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.319983Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.320295Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.320295Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.321168Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.321507Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.321819Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.321819Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.321819Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.322714Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.323343Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.323343Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.323343Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.324258Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.324561Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.324866Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.324866Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.325802Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.325802Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.326320Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.326836Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.326836Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.327355Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.327873Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.328390Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.328390Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.328908Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.329425Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.329425Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.329943Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.330462Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.330972Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.330972Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.331480Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.331988Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.331988Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.332497Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.333005Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.333005Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.333513Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.334021Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.334529Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.334529Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.335037Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.335549Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.336058Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.336058Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.336566Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.337075Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.337075Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.337583Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.338091Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.338601Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.338601Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.339109Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.339617Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.339617Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.340125Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.340633Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.341141Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.341141Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.341650Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.342158Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.342158Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.342666Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.343175Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.343683Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.343683Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.344192Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.344701Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.344701Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.345209Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.345717Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.346226Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.346226Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.346734Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.347245Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.347245Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.347754Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.348262Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.348262Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.348770Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.349279Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.349787Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.349787Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.350295Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.350601Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.350601Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.350601Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.351628Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.352058Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.352058Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.352058Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.353171Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.353581Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.353581Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.353581Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.354714Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.355105Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.355105Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.355105Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.355105Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.356257Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.356628Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.357154Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.357154Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.357662Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.357662Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.357662Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.358803Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.359187Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.359187Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.359187Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.360345Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.360727Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.360727Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.360727Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.361887Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.362251Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.362251Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.362251Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.362251Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.363431Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.363775Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.363775Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.363775Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.364974Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.365298Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.365298Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.365298Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.366518Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.366823Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.366823Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.366823Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.366823Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.368349Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.368349Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.368349Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.368349Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.369571Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.369892Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.369892Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.369892Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.371095Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.371419Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.371419Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.371419Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.372618Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.372943Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.372943Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.372943Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.372943Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.374472Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.374472Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.375012Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.375553Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.375553Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.376040Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.376689Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.377088Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.377622Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.378141Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.378141Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.378628Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.378628Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.379667Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.379667Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.380174Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.380174Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.380174Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.381189Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.381697Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.382206Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.382206Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.382713Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.383221Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.383730Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.383730Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.384237Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.384745Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.384745Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.385253Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.385761Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.386270Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.386270Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.386778Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.387286Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.387286Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.387797Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.388306Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.388814Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.388814Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.389325Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.389833Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.389833Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.390341Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.390850Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.391358Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.391358Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.391866Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.392375Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.392883Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.392883Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.393390Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.393899Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.393899Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.394406Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.394914Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.395224Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.395576Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.395931Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.396438Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.396769Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.397099Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.397457Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.397964Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.398315Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.398621Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.398981Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.398981Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.399489Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.399860Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.400378Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.400894Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.400894Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.401412Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.401930Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.402446Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.402446Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.402963Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.403482Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.403482Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.403999Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.404515Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.405033Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.405033Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.405551Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.406068Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.406068Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.406586Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.407104Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.407620Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.407620Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.408131Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.408639Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.408639Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.409147Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.409655Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.410163Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.410163Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.410671Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.411179Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.411687Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.411687Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.412195Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.412703Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.413211Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.413211Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.413719Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.414227Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.414227Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.414735Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.415243Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.415751Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.415751Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.416259Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.416767Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.417277Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.417277Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.417786Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.418294Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.418802Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.418802Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.419310Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.419818Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.419818Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.420326Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.420835Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.421343Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.421343Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.421851Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.422359Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.422359Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.422868Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.423376Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.423885Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.423885Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.424393Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.424902Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.425410Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.425410Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.425918Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.426227Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.426546Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.427054Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.427442Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.427748Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.428266Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.428577Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.428949Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.429296Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.429296Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.429296Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.430323Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.430840Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.430840Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.431358Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.431874Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.431874Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.432388Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.432388Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.433416Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.433416Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.433929Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.433929Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.433929Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.434956Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.435471Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.435471Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.435471Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.436498Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.437012Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.437012Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.437012Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.438039Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.438039Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.438553Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.439071Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.439588Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.439588Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.440105Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.440624Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.441130Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.441130Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.441639Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.442147Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.442147Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.442655Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.443163Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.443672Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.443672Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.444180Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.444688Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.444688Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.445196Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.445704Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.446212Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.446212Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.446720Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.447228Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.447228Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.447739Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.448249Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.448757Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.448757Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.449266Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.449773Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.450282Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.450282Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.450790Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.451298Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.451298Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.451806Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.452315Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.452823Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.452823Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.453331Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.453839Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.454348Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.454348Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.454856Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.455364Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.455364Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.455873Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.456381Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.456381Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.456891Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.457400Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.457908Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.457908Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.458416Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.458925Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.458925Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.459433Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.459942Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.460450Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.460450Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.460959Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.461468Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.461787Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.462091Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.462599Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.462991Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.463298Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.463815Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.464121Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.464499Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.464848Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.464848Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.465365Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.465882Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.466385Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.466385Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.466385Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.467426Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.467426Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.467924Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.467924Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.467924Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.468969Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.469462Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.469462Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.469462Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.470513Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.471030Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.471030Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.471549Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.472066Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.472566Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.472566Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.472566Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.473607Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.473607Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.474106Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.474106Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.475128Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.475128Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.475639Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.476149Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.476149Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.476650Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.476650Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.477679Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.477679Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.478189Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.478697Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.479205Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.479205Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.479713Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.480222Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.480222Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.480729Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.481237Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.481745Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:45:05.481745Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.

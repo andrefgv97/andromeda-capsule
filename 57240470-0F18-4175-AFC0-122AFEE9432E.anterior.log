@@ -1,0 +1,102 @@
+C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe
+  -name
+  Andromeda
+  -uuid
+  57240470-0f18-4175-afc0-122afee9432e
+  -L
+  C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\datos
+  -nodefaults
+  -no-user-config
+  -machine
+  pc-q35-11.2,smm=off,hpet=off,vmport=off
+  -accel
+  whpx
+  -cpu
+  host,-amx-tile,-amx-int8,-amx-bf16,-amx-fp16,-amx-complex,-xfd
+  -smp
+  cpus=4,sockets=1,cores=4,threads=1
+  -m
+  8192M
+  -rtc
+  base=utc
+  -smbios
+  type=1,manufacturer=Andromeda Phantom,product=Andromeda Capsule,uuid=57240470-0f18-4175-afc0-122afee9432e
+  -global
+  ICH9-LPC.disable_s3=1
+  -global
+  ICH9-LPC.disable_s4=1
+  -chardev
+  stdio,id=control,signal=off
+  -object
+  monitor-qmp,id=mando,chardev=control
+  -msg
+  timestamp=on
+  -drive
+  if=pflash,format=raw,unit=0,readonly=on,file=C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\firmware\ovmf-linux-codigo.fd
+  -drive
+  if=pflash,format=raw,unit=1,file=D:\datos de José,, ñandú\Capsulas\57240470-0F18-4175-AFC0-122AFEE9432E.capsula\efi-vars.fd
+  -drive
+  if=none,id=disco,format=qcow2,discard=unmap,detect-zeroes=unmap,file=D:\datos de José,, ñandú\Capsulas\57240470-0F18-4175-AFC0-122AFEE9432E.capsula\disco.qcow2
+  -device
+  virtio-blk-pci,drive=disco,serial=andromeda,bootindex=1
+  -drive
+  if=none,id=iso,format=raw,media=cdrom,readonly=on,file=D:\datos de José,, ñandú\ISOs\andromeda-linux-0.3-x86_64.iso
+  -device
+  ide-cd,id=lector,drive=iso,bus=ide.0,bootindex=2
+  -netdev
+  user,id=red
+  -device
+  virtio-net-pci,netdev=red,mac=52:54:00:7b:eb:22,romfile=
+  -device
+  qemu-xhci,id=usb
+  -device
+  usb-tablet,bus=usb.0
+  -object
+  rng-builtin,id=azar
+  -device
+  virtio-rng-pci,rng=azar
+  -device
+  virtio-balloon-pci,id=globo
+  -device
+  virtio-vga,xres=1920,yres=1080,max_outputs=1
+  -vnc
+  127.0.0.1:0,to=300,password=on,non-adaptive=on,lock-key-sync=off,key-delay-ms=0
+  -audiodev
+  dsound,id=sonido
+  -device
+  ich9-intel-hda
+  -device
+  hda-output,audiodev=sonido
+  -device
+  virtio-serial-pci,id=serie
+  -chardev
+  qemu-vdagent,id=agente,name=vdagent,clipboard=on,mouse=off
+  -device
+  virtserialport,bus=serie.0,chardev=agente,name=com.redhat.spice.0
+
+2026-12-25T08:11:33.725784Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+2026-12-25T08:11:33.726783Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+2026-12-25T08:11:33.727780Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+2026-12-25T08:11:33.727780Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=c0350005
+VNC server running on 127.0.0.1:5900
+2026-12-25T08:38:43.275592Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.278593Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.278593Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.279592Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.279592Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.279592Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.280592Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.280592Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.280592Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.281593Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.281593Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.281593Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.282591Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.282591Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.283591Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.283591Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.283591Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.284593Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.284593Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.284593Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.
+2026-12-25T08:38:43.285591Z C:\Users\runneradmin\AppData\Local\Programs\andromeda-capsule\resources\motor\qemu-system-x86_64.exe: warning: GLib: WaitForMultipleObjectsEx failed: The handle is invalid.

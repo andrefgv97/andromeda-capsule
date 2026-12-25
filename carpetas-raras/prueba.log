@@ -1,0 +1,5 @@
+[    3 s] BIEN  Abrir la app — versión 1.15.0, AMD EPYC 7763 64-Core Processor, 4 hilos, 16378 MB
+[    7 s] BIEN  Encontrar el hipervisor — Windows Hypervisor Platform
+[    7 s] BIEN  Crear una cápsula
+[   24 s] BIEN  Encender una cápsula vacía — pantalla de 1280x800, con hipervisor
+[   25 s] 4 de 4 pasos bien

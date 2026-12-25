@@ -1,0 +1,61 @@
+PRETTY_NAME="Andromeda Linux"
+7.3.9-ogc1.1.fc45.x86_64
+Andromeda Phantom
+Andromeda Capsule
+procesadores: 4
+               total        used        free      shared  buff/cache   available
+Mem:            7919        1991        4699          45        1537        5928
+Swap:           3959           0        3959
+Startup finished in 2.224s (kernel) + 2.026s (initrd) + 27.692s (userspace) = 31.944s 
+graphical.target reached after 27.686s in userspace.
+microsoft
+sesión: wayland KDE
+Output: 1 Virtual-1 4969ae1e-a317-4480-b1ba-b7b303114c02
+	enabled
+	connected
+	priority 0
+	Unknown
+	replication source:0
+	Modes:  1:920x724@74.99*!  2:5120x2160@50.00  3:4096x2160@50.00  4:3840x2160@60.00  5:3840x2160@59.94  6:3840x2160@50.00  7:1920x1440@60.00  8:2560x1080@50.00  9:1856x1392@59.99  10:1792x1344@60.00  11:2048x1152@60.00  12:1920x1200@59.88  13:1920x1080@60.00  14:1920x1080@50.00  15:1600x1200@60.00  
+	Custom modes: None
+	Geometry: 0,0 920x724
+	Scale: 1
+	Rotation: 1
+	Overscan: 0
+	Vrr: incapable
+	RgbRange: unknown
+	HDR: incapable
+	Wide Color Gamut: incapable
+	ICC profile: none
+	Color profile source: sRGB
+	Color power preference: prefer efficiency and performance
+	Brightness control: supported, set to 100% and dimming to 100%
+	Color resolution: unknown
+	Allow EDR: unsupported
+	Sharpness control: unsupported
+	Automatic brightness: unsupported
+	Auto Rotate Policy: incapable
+	Adaptive backlight modulation: unsupported
+3701 /usr/bin/spice-vdagent -x
+3725 /usr/sbin/spice-vdagentd -x
+51	alsa_output.pci-0000_00_07.0.analog-stereo	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+00:01.0 SCSI storage controller: Red Hat, Inc. Virtio block device
+	Kernel driver in use: virtio-pci
+	Kernel modules: virtio_pci
+00:02.0 Ethernet controller: Red Hat, Inc. Virtio network device
+	Kernel driver in use: virtio-pci
+00:04.0 Unclassified device [00ff]: Red Hat, Inc. Virtio RNG
+	Kernel driver in use: virtio-pci
+	Kernel modules: virtio_pci
+00:05.0 Unclassified device [00ff]: Red Hat, Inc. Virtio memory balloon
+	Kernel driver in use: virtio-pci
+	Kernel modules: virtio_pci
+00:06.0 VGA compatible controller: Red Hat, Inc. Virtio 1.0 GPU (rev 01)
+	Kernel driver in use: virtio-pci
+	Kernel modules: virtio_pci
+00:07.0 Audio device: Intel Corporation 82801I (ICH9 Family) HD Audio Controller (rev 03)
+00:08.0 Communication controller: Red Hat, Inc. Virtio console
+	Kernel driver in use: virtio-pci
+	Kernel modules: virtio_pci
+/usr/bin/wl-copy
+/usr/bin/konsole

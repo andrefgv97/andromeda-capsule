@@ -1,0 +1,98 @@
+[
+  {
+    "nombre": "Abrir la app",
+    "bien": true,
+    "segundos": 2,
+    "nota": "versión 1.15.0, AMD EPYC 7763 64-Core Processor, 4 hilos, 16378 MB"
+  },
+  {
+    "nombre": "Encontrar el hipervisor",
+    "bien": true,
+    "segundos": 1,
+    "nota": "Windows Hypervisor Platform"
+  },
+  {
+    "nombre": "Crear una cápsula",
+    "bien": true,
+    "segundos": 0,
+    "nota": ""
+  },
+  {
+    "nombre": "Recorrer los temas",
+    "bien": true,
+    "segundos": 13,
+    "nota": ""
+  },
+  {
+    "nombre": "Descargar Andromeda Linux",
+    "bien": true,
+    "segundos": 27,
+    "nota": "andromeda-linux-0.3-x86_64.iso, 5.98 GB en 27 s"
+  },
+  {
+    "nombre": "Instalar Andromeda Linux",
+    "bien": true,
+    "segundos": 1632,
+    "nota": "27 min, disco de 16.2 GB"
+  },
+  {
+    "nombre": "Encender Andromeda Linux desde su disco",
+    "bien": true,
+    "segundos": 295,
+    "nota": "294 s hasta el escritorio"
+  },
+  {
+    "nombre": "La resolución sigue a la ventana",
+    "bien": true,
+    "segundos": 0,
+    "nota": "920x724"
+  },
+  {
+    "nombre": "Escribir en la cápsula",
+    "bien": true,
+    "segundos": 6,
+    "nota": ""
+  },
+  {
+    "nombre": "Abrir la esclusa con el administrador de archivos de KDE (WebDAV)",
+    "bien": true,
+    "segundos": 7,
+    "nota": ""
+  },
+  {
+    "nombre": "Copiar en la computadora y pegar en la cápsula",
+    "bien": true,
+    "segundos": 3,
+    "nota": ""
+  },
+  {
+    "nombre": "Copiar en la cápsula y pegar en la computadora",
+    "bien": true,
+    "segundos": 11,
+    "nota": ""
+  },
+  {
+    "nombre": "Medir la fluidez",
+    "bien": true,
+    "segundos": 17,
+    "nota": "18.4 cuadros por segundo, 0 MB/s, WebGL"
+  },
+  {
+    "nombre": "Oír la cápsula",
+    "bien": true,
+    "segundos": 16,
+    "nota": "volumen máximo 46 %"
+  },
+  {
+    "nombre": "Pantalla completa",
+    "bien": true,
+    "segundos": 11,
+    "nota": "1920x1080 1920 1080 1"
+  },
+  {
+    "nombre": "Apagar",
+    "bien": true,
+    "segundos": 15,
+    "nota": "15 s"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "nombre": "Abrir la app",
+    "bien": true,
+    "segundos": 2,
+    "nota": "versión 1.15.0, AMD EPYC 7763 64-Core Processor, 4 hilos, 16378 MB"
+  },
+  {
+    "nombre": "Encontrar el hipervisor",
+    "bien": true,
+    "segundos": 4,
+    "nota": "Windows Hypervisor Platform"
+  },
+  {
+    "nombre": "Crear una cápsula",
+    "bien": true,
+    "segundos": 0,
+    "nota": ""
+  },
+  {
+    "nombre": "Encender una cápsula vacía",
+    "bien": true,
+    "segundos": 17,
+    "nota": "pantalla de 1280x800, con hipervisor"
+  }
+]

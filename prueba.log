@@ -1,0 +1,17 @@
+[    3 s] BIEN  Abrir la app — versión 1.15.0, AMD EPYC 7763 64-Core Processor, 4 hilos, 16378 MB
+[    3 s] BIEN  Encontrar el hipervisor — Windows Hypervisor Platform
+[    3 s] BIEN  Crear una cápsula
+[   16 s] BIEN  Recorrer los temas
+[   43 s] BIEN  Descargar Andromeda Linux — andromeda-linux-0.3-x86_64.iso, 5.98 GB en 27 s
+[ 1675 s] BIEN  Instalar Andromeda Linux — 27 min, disco de 16.2 GB
+[ 1971 s] BIEN  Encender Andromeda Linux desde su disco — 294 s hasta el escritorio
+[ 1971 s] BIEN  La resolución sigue a la ventana — 920x724
+[ 1977 s] BIEN  Escribir en la cápsula
+[ 1984 s] BIEN  Abrir la esclusa con el administrador de archivos de KDE (WebDAV)
+[ 1987 s] BIEN  Copiar en la computadora y pegar en la cápsula
+[ 1998 s] BIEN  Copiar en la cápsula y pegar en la computadora
+[ 2015 s] BIEN  Medir la fluidez — 18.4 cuadros por segundo, 0 MB/s, WebGL
+[ 2031 s] BIEN  Oír la cápsula — volumen máximo 46 %
+[ 2042 s] BIEN  Pantalla completa — 1920x1080 1920 1080 1
+[ 2057 s] BIEN  Apagar — 15 s
+[ 2057 s] 16 de 16 pasos bien
