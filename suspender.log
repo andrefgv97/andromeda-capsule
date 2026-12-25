@@ -1,0 +1,15 @@
+1. Arranca el equipo de una cápsula de Windows que se suspende (TCG)
+  QMP: QEMU 10.2.1
+2. Suspender: stop y migrate a un archivo
+  evento: RTC_CHANGE
+  evento: RTC_CHANGE
+  evento: STOP
+  guardado: 44.9 MB en 1345 ms
+  evento: SHUTDOWN
+3. Continuar: otro QEMU con -incoming defer y migrate-incoming
+  QMP: QEMU 10.2.1
+  estado al cargar: {'status': 'paused', 'running': False}
+  evento: RESUME
+  sigue corriendo: {'status': 'running', 'running': True}
+  evento: SHUTDOWN
+Suspender y continuar: bien.
