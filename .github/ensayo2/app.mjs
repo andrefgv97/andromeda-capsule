@@ -52,15 +52,14 @@ await correr(async () => {
         decir(`se atoró a los ${segundos(desde)} s; últimas líneas:\n${texto.split("\n").slice(-12).join("\n")}`);
         await mandar("atorada");
         await enfocar();
-        for (const letra of ["KeyW", "KeyL", "KeyT", "KeyQ"]) {
+        for (const letra of ["Digit8", "KeyW", "KeyQ", "KeyL", "KeyT"]) {
           await p.keyboard.down("AltLeft"); await p.keyboard.down("PrintScreen"); await p.keyboard.press(letra, { delay: 60 });
           await p.keyboard.up("PrintScreen"); await p.keyboard.up("AltLeft");
-          await esperar(letra === "KeyT" ? 30_000 : 5000);
+          await esperar(letra === "KeyT" ? 60_000 : 8000);
         }
         const nuevo = leer().slice(texto.length);
-        console.log(`--- W y L (${nuevo.length} letras)\n${nuevo.split(/Show State\n/)[0].slice(0, 9000)}`);
+        console.log(`--- W y L (${nuevo.length} letras)\n${nuevo.split(/Show State\n/)[0].slice(0, 24000)}`);
         console.log(`--- PID 1\n${/task:systemd\s.*?(?=\n[^\n]*task:)/s.exec(nuevo)?.[0].slice(0, 3000) ?? "no salió"}`);
-        console.log(`--- relojes\n${nuevo.split(/clockevents/i).slice(1).join("clockevents").slice(0, 6000)}`);
         await mandar("después");
         throw error;
       } finally {

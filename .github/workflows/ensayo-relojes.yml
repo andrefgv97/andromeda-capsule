@@ -1,0 +1,45 @@
+# Temporal: ¿se pierden despertadores con el hipervisor de Windows?
+name: Ensayo de relojes
+on:
+  push:
+    branches: [escritorio]
+    paths: ['.github/workflows/ensayo-relojes.yml', '.github/ensayo2/relojes.*']
+permissions:
+  contents: read
+concurrency:
+  group: ensayo-relojes
+  cancel-in-progress: true
+jobs:
+  probar:
+    name: Grupo ${{ matrix.n }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: 1, v: "app sinhyperv sinirqchip sinhyperv+sinirqchip" }
+          - { n: 2, v: "app sinhyperv sinirqchip sinhyperv+sinirqchip" }
+          - { n: 3, v: "app sinhyperv sinirqchip sinhyperv+sinirqchip" }
+          - { n: 4, v: "app sinhyperv sinirqchip sinhyperv+sinirqchip" }
+          - { n: 5, v: "app sinhyperv sinirqchip sinhyperv+sinirqchip" }
+          - { n: 6, v: "app sinhyperv sinirqchip sinhyperv+sinirqchip" }
+    steps:
+      - run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          fail-on-cache-miss: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /d/iso && cd /d/iso && gh release download v0.3 -R andrefgv97/andromeda-linux -p 'andromeda-linux-0.3-x86_64*' && ls -la
+          cat $(ls | grep -v -E '\.(json|txt|sha256)$' | sort) > /d/linux.iso && ls -la /d/linux.iso && rm -rf /d/iso
+      - run: pip install -q ziglang; python .github/ensayo2/relojes.py motor-listo/motor D:/linux.iso 4 ${{ matrix.v }}
+        env:
+          PYTHONUTF8: 1
