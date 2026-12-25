@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6]
+        n: [1, 2, 3, 4]
     steps:
       - run: |
           git config --global core.autocrlf false
@@ -36,4 +36,4 @@ jobs:
           powershell -Command '(Get-CimInstance Win32_Processor).Name'
           mkdir -p /d/iso && cd /d/iso && gh release download v0.3 -R andrefgv97/andromeda-linux -p 'andromeda-linux-0.3-x86_64.iso*' && cat $(ls | sort) > /d/linux.iso && rm -rf /d/iso
           cd /d && 7z e -y -o"D:/nucleo" D:/linux.iso images/pxeboot/vmlinuz > /dev/null
-          cd "$(cygpath "$GITHUB_WORKSPACE")" && pip install -q ziglang && python .github/ensayo2/teclas.py motor-listo/motor D:/nucleo/vmlinuz .github/ensayo2/teclas.c 4 base muda carga carga+muda
+          cd "$(cygpath "$GITHUB_WORKSPACE")" && pip install -q ziglang && python .github/ensayo2/teclas.py motor-listo/motor D:/nucleo/vmlinuz .github/ensayo2/teclas.c 5 muda+cpu=host,-x2apic carga+muda+cpu=host,-x2apic muda+sinhyperv muda

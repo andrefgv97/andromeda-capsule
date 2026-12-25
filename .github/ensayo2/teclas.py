@@ -18,12 +18,13 @@ def vida(v, limite):
         if x == "sinirqchip": acel += ",kernel-irqchip=off"
         elif x == "sinhyperv": acel += ",hyperv=off"
         elif x.startswith("linea="): linea += " " + x[6:]
+        elif x.startswith("cpu="): cpu = x[4:]
         else: linea += " " + x
     shutil.copy(motor + "/firmware/ovmf-linux-variables.fd", d + "/vars.fd"); dicho = d + "/dicho.log"; open(dicho, "w").close()
     q = subprocess.Popen([programa, "-L", datos, "-nodefaults", "-no-user-config", "-machine", "pc-q35-11.2,smm=off,hpet=off,vmport=off", "-accel", acel, "-cpu", cpu, "-smp", "cpus=4,sockets=1,cores=4,threads=1", "-m", "1024M", "-display", "none",
       "-qmp", "tcp:127.0.0.1:4457,server=on,wait=off", "-serial", "file:" + d + "/serie.log", "-chardev", "file,id=dicho,path=" + dicho, "-device", "isa-debugcon,iobase=0x402,chardev=dicho",
       "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={motor}/firmware/ovmf-linux-codigo.fd", "-drive", f"if=pflash,format=raw,unit=1,file={d}/vars.fd",
-      "-kernel", nucleo, "-initrd", inicial, "-append", "console=ttyS0 quiet" + linea, "-global", "ICH9-LPC.disable_s3=1", "-global", "ICH9-LPC.disable_s4=1",
+      "-kernel", nucleo, "-initrd", inicial, "-append", "console=ttyS0" + linea, "-global", "ICH9-LPC.disable_s3=1", "-global", "ICH9-LPC.disable_s4=1",
       "-netdev", "user,id=red", "-device", "virtio-net-pci,netdev=red,romfile=", "-device", "qemu-xhci,id=usb", "-device", "usb-tablet,bus=usb.0", "-object", "rng-builtin,id=azar", "-device", "virtio-rng-pci,rng=azar",
       "-device", "virtio-balloon-pci,id=globo", "-device", "virtio-vga", "-device", "ide-cd,bus=ide.0", "-device", "virtio-serial-pci"], env=env, stderr=open(d + "/error.log", "w"))
     for _ in range(100):
@@ -39,6 +40,7 @@ def vida(v, limite):
     t = time.time()
     while "LISTO" not in leer() and time.time() - t < (400 if "tcg" in acel else 60) and q.poll() is None: time.sleep(0.2)
     if "LISTO" not in leer(): print(f"{v}: no llegó a LISTO en {time.time() - t:.0f} s", open(d + "/serie.log", errors="replace").read()[-1500:], open(d + "/error.log").read()[-500:]); q.kill(); q.wait(); return 0, 0, 0, "sin arrancar"
+    if v not in vistos: vistos[v] = 1; print(f"--- {v}"); print("\n".join(re.sub(r"^\[\s*[\d.]+\] ", "", l)[:180] for l in open(d + "/serie.log", encoding="utf8", errors="replace").read().split("\n") if re.search(r"x2apic|Hyper-V|clocksource: Switched|APIC timer|IR-|remapping|Hypervisor detected", l))[:2500])
     if "aparatos" not in vistos: vistos["aparatos"] = 1; print("\n".join(l for l in leer().split("\n") if l[:1] in "DLI"), flush=True)
     tiene = lambda: [tuple(map(int, l.split()[3:5])) for l in leer().split("\n")[:-1] if l.startswith("E ")]
     mandadas, perdidas, muerto = [], 0, ""; azar = random.Random(time.time()); lento = 0.0
