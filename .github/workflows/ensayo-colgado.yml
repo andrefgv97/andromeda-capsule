@@ -1,4 +1,4 @@
-# Temporal: qué hace cada proceso cuando el instalador de Andromeda Linux se atora, con el hipervisor de Windows.
+# Temporal: ¿el instalador de Andromeda Linux deja de atorarse con systemd.tty.term.console=dumb?
 name: Ensayo de colgados
 on:
   push:
@@ -35,4 +35,4 @@ jobs:
         run: |
           powershell -Command '(Get-CimInstance Win32_Processor).Name'
           mkdir -p /d/iso && cd /d/iso && gh release download v0.3 -R andrefgv97/andromeda-linux -p 'andromeda-linux-0.3-x86_64.iso*' && cat $(ls | sort) > /d/linux.iso && rm -rf /d/iso
-          cd "$(cygpath "$GITHUB_WORKSPACE")" && python -m pip install -q pillow && python .github/ensayo2/colgado.py motor-listo/motor D:/linux.iso 50 2 normal sinply
+          cd "$(cygpath "$GITHUB_WORKSPACE")" && python -m pip install -q pillow && python .github/ensayo2/colgado.py motor-listo/motor D:/linux.iso 50 2 normal tonta

@@ -52,7 +52,7 @@ def cápsula(k):
           "-device", "qemu-xhci,id=usb", "-device", "usb-tablet,bus=usb.0", "-object", "rng-builtin,id=azar", "-device", "virtio-rng-pci,rng=azar", "-device", "virtio-balloon-pci,id=globo",
           "-device", "virtio-vga,xres=1920,yres=1080,max_outputs=1", "-vnc", f"127.0.0.1:{20 + k},non-adaptive=on,lock-key-sync=off,key-delay-ms=0", "-device", "virtio-serial-pci,id=serie", "-chardev", "qemu-vdagent,id=agente,name=vdagent,clipboard=on,mouse=off",
           "-device", "virtserialport,bus=serie.0,chardev=agente,name=com.redhat.spice.0", "-kernel", d + "/vmlinuz", "-initrd", d + "/initrd.img",
-          "-append", f"inst.stage2=hd:LABEL={etiqueta} inst.ks=http://10.0.2.2:8099/ks.cfg console=ttyS0 console=tty0 sysrq_always_enabled=1" + (" plymouth.enable=0 rd.plymouth=0" if "sinply" in v else "") + (" nomodeset" if "nomodeset" in v else "") + (" hv_nopvspin" if "nopvspin" in v else "")], env=env, stderr=open(c + "/error.log", "w"))
+          "-append", f"inst.stage2=hd:LABEL={etiqueta} inst.ks=http://10.0.2.2:8099/ks.cfg console=ttyS0 console=tty0 sysrq_always_enabled=1" + (" plymouth.enable=0 rd.plymouth=0" if "sinply" in v else "") + (" systemd.tty.term.console=dumb" if "tonta" in v else "") + (" hv_nopvspin" if "nopvspin" in v else "")], env=env, stderr=open(c + "/error.log", "w"))
         for _ in range(100):
             try: VNC(5920 + k); break
             except (OSError, EOFError): time.sleep(0.2)
@@ -82,7 +82,7 @@ def cápsula(k):
             for nombre in (r"\S+\s+state:\S[^\n]*pid:1\s", "plymouthd", "systemd-vconsol", "setfont", "loadkeys", r"\S+\s+state:D"):
                 m = de(nombre); s.append(f"--- {nombre}:\n" + (m[0][:3000] if m else "no está"))
             i = y.find("NMI backtrace"); s.append("--- procesadores:\n" + (y[i:i + 5000] if i >= 0 else "sin respuesta"))
-            for nombre, t2 in (("Ctrl+Q", ("ctrl", "q")), ("Bloq Despl", ("scroll_lock",)), ("Entrar", ("ret",)), ("Escape", ("esc",)), ("Alt+F2", ("alt", "f2"))):
+            for nombre, t2 in (("Mayús", ("shift",)), ("Entrar", ("ret",)), ("Escape", ("esc",)), ("Alt+F2", ("alt", "f2"))):
                 n = len(leer()); teclas(*t2); time.sleep(6); y2 = leer()[n:]
                 if "systemd[1]" in y2: s.append(f"--- REVIVIÓ con {nombre}: {y2[:600]}"); break
             else: s.append("--- ninguna tecla lo revive")
