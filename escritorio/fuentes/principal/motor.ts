@@ -14,8 +14,7 @@ export interface RutasMotor {
   tpm: string | null;
   datos: string;
   /** El firmware UEFI de cada sistema: el de Windows 11 admite Arranque seguro, que su instalador exige. */
-  codigoUEFI: Record<Sistema, string>;
-  variablesUEFI: string;
+  firmware: Record<Sistema, { codigo: string; variables: string }>;
 }
 
 let guardado: RutasMotor | null = null;
@@ -30,17 +29,17 @@ export function motor(): RutasMotor {
   const exe = enWindows ? ".exe" : "";
   const bin = enWindows ? carpeta : path.join(carpeta, "bin");
   const tpm = path.join(bin, `swtpm${exe}`);
+  const firmware = (cual: string) => ({
+    codigo: path.join(carpeta, "firmware", `ovmf-${cual}-codigo.fd`),
+    variables: path.join(carpeta, "firmware", `ovmf-${cual}-variables.fd`),
+  });
   const rutas: RutasMotor = {
     carpeta,
     qemu: path.join(bin, `qemu-system-x86_64${exe}`),
     imagen: path.join(bin, `qemu-img${exe}`),
     tpm: fs.existsSync(tpm) ? tpm : null,
     datos: enWindows ? path.join(carpeta, "datos") : path.join(carpeta, "share", "qemu"),
-    codigoUEFI: {
-      linux: path.join(carpeta, "firmware", "ovmf-codigo.fd"),
-      windows: path.join(carpeta, "firmware", "ovmf-codigo-windows11.fd"),
-    },
-    variablesUEFI: path.join(carpeta, "firmware", "ovmf-variables.fd"),
+    firmware: { linux: firmware("linux"), windows: firmware("windows11") },
   };
   if (!fs.existsSync(rutas.qemu)) {
     throw new Falla(t("A la app le falta su motor QEMU. Vuelve a instalarla.", "The app is missing its QEMU engine. Reinstall it."));

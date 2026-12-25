@@ -12,7 +12,7 @@ name: Compilar app para Windows y Linux
 on:
   push:
     branches: [escritorio, main]
-    paths: ['escritorio/**', 'Recursos/Info.plist', 'Recursos/*.wav', '.github/workflows/compilar-escritorio.yml']
+    paths: ['escritorio/**', 'qemu/firmware.py', 'Recursos/Info.plist', 'Recursos/*.wav', '.github/workflows/compilar-escritorio.yml']
   workflow_dispatch:
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: motor-listo
-          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
       - name: Armar el motor (solo cuando cambia su receta)
         if: steps.guardado.outputs.cache-hit != 'true'
         run: |
@@ -47,11 +47,11 @@ jobs:
         run: |
           ls -l /dev/kvm || true
           sudo chmod 666 /dev/kvm || true
-          P=$(mktemp -d); cp motor-listo/motor/firmware/ovmf-variables.fd "$P/vars.fd"
+          P=$(mktemp -d); cp motor-listo/motor/firmware/ovmf-linux-variables.fd "$P/vars.fd"
           export QEMU_MODULE_DIR="$PWD/motor-listo/motor/lib/qemu"
           timeout 40 motor-listo/motor/bin/qemu-system-x86_64 -L motor-listo/motor/share/qemu -nodefaults -machine q35,accel=kvm,smm=off \
             -cpu host -m 1024 -display none -device virtio-vga -serial "file:$P/serie.log" \
-            -drive if=pflash,format=raw,unit=0,readonly=on,file=motor-listo/motor/firmware/ovmf-codigo.fd \
+            -drive if=pflash,format=raw,unit=0,readonly=on,file=motor-listo/motor/firmware/ovmf-linux-codigo.fd \
             -drive if=pflash,format=raw,unit=1,file="$P/vars.fd" || echo "salida $?"
           tr -d '\r' < "$P/serie.log" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | grep -a -v '^\s*$' | tail -15
       - name: Guardar el motor para las próximas compilaciones
@@ -59,7 +59,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: motor-listo
-          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
 
   motor-windows:
     name: Motor QEMU para Windows
@@ -82,7 +82,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: motor-listo
-          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
       - name: Armar el motor (solo cuando cambia su receta)
         if: steps.guardado.outputs.cache-hit != 'true'
         run: |
@@ -97,9 +97,9 @@ jobs:
           try { Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -All -NoRestart | Format-List } catch { "No se pudo activar: $_" }
           foreach ($acel in 'tcg','whpx') {
             "=== $acel"
-            Copy-Item motor-listo/motor/firmware/ovmf-variables.fd "$env:TEMP/vars-$acel.fd" -Force
+            Copy-Item motor-listo/motor/firmware/ovmf-linux-variables.fd "$env:TEMP/vars-$acel.fd" -Force
             $a = @('-L','motor-listo/motor/datos','-nodefaults','-machine',"q35,smm=off",'-accel',$acel,'-m','1024','-display','none','-device','virtio-vga',
-              '-serial',"file:$env:TEMP/serie-$acel.log",'-drive','if=pflash,format=raw,unit=0,readonly=on,file=motor-listo/motor/firmware/ovmf-codigo.fd',
+              '-serial',"file:$env:TEMP/serie-$acel.log",'-drive','if=pflash,format=raw,unit=0,readonly=on,file=motor-listo/motor/firmware/ovmf-linux-codigo.fd',
               '-drive',"if=pflash,format=raw,unit=1,file=$env:TEMP/vars-$acel.fd")
             $p = Start-Process -FilePath motor-listo/motor/qemu-system-x86_64.exe -ArgumentList $a -PassThru -NoNewWindow -RedirectStandardError "$env:TEMP/error-$acel.log" -RedirectStandardOutput "$env:TEMP/salida-$acel.log"
             Start-Sleep 45
@@ -112,7 +112,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: motor-listo
-          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
 
   app-linux:
     name: App para Linux
@@ -131,7 +131,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: motor-listo
-          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
           fail-on-cache-miss: true
       - name: Preparar
         run: |
@@ -152,7 +152,8 @@ jobs:
           sudo apt-get install -y ./paquetes/Andromeda-Capsule-Linux.deb
           sudo chmod 666 /dev/kvm
           # Una tarjeta de video de mentira, para probar la aceleración 3D (dibuja el procesador).
-          sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" > /dev/null && sudo modprobe vgem && sudo chmod 666 /dev/dri/render* || echo "Sin vgem: no se prueba el 3D"
+          sudo modprobe vgem || { sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" > /dev/null && sudo modprobe vgem; } || echo "Sin vgem: no se prueba el 3D"
+          sudo chmod 666 /dev/dri/render* || true
           ls -la /dev/dri || true; df -h / /mnt; nproc; free -m
       - name: Abrir el AppImage
         run: |
@@ -215,7 +216,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: motor-listo
-          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
           fail-on-cache-miss: true
       - name: Preparar
         run: |

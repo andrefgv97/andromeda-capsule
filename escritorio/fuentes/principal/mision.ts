@@ -183,7 +183,7 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
     const rutas = motor();
     const variables = path.join(this.carpeta, "efi-vars.fd");
     if (!fs.existsSync(variables)) {
-      fs.copyFileSync(rutas.variablesUEFI, variables);
+      fs.copyFileSync(rutas.firmware[this.config.sistema].variables, variables);
       fs.chmodSync(variables, 0o600);
     }
     const suspension = this.continuar ? leerJSON<Suspension>(archivoSuspension(this.carpeta)) : null;

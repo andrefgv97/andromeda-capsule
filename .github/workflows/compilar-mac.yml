@@ -7,9 +7,10 @@
 # - El motor GPU (libkrun, solo para Apple Silicon) se compila en el mismo Mac y va dentro de la app, con gvproxy
 #   para su red. libkrun y gvproxy solo se recompilan cuando cambia su receta (motor/construir-libkrun.sh y
 #   motor/construir-gvproxy.sh); el resto del tiempo salen de la caché de GitHub.
-# - El paquete QEMU para Mac con Intel (cápsulas de Windows 11) se arma en un Mac Intel de GitHub y va a Releases
-#   junto a la app, que lo descarga la primera vez que hace falta. También sale de la caché mientras no cambie su
-#   receta (qemu/construir-qemu.sh); su registro queda en la rama registro-qemu.
+# - El paquete QEMU para Mac con Intel (cápsulas de Windows 11) va a Releases junto a la app, que lo descarga la
+#   primera vez que hace falta. Se compiló con qemu/construir-qemu.sh para la 1.8; como Homebrew ya no da programas
+#   hechos para Intel, ahora se parte de ese paquete y solo se le cambia el firmware (qemu/cambiar-firmware.sh). Sale
+#   de la caché mientras no cambie esa receta; su registro queda en la rama registro-qemu.
 # - El paquete QEMU para Mac con Apple Silicon (Windows 11 para ARM, experimental) se arma igual en un Mac con Apple
 #   Silicon de GitHub (qemu/construir-qemu-arm.sh) y también va a Releases; su registro queda en registro-qemu-arm.
 # - En paralelo, el trabajo «Probar la app» la abre en un Mac con Apple Silicon y la hace recorrer todos los
@@ -29,8 +30,8 @@ permissions:
   contents: write
   actions: read
 
-# Una compilación nueva espera a que termine la que está en curso, en vez de cancelarla: la primera vez el
-# paquete QEMU puede tardar horas (Homebrew compila en Intel) y cancelarlo tiraría ese trabajo.
+# Una compilación nueva espera a que termine la que está en curso, en vez de cancelarla: armar los paquetes QEMU puede
+# tardar, y cancelarla tiraría ese trabajo.
 concurrency:
   group: compilar-${{ github.ref }}
   cancel-in-progress: false
@@ -39,8 +40,7 @@ jobs:
   qemu:
     name: Paquete QEMU para Mac Intel
     runs-on: macos-15-intel
-    # La primera vez Homebrew puede tener que compilar bibliotecas (ya no hace botellas para Intel) y QEMU tarda.
-    timeout-minutes: 240
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
 
@@ -49,22 +49,22 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: build-qemu/listo
-          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
+          key: qemu-x86_64-${{ hashFiles('qemu/cambiar-firmware.sh', 'qemu/firmware.py') }}
 
-      - name: Armar QEMU (solo cuando cambia su receta)
+      - name: Armar el paquete (solo cuando cambia su receta)
         id: armar
         if: steps.guardado.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           sw_vers
-          qemu/construir-qemu.sh build-qemu 2>&1 | tee qemu.log
+          qemu/cambiar-firmware.sh build-qemu 2>&1 | tee qemu.log
 
       - name: Guardar el paquete para las próximas compilaciones
         if: steps.guardado.outputs.cache-hit != 'true' && steps.armar.outcome == 'success'
         uses: actions/cache/save@v5
         with:
           path: build-qemu/listo
-          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
+          key: qemu-x86_64-${{ hashFiles('qemu/cambiar-firmware.sh', 'qemu/firmware.py') }}
 
       # Suspender Windows: QEMU guarda la memoria de una cápsula con disco SATA en un archivo y otro QEMU la carga.
       # Corre siempre (también con el paquete de la caché), con el emulador: los Mac de GitHub no tienen hipervisor.
@@ -210,7 +210,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: build-qemu/listo
-          key: qemu-x86_64-${{ hashFiles('qemu/construir-qemu.sh', 'qemu/hypervisor.entitlements', 'qemu/Windows.icns') }}
+          key: qemu-x86_64-${{ hashFiles('qemu/cambiar-firmware.sh', 'qemu/firmware.py') }}
           fail-on-cache-miss: true
 
       - name: Recuperar el paquete QEMU para Apple Silicon

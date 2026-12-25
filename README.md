@@ -158,7 +158,7 @@ La lista de prevuelo revisa si «Compartir archivos» está encendido (si la Mac
 
 **Esclusa (1.13):** Windows solo ve la Mac por la red, así que su esclusa es la carpeta `Esclusa` dentro de la carpeta compartida (en Windows, `Z:\Esclusa`). Lo que sueltas en la bandeja **Esclusa de carga** (en la lista de prevuelo o con Windows en órbita) se copia ahí; lo que Windows guarda ahí aparece en la bandeja, listo para arrastrarlo al Finder. La ventana de QEMU no recibe archivos: se sueltan en la bandeja. Sin carpeta compartida no hay esclusa.
 
-El paquete se arma en GitHub con `qemu/construir-qemu.sh`: compila QEMU 10.2.1 solo para x86_64 con HVF y Cocoa, junta sus bibliotecas de Homebrew, firma `qemu-system-x86_64` con el permiso `com.apple.security.hypervisor` y arranca OVMF en una prueba. Las licencias van en `LICENCIAS/` y `FUENTES.txt` dice de dónde sale el código de cada pieza.
+El paquete se arma en GitHub con `qemu/construir-qemu.sh`: compila QEMU 10.2.1 solo para x86_64 con HVF y Cocoa, junta sus bibliotecas de Homebrew, firma `qemu-system-x86_64` con el permiso `com.apple.security.hypervisor` y arranca OVMF en una prueba. Las licencias van en `LICENCIAS/` y `FUENTES.txt` dice de dónde sale el código de cada pieza. Desde la 1.15 se parte de ese paquete ya compilado y solo se le cambia el firmware (`qemu/cambiar-firmware.sh`), porque Homebrew ya no da programas hechos para Intel.
 
 ## Windows 11 para ARM (Apple Silicon, experimental)
 

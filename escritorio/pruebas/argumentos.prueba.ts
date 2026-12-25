@@ -10,8 +10,9 @@ const config: ConfigCapsula = {
   pantallaAdaptable: true, audio: true, microfono: false, portapapeles: true, esclusa: true, atajosDelSistema: true, aceleracion3D: false,
   direccionMAC: "52:54:00:aa:bb:cc", creada: "2026-12-24T00:00:00Z",
 };
+const firmware = { linux: { codigo: "/m/linux.fd", variables: "" }, windows: { codigo: "/m/windows.fd", variables: "" } };
 const entorno: Entorno = {
-  windows: false, acelerador: "kvm", motor: { datos: "/m/datos", codigoUEFI: { linux: "/m/linux.fd", windows: "/m/windows.fd" } }, carpeta: "/c, rara", iso: null, pantalla: "unix:/s",
+  windows: false, acelerador: "kvm", motor: { datos: "/m/datos", firmware }, carpeta: "/c, rara", iso: null, pantalla: "unix:/s",
   sonido: "pa", socketTPM: null, controladores: null, tarjeta3D: null, continuar: false,
 };
 const tras = (lista: string[], clave: string) => lista.flatMap((x, i) => (lista[i - 1] === clave ? [x] : []));

@@ -6,7 +6,7 @@ import type { RutasMotor } from "./motor.ts";
 export interface Entorno {
   windows: boolean;
   acelerador: "kvm" | "whpx" | "tcg";
-  motor: Pick<RutasMotor, "datos" | "codigoUEFI">;
+  motor: Pick<RutasMotor, "datos" | "firmware">;
   /** La carpeta de la cápsula. */
   carpeta: string;
   /** La ISO que está puesta en el lector. */
@@ -56,7 +56,7 @@ export function argumentos(c: ConfigCapsula, e: Entorno): string[] {
     "-object", "monitor-qmp,id=mando,chardev=control",
     "-msg", "timestamp=on",
 
-    "-drive", `if=pflash,format=raw,unit=0,readonly=on,file=${valor(e.motor.codigoUEFI[c.sistema])}`,
+    "-drive", `if=pflash,format=raw,unit=0,readonly=on,file=${valor(e.motor.firmware[c.sistema].codigo)}`,
     "-drive", `if=pflash,format=raw,unit=1,file=${valor(path.join(e.carpeta, "efi-vars.fd"))}`,
     "-drive", `if=none,id=disco,format=qcow2,discard=unmap,detect-zeroes=unmap,file=${valor(path.join(e.carpeta, "disco.qcow2"))}`,
   ];

@@ -34,7 +34,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: motor-listo
-          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'escritorio/motor/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
           fail-on-cache-miss: true
       - name: Preparar la app
         run: |

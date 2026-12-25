@@ -70,12 +70,12 @@ cd "$TRABAJO/qemu/pc-bios"
 cp vgabios-virtio.bin vgabios-stdvga.bin vgabios-ramfb.bin kvmvapic.bin linuxboot_dma.bin bios-256k.bin efi-virtio.rom efi-e1000e.rom \
   "$PAQ/datos/"
 cp keymaps/en-us "$PAQ/datos/keymaps/" 2>/dev/null || cp "$TRABAJO/qemu/build/pc-bios/keymaps/en-us" "$PAQ/datos/keymaps/"
-python3 -I "$AQUI/firmware.py" "$(cygpath -w "$PAQ/firmware")"
+python3 -I "$AQUI/../../qemu/firmware.py" "$(cygpath -w "$PAQ/firmware")" linux
 
 echo "== Licencias y fuentes"
 cp "$TRABAJO/qemu/COPYING" "$PAQ/LICENCIAS/qemu-GPL-2.0.txt"
 cp "$TRABAJO/qemu/COPYING.LIB" "$PAQ/LICENCIAS/qemu-LGPL-2.1.txt"
-mv "$PAQ/firmware/ovmf-licencia.txt" "$PAQ/LICENCIAS/ovmf-debian.txt"
+mv "$PAQ"/firmware/ovmf-*-licencia.txt "$PAQ/LICENCIAS/"
 : > "$TRABAJO/duenos.txt"
 while read -r dll; do pacman -Qoq "$dll"; done < "$TRABAJO/dlls.txt" | sort -u > "$TRABAJO/duenos.txt"
 while read -r paquete; do

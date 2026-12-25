@@ -101,12 +101,12 @@ copiar_bibliotecas "$PAQ/lib/qemu/hw-display-virtio-gpu-gl.so"
 for f in "$PAQ"/bin/*; do strip --strip-unneeded "$f"; patchelf --set-rpath '$ORIGIN/../lib' "$f"; done
 for f in "$PAQ"/lib/*.so*; do strip --strip-unneeded "$f"; patchelf --set-rpath '$ORIGIN' "$f"; done
 for f in "$PAQ"/lib/qemu/*.so; do strip --strip-unneeded "$f"; patchelf --set-rpath '$ORIGIN/..' "$f"; done
-python3 -I "$AQUI/firmware.py" "$PAQ/firmware" --windows11
+python3 -I "$AQUI/../../qemu/firmware.py" "$PAQ/firmware" linux windows11
 
 echo "== Licencias y fuentes"
 cp "$TRABAJO/qemu/COPYING" "$PAQ/LICENCIAS/qemu-GPL-2.0.txt"
 cp "$TRABAJO/qemu/COPYING.LIB" "$PAQ/LICENCIAS/qemu-LGPL-2.1.txt"
-mv "$PAQ/firmware/ovmf-licencia.txt" "$PAQ/LICENCIAS/ovmf-debian.txt"
+mv "$PAQ"/firmware/ovmf-*-licencia.txt "$PAQ/LICENCIAS/"
 sort -u -o "$TRABAJO/duenos.txt" "$TRABAJO/duenos.txt"
 while read -r paquete; do
   [ -f "/usr/share/doc/$paquete/copyright" ] && cp -L "/usr/share/doc/$paquete/copyright" "$PAQ/LICENCIAS/$paquete.txt"
@@ -142,7 +142,7 @@ export QEMU_MODULE_DIR="$PAQ/lib/qemu"
 "$PAQ/bin/qemu-img" --version | head -1
 "$PAQ/bin/swtpm" socket --tpm2 --print-capabilities
 python3 -I "$AQUI/../../qemu/probar-arranque-seguro.py" "$PAQ/bin/qemu-system-x86_64" "$PAQ/share/qemu" \
-  "$PAQ/firmware/ovmf-codigo-windows11.fd" "$PAQ/firmware/ovmf-variables.fd"
+  "$PAQ/firmware/ovmf-windows11-codigo.fd" "$PAQ/firmware/ovmf-windows11-variables.fd"
 ldd "$PAQ/bin/qemu-system-x86_64" | grep "not found" && exit 1
 echo "Bibliotecas que pone el sistema:"
 ldd "$PAQ/bin/qemu-system-x86_64" "$PAQ"/lib/qemu/*.so | awk '/=> \//{print $3}' | grep -v "$PAQ" | sort -u | tr '\n' ' '
