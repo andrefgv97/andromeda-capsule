@@ -1,0 +1,44 @@
+# Temporal: ¿se traba el puerto serie con el hipervisor de Windows?
+name: Ensayo del puerto serie
+on:
+  push:
+    branches: [escritorio]
+    paths: ['.github/workflows/ensayo-serie.yml', '.github/ensayo2/serie.*']
+permissions:
+  contents: read
+concurrency:
+  group: ensayo-serie
+  cancel-in-progress: true
+jobs:
+  probar:
+    name: ${{ matrix.cual }} ${{ matrix.n }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        cual: [antes, ahora]
+        n: [1, 2, 3, 4]
+    steps:
+      - run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.cual == 'antes' && '79729d4e584063d16f5197b455d83813b85e10dc' || github.sha }}
+      - uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          fail-on-cache-miss: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUTF8: 1
+        run: |
+          powershell -Command '(Get-CimInstance Win32_Processor).Name'
+          mkdir -p /d/iso && cd /d/iso && gh release download v0.3 -R andrefgv97/andromeda-linux -p 'andromeda-linux-0.3-x86_64.iso*' && cat $(ls | sort) > /d/linux.iso && rm -rf /d/iso
+          cd /d && 7z e -y -o"D:/nucleo" D:/linux.iso images/pxeboot/vmlinuz > /dev/null
+          cd "$(cygpath "$GITHUB_WORKSPACE")" && pip install -q ziglang
+          for f in serie.c serie.py; do gh api "repos/$GITHUB_REPOSITORY/contents/.github/ensayo2/$f?ref=$GITHUB_SHA" -H "Accept: application/vnd.github.raw" > ".github/ensayo2/$f"; done
+          python .github/ensayo2/serie.py motor-listo/motor D:/nucleo/vmlinuz .github/ensayo2/serie.c 7 normal carga

@@ -145,7 +145,7 @@ def escribir(texto, ms):
         time.sleep(0.001)
 def foto(nombre):
     from PIL import Image; import io
-    qmp("screendump", filename=f"{salida}/{nombre}.png", format="png"); m = Image.open(f"{salida}/{nombre}.png").convert("L"); m.thumbnail((640, 640)); b = io.BytesIO(); m.save(b, "JPEG", quality=45); print(f"FOTO {nombre} {base64.b64encode(b.getvalue()).decode()}", flush=True)
+    qmp("screendump", filename=f"{salida}/{nombre}.ppm"); time.sleep(0.3); m = Image.open(f"{salida}/{nombre}.ppm").convert("L"); m.thumbnail((640, 640)); b = io.BytesIO(); m.save(b, "JPEG", quality=45); print(f"FOTO {nombre} {base64.b64encode(b.getvalue()).decode()}", flush=True)
 foto("escritorio"); print("\n".join(l for l in leer().split("\n") if l.startswith("D ")), flush=True)
 azar = random.Random(7); fin, vuelta = time.time() + minutos * 60, 0; cuenta = {}
 while time.time() < fin and q.poll() is None:
