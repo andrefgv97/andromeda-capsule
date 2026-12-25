@@ -41,6 +41,7 @@ test("en Windows no se usa lo que ahí no existe", () => {
   assert.ok(!lista.includes("-sandbox") && !lista.includes("-run-with"));
   assert.ok(!lista.join(" ").includes("free-page-reporting"));
   assert.deepEqual(tras(lista, "-accel"), ["whpx"]);
+  assert.match(tras(lista, "-cpu")[0]!, /^host,.*-amx-tile/);
 });
 
 test("una cápsula de Windows lleva piezas que Windows reconoce solo", () => {

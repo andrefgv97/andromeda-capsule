@@ -117,6 +117,9 @@ export function argumentos(c: ConfigCapsula, e: Entorno): string[] {
 
 function procesador(acelerador: Entorno["acelerador"], paraWindows: boolean): string {
   if (acelerador === "tcg") return "max";
+  // Las matrices de los Xeon nuevos (AMX): en algunos, el núcleo de Linux no arranca si QEMU se las ofrece con el
+  // hipervisor de Windows.
+  if (acelerador === "whpx") return "host,-amx-tile,-amx-int8,-amx-bf16,-amx-fp16,-amx-complex,-xfd";
   if (acelerador === "kvm" && paraWindows) {
     // Con estas ayudas de Hyper-V, Windows gasta mucho menos procesador cuando no hace nada.
     return "host,hv_relaxed,hv_vapic,hv_spinlocks=0x1fff,hv_vpindex,hv_synic,hv_time,hv_stimer,hv_frequencies";
