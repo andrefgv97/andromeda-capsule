@@ -1,0 +1,116 @@
+[
+  {
+    "nombre": "Abrir la app",
+    "bien": true,
+    "segundos": 2,
+    "nota": "versión 1.15.0, AMD EPYC 9V74 80-Core Processor, 4 hilos, 15983 MB"
+  },
+  {
+    "nombre": "Encontrar el hipervisor",
+    "bien": true,
+    "segundos": 0,
+    "nota": "KVM"
+  },
+  {
+    "nombre": "Crear una cápsula",
+    "bien": true,
+    "segundos": 0,
+    "nota": ""
+  },
+  {
+    "nombre": "Recorrer los temas",
+    "bien": true,
+    "segundos": 13,
+    "nota": ""
+  },
+  {
+    "nombre": "Descargar Andromeda Linux",
+    "bien": true,
+    "segundos": 37,
+    "nota": "andromeda-linux-0.3-x86_64.iso, 5.98 GB en 37 s"
+  },
+  {
+    "nombre": "Instalar Andromeda Linux",
+    "bien": true,
+    "segundos": 721,
+    "nota": "11 min, disco de 16.2 GB"
+  },
+  {
+    "nombre": "Encender Andromeda Linux desde su disco",
+    "bien": true,
+    "segundos": 152,
+    "nota": "151 s hasta el escritorio"
+  },
+  {
+    "nombre": "La resolución sigue a la ventana",
+    "bien": true,
+    "segundos": 0,
+    "nota": "920x724"
+  },
+  {
+    "nombre": "Escribir en la cápsula",
+    "bien": true,
+    "segundos": 5,
+    "nota": ""
+  },
+  {
+    "nombre": "Abrir la esclusa con el administrador de archivos de KDE (WebDAV)",
+    "bien": true,
+    "segundos": 6,
+    "nota": ""
+  },
+  {
+    "nombre": "Copiar en la computadora y pegar en la cápsula",
+    "bien": true,
+    "segundos": 3,
+    "nota": ""
+  },
+  {
+    "nombre": "Copiar en la cápsula y pegar en la computadora",
+    "bien": true,
+    "segundos": 10,
+    "nota": ""
+  },
+  {
+    "nombre": "Medir la fluidez",
+    "bien": true,
+    "segundos": 17,
+    "nota": "19.2 cuadros por segundo, 0 MB/s, lienzo 2D"
+  },
+  {
+    "nombre": "Oír la cápsula",
+    "bien": true,
+    "segundos": 16,
+    "nota": "volumen máximo 14 %"
+  },
+  {
+    "nombre": "Devolver RAM con el globo",
+    "bien": true,
+    "segundos": 15,
+    "nota": "de 8192 a 2048 MB; la cápsula usa 1636 MB"
+  },
+  {
+    "nombre": "Suspender y continuar",
+    "bien": true,
+    "segundos": 31,
+    "nota": "guardar 19 s, continuar 2 s"
+  },
+  {
+    "nombre": "Pantalla completa",
+    "bien": true,
+    "segundos": 11,
+    "nota": "1600x1000 1600 1000 1"
+  },
+  {
+    "nombre": "Apagar",
+    "bien": true,
+    "segundos": 13,
+    "nota": "13 s"
+  },
+  {
+    "nombre": "Encender con aceleración 3D",
+    "bien": true,
+    "segundos": 74,
+    "nota": "virgl"
+  }
+]

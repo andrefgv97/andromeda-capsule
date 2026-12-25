@@ -1,0 +1,82 @@
+/opt/Andromeda Capsule/resources/motor/bin/qemu-system-x86_64
+  -name
+  Andromeda
+  -uuid
+  204bfb34-446c-4ac9-9586-229a223b4023
+  -L
+  /opt/Andromeda Capsule/resources/motor/share/qemu
+  -nodefaults
+  -no-user-config
+  -machine
+  pc-q35-11.2,smm=off,hpet=off,vmport=off
+  -accel
+  kvm
+  -cpu
+  host
+  -smp
+  cpus=4,sockets=1,cores=4,threads=1
+  -m
+  8192M
+  -rtc
+  base=utc
+  -smbios
+  type=1,manufacturer=Andromeda Phantom,product=Andromeda Capsule,uuid=204bfb34-446c-4ac9-9586-229a223b4023
+  -global
+  ICH9-LPC.disable_s3=1
+  -global
+  ICH9-LPC.disable_s4=1
+  -chardev
+  stdio,id=control,signal=off
+  -object
+  monitor-qmp,id=mando,chardev=control
+  -msg
+  timestamp=on
+  -drive
+  if=pflash,format=raw,unit=0,readonly=on,file=/opt/Andromeda Capsule/resources/motor/firmware/ovmf-linux-codigo.fd
+  -drive
+  if=pflash,format=raw,unit=1,file=/home/runner/work/_temp/datos de José,, ñandú 日本/Capsulas/204BFB34-446C-4AC9-9586-229A223B4023.capsula/efi-vars.fd
+  -drive
+  if=none,id=disco,format=qcow2,discard=unmap,detect-zeroes=unmap,file=/home/runner/work/_temp/datos de José,, ñandú 日本/Capsulas/204BFB34-446C-4AC9-9586-229A223B4023.capsula/disco.qcow2
+  -run-with
+  exit-with-parent=on
+  -sandbox
+  on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny
+  -device
+  virtio-blk-pci,drive=disco,serial=andromeda,bootindex=1
+  -drive
+  if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/home/runner/work/_temp/datos de José,, ñandú 日本/ISOs/andromeda-linux-0.3-x86_64.iso
+  -device
+  ide-cd,id=lector,drive=iso,bus=ide.0,bootindex=2
+  -netdev
+  user,id=red
+  -device
+  virtio-net-pci,netdev=red,mac=52:54:00:6a:cb:2e,romfile=
+  -device
+  qemu-xhci,id=usb
+  -device
+  usb-tablet,bus=usb.0
+  -object
+  rng-builtin,id=azar
+  -device
+  virtio-rng-pci,rng=azar
+  -device
+  virtio-balloon-pci,id=globo,free-page-reporting=on,deflate-on-oom=on
+  -device
+  virtio-vga,xres=1920,yres=1080,max_outputs=1
+  -vnc
+  unix:/run/user/1001/andromeda-capsule/204bfb34.vnc,non-adaptive=on,lock-key-sync=off,key-delay-ms=0
+  -audiodev
+  pa,id=sonido
+  -device
+  ich9-intel-hda
+  -device
+  hda-output,audiodev=sonido
+  -device
+  virtio-serial-pci,id=serie
+  -chardev
+  qemu-vdagent,id=agente,name=vdagent,clipboard=on,mouse=off
+  -device
+  virtserialport,bus=serie.0,chardev=agente,name=com.redhat.spice.0
+  -incoming
+  defer
+

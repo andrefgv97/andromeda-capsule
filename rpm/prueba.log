@@ -1,0 +1,5 @@
+[    3 s] BIEN  Abrir la app — versión 1.15.0, AMD EPYC 9V74 80-Core Processor, 4 hilos, 15983 MB
+[    3 s] BIEN  Encontrar el hipervisor — KVM
+[    3 s] BIEN  Crear una cápsula
+[   19 s] BIEN  Encender una cápsula vacía — pantalla de 1280x800, con hipervisor
+[   19 s] 4 de 4 pasos bien
