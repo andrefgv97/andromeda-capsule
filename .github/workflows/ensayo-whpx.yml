@@ -1,0 +1,44 @@
+# Temporal: busca por qué el instalador de Andromeda Linux se atora con el hipervisor de Windows.
+name: Ensayo WHPX
+on:
+  push:
+    branches: [escritorio]
+    paths: ['.github/workflows/ensayo-whpx.yml', '.github/ensayo/whpx.py']
+permissions:
+  contents: read
+concurrency:
+  group: ensayo-whpx
+  cancel-in-progress: true
+jobs:
+  probar:
+    name: Grupo ${{ matrix.n }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: 1, v: "app sinhyperv sinirqchip sinhyperv+sinirqchip" }
+          - { n: 2, v: "app sinhyperv sinirqchip sinhyperv+sinirqchip" }
+          - { n: 3, v: "app uno pelon tcg" }
+          - { n: 4, v: "app cpu=qemu64 cpu=max dos" }
+          - { n: 5, v: "app app app app" }
+    steps:
+      - run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-windows-433a0e9638fff84e4ec3b5d9b31dc1f6a4be1a98ea6b0dd1b8d550d453f89d48
+          fail-on-cache-miss: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /d/iso && cd /d/iso && gh release download v0.3 -R andrefgv97/andromeda-linux -p 'andromeda-linux-0.3-x86_64*' && ls -la
+          cat $(ls | grep -v -E '\.(json|txt|sha256)$' | sort) > /d/linux.iso && ls -la /d/linux.iso && rm -rf /d/iso
+      - run: python .github/ensayo/whpx.py motor-listo/motor D:/linux.iso ${{ matrix.v }}
+        env:
+          PYTHONUTF8: 1
