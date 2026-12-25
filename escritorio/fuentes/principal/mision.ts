@@ -75,7 +75,6 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
   /** La ISO que está puesta en el lector ahora. */
   iso: string | null;
   puerta: PuertaPantalla | null = null;
-  readonly con3D: boolean;
 
   private qemu: ChildProcess | null = null;
   private tpm: ChildProcess | null = null;
@@ -90,7 +89,8 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
   private terminada = false;
   /** Se cumple cuando el proceso de QEMU termina, con su código y su señal. */
   private salida: Promise<[number | null, NodeJS.Signals | null]> | null = null;
-  private readonly tarjeta: string | null;
+  /** La tarjeta de video para la aceleración 3D, o null sin ella. */
+  private tarjeta: string | null = null;
   private sonido: Entorno["sonido"];
   private readonly nombreCorto: string;
 
@@ -105,8 +105,13 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
     this.iso = config.rutaISO;
     this.nombreCorto = config.id.slice(0, 8).toLowerCase();
     this.sonido = config.audio ? salidaDeSonido() : null;
-    this.tarjeta = !enWindows && config.aceleracion3D && acelerador === "kvm" ? tarjetaDeVideo() : null;
-    this.con3D = this.tarjeta !== null;
+    if (!enWindows && config.aceleracion3D && acelerador === "kvm") {
+      this.tarjeta = tarjetaDeVideo();
+      if (!this.tarjeta) {
+        this.aviso = t("Tu usuario no puede usar la tarjeta de video de esta computadora (/dev/dri), así que la cápsula despegó sin aceleración 3D.",
+          "Your user can't use this computer's graphics card (/dev/dri), so the capsule launched without 3D acceleration.");
+      }
+    }
   }
 
   static registro(id: string): string {
@@ -131,7 +136,7 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
       return t("QEMU todavía no sabe guardar la memoria de una cápsula cuando la computadora corre Windows.",
         "QEMU can't save a capsule's memory yet when the computer runs Windows.");
     }
-    if (this.con3D) {
+    if (this.tarjeta) {
       return t("Con la aceleración 3D encendida, QEMU no puede guardar la memoria de la cápsula.",
         "With 3D acceleration on, QEMU can't save the capsule's memory.");
     }
@@ -164,18 +169,25 @@ export class Mision extends EventEmitter<{ cambio: []; fin: [aviso: string | nul
         this.qemu.kill("SIGKILL");
       }
       const [codigo, senal] = await this.salida;
-      // Sin bocinas ni audífonos, QEMU se niega a arrancar con sonido: la cápsula despega en silencio.
-      if (this.sonido && !this.abortada && /sound|audio|pulse|alsa/i.test(ultimoError(Mision.registro(this.config.id)))) {
+      // Sin bocinas ni audífonos, o con una tarjeta de video que no le sirve, QEMU se niega a arrancar: la cápsula
+      // despega sin eso.
+      const causa = this.abortada ? "" : ultimoError(Mision.registro(this.config.id));
+      if (this.sonido && /sound|audio|pulse|alsa/i.test(causa)) {
         this.sonido = null;
         this.aviso = t("Tu computadora no tiene por dónde sonar, así que la cápsula despegó sin sonido.",
           "Your computer has no sound output, so the capsule launched without sound.");
-        this.qemu = null;
-        this.salida = null;
-        this.cerrarAyudantes();
-        await this.lanzar();
+      } else if (this.tarjeta && /egl|opengl|virgl|gbm|render ?node/i.test(causa)) {
+        this.tarjeta = null;
+        this.aviso = t("QEMU no pudo usar tu tarjeta de video, así que la cápsula despegó sin aceleración 3D.",
+          "QEMU couldn't use your graphics card, so the capsule launched without 3D acceleration.");
+      } else {
+        this.terminar(codigo, senal);
         return;
       }
-      this.terminar(codigo, senal);
+      this.qemu = null;
+      this.salida = null;
+      this.cerrarAyudantes();
+      await this.lanzar();
     }
   }
 

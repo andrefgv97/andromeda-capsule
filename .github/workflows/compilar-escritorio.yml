@@ -153,7 +153,7 @@ jobs:
           sudo chmod 666 /dev/kvm
           # Una tarjeta de video de mentira, para probar la aceleración 3D (dibuja el procesador).
           sudo modprobe vgem || { sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" > /dev/null && sudo modprobe vgem; } || echo "Sin vgem: no se prueba el 3D"
-          sudo chmod 666 /dev/dri/render* || true
+          sudo udevadm settle; sudo chmod 666 /dev/dri/render* || true
           ls -la /dev/dri || true; df -h / /mnt; nproc; free -m
       - name: Abrir el AppImage
         run: |

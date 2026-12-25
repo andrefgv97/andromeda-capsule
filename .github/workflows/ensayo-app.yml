@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [sonido, mudo]
-        n: [1, 2, 3]
+        v: [sonido]
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - run: |
           git config --global core.autocrlf false

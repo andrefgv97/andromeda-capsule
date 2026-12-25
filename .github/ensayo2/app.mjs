@@ -24,7 +24,7 @@ await correr(async () => {
       await enfocar();
       await p.keyboard.press("KeyC");
       await esperar(1500);
-      await escribir(`linux /images/pxeboot/vmlinuz inst.stage2=hd:LABEL=Andromeda-45-x86_64 inst.ks=${d}/Esclusa/ks.cfg sysrq_always_enabled=1 console=ttyS0 console=tty0\n`, 50);
+      await escribir(`linux /images/pxeboot/vmlinuz inst.stage2=hd:LABEL=Andromeda-45-x86_64 inst.ks=${d}/Esclusa/ks.cfg sysrq_always_enabled=1 printk.time=1 console=ttyS0 console=tty0\n`, 50);
       await esperar(2500);
       await escribir("initrd /images/pxeboot/initrd.img\n", 50);
       await esperar(4000);
@@ -38,7 +38,15 @@ await correr(async () => {
           if (segundos(cambio) > 100) throw new Error("se atoró");
           return fs.existsSync(path.join(esclusa(), "pre.txt"));
         }, 1000);
-        return `llega en ${segundos(desde)} s`;
+        const huecos = [];
+        let antes = 0, linea = "";
+        for (const l of leer().split("\n")) {
+          const t = Number(/^\[\s*(\d+\.\d+)\]/.exec(l)?.[1] ?? NaN);
+          if (Number.isNaN(t)) continue;
+          if (t - antes > 5) huecos.push(`${(t - antes).toFixed(0)} s entre «${linea.slice(0, 110)}» y «${l.slice(0, 110)}»`);
+          antes = t; linea = l;
+        }
+        return `llega en ${segundos(desde)} s${segundos(desde) > 90 ? `; huecos: ${huecos.join(" | ")}` : ""}`;
       } catch (error) {
         const texto = leer();
         decir(`se atoró a los ${segundos(desde)} s; últimas líneas:\n${texto.split("\n").slice(-12).join("\n")}`);
