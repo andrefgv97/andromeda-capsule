@@ -1,0 +1,39 @@
+# Temporal: ¿se pierden teclas o el botón de encendido con el hipervisor de Windows?
+name: Ensayo de teclas
+on:
+  push:
+    branches: [escritorio]
+    paths: ['.github/workflows/ensayo-teclas.yml', '.github/ensayo2/teclas.*']
+permissions:
+  contents: read
+concurrency:
+  group: ensayo-teclas
+  cancel-in-progress: true
+jobs:
+  probar:
+    name: Teclas ${{ matrix.n }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
+    steps:
+      - run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          fail-on-cache-miss: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUTF8: 1
+        run: |
+          powershell -Command '(Get-CimInstance Win32_Processor).Name'
+          mkdir -p /d/iso && cd /d/iso && gh release download v0.3 -R andrefgv97/andromeda-linux -p 'andromeda-linux-0.3-x86_64.iso*' && cat $(ls | sort) > /d/linux.iso && rm -rf /d/iso
+          cd /d && 7z e -y -o"D:/nucleo" D:/linux.iso images/pxeboot/vmlinuz > /dev/null
+          cd "$(cygpath "$GITHUB_WORKSPACE")" && pip install -q ziglang && python .github/ensayo2/teclas.py motor-listo/motor D:/nucleo/vmlinuz .github/ensayo2/teclas.c 4 base muda carga carga+muda
