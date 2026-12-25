@@ -1,7 +1,9 @@
 import { EventEmitter } from "node:events";
 import type { Readable, Writable } from "node:stream";
 
-interface Espera {
+interface Orden {
+  id: number;
+  texto: string;
   bien: (valor: unknown) => void;
   mal: (error: Error) => void;
 }
@@ -14,11 +16,17 @@ export class ErrorQMP extends Error {
   }
 }
 
-/** Habla con QEMU por su protocolo de control (QMP): una línea de JSON por mensaje. */
+/**
+ * Habla con QEMU por su protocolo de control (QMP): una línea de JSON por mensaje.
+ *
+ * Las órdenes van de una en una: en Windows, mientras QEMU atiende una, tira lo que le llega por su entrada, y la
+ * siguiente se perdería.
+ */
 export class QMP extends EventEmitter<{ evento: [string, Record<string, unknown>]; cerrado: [] }> {
   private resto = "";
   private siguiente = 1;
-  private readonly esperas = new Map<number, Espera>();
+  private readonly fila: Orden[] = [];
+  private enCurso: Orden | null = null;
   private readonly salida: Writable;
   private cerrado = false;
   /** Se cumple cuando QEMU saludó y ya acepta órdenes. */
@@ -65,25 +73,32 @@ export class QMP extends EventEmitter<{ evento: [string, Record<string, unknown>
       this.pedir("qmp_capabilities").then(() => this.alSaludar(), this.alFallar);
     } else if (typeof mensaje.event === "string") {
       this.emit("evento", mensaje.event, (mensaje.data ?? {}) as Record<string, unknown>);
-    } else if (typeof mensaje.id === "number") {
-      const espera = this.esperas.get(mensaje.id);
-      this.esperas.delete(mensaje.id);
-      if (!espera) return;
+    } else if (this.enCurso && (mensaje.id === this.enCurso.id || "error" in mensaje)) {
+      const orden = this.enCurso;
+      this.enCurso = null;
       if ("return" in mensaje) {
-        espera.bien(mensaje.return);
+        orden.bien(mensaje.return);
       } else {
         const error = (mensaje.error ?? {}) as { class?: string; desc?: string };
-        espera.mal(new ErrorQMP(error.class ?? "GenericError", error.desc ?? "QMP"));
+        orden.mal(new ErrorQMP(error.class ?? "GenericError", error.desc ?? "QMP"));
       }
+      this.seguir();
     }
+  }
+
+  private seguir(): void {
+    if (this.enCurso || this.cerrado) return;
+    this.enCurso = this.fila.shift() ?? null;
+    if (this.enCurso) this.salida.write(this.enCurso.texto);
   }
 
   pedir<T = unknown>(execute: string, datos?: Record<string, unknown>): Promise<T> {
     if (this.cerrado) return Promise.reject(new ErrorQMP("Closed", "QEMU se cerró"));
     const id = this.siguiente++;
     return new Promise<T>((bien, mal) => {
-      this.esperas.set(id, { bien: bien as (valor: unknown) => void, mal });
-      this.salida.write(`${JSON.stringify(datos ? { execute, arguments: datos, id } : { execute, id })}\n`);
+      const texto = `${JSON.stringify(datos ? { execute, arguments: datos, id } : { execute, id })}\n`;
+      this.fila.push({ id, texto, bien: bien as (valor: unknown) => void, mal });
+      this.seguir();
     });
   }
 
@@ -91,8 +106,10 @@ export class QMP extends EventEmitter<{ evento: [string, Record<string, unknown>
     if (this.cerrado) return;
     this.cerrado = true;
     const error = new ErrorQMP("Closed", "QEMU se cerró");
-    for (const espera of this.esperas.values()) espera.mal(error);
-    this.esperas.clear();
+    const pendientes = this.enCurso ? [this.enCurso, ...this.fila] : [...this.fila];
+    this.enCurso = null;
+    this.fila.length = 0;
+    for (const orden of pendientes) orden.mal(error);
     this.alFallar(error);
     this.emit("cerrado");
   }

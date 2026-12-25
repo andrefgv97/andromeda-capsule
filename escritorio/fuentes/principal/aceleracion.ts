@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import type { Aceleracion } from "../comun/tipos.ts";
 import { t } from "./idioma.ts";
 import { entornoMotor, motor } from "./motor.ts";
+import { QMP } from "./qmp.ts";
 import { enWindows } from "./rutas.ts";
 
 export interface Computadora {
@@ -20,7 +21,7 @@ function probar(acelerador: "kvm" | "whpx"): Promise<string | null> {
     const proceso = spawn(motor().qemu,
       ["-L", motor().datos, "-nodefaults", "-no-user-config", "-machine", "q35", "-accel", acelerador, "-cpu", "host", "-m", "64", "-display", "none", "-S",
         "-chardev", "stdio,id=control,signal=off", "-object", "monitor-qmp,id=mando,chardev=control"],
-      { env: entornoMotor(), windowsHide: true, stdio: ["pipe", "ignore", "pipe"] });
+      { env: entornoMotor(), windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
     const plazo = setTimeout(() => proceso.kill("SIGKILL"), 20_000);
     proceso.stderr.setEncoding("utf8").on("data", (x: string) => (texto += x));
     proceso.on("error", (e) => bien(e.message));
@@ -28,8 +29,8 @@ function probar(acelerador: "kvm" | "whpx"): Promise<string | null> {
       clearTimeout(plazo);
       bien(codigo === 0 ? null : texto.trim() || `QEMU: ${codigo}`);
     });
-    proceso.stdin.on("error", () => {});
-    proceso.stdin.write('{"execute":"qmp_capabilities"}\n{"execute":"quit"}\n');
+    const qmp = new QMP(proceso.stdout, proceso.stdin);
+    qmp.listo.then(() => qmp.pedir("quit")).catch(() => {});
   });
 }
 
