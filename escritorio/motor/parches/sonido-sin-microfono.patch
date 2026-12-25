@@ -1,0 +1,29 @@
+En Windows, este QEMU no arranca si la computadora tiene bocinas pero no micrófono (hasta la versión 9 sí arrancaba).
+Aquí la falta de micrófono solo se anota: la cápsula suena, y si pide el micrófono no lo recibe.
+
+--- a/audio/dsoundaudio.c
++++ b/audio/dsoundaudio.c
+@@ -618,14 +618,15 @@
+         (void **) &s->dsound_capture
+         );
+     if (FAILED (hr)) {
+-        dserror_set(errp, hr, "Could not create DirectSoundCapture instance");
+-        return false;
+-    }
+-
+-    hr = IDirectSoundCapture_Initialize (s->dsound_capture, NULL);
+-    if (FAILED(hr)) {
+-        dserror_set(errp, hr, "Could not initialize DirectSoundCapture");
+-        return false;
++        dsound_logerr(hr, "Could not create DirectSoundCapture instance");
++        s->dsound_capture = NULL;
++    } else {
++        hr = IDirectSoundCapture_Initialize (s->dsound_capture, NULL);
++        if (FAILED(hr)) {
++            dsound_logerr(hr, "Could not initialize DirectSoundCapture");
++            IDirectSoundCapture_Release (s->dsound_capture);
++            s->dsound_capture = NULL;
++        }
+     }
+ 
+     hr = IDirectSound_SetCooperativeLevel (

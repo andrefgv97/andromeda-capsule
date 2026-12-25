@@ -134,8 +134,8 @@ struct VistaTutorial: View {
                             "In the pre-flight checklist, Download drivers gets the virtio-win drivers and attaches them as a second CD. Inside Windows, open that drive and run virtio-win-guest-tools: then you can change the resolution and copy and paste text with the Mac. On a MacBook with a Touch Bar, turn on “F1–F12 on the Touch Bar while using Windows”."),
                  comando: nil),
             Paso(titulo: a.t("Si algo se traba", "If something gets stuck"),
-                 texto: a.t("Apagar le pide a Linux que se apague solo. Si Linux no responde, levanta la tapa de ABORTAR y púlsalo: corta la corriente de la cápsula.",
-                            "Shut down asks Linux to power itself off. If Linux doesn't respond, lift the ABORT cover and press it: it cuts the capsule's power."),
+                 texto: a.t("Si Linux se queda quieto al arrancar, haz clic en su pantalla y pulsa Entrar: Fedora y las distribuciones que salen de ella, como Andromeda Linux, a veces esperan una tecla sin decirlo. Apagar le pide a Linux que se apague solo. Si Linux no responde, levanta la tapa de ABORTAR y púlsalo: corta la corriente de la cápsula.",
+                            "If Linux stands still while booting, click its screen and press Enter: Fedora and the distributions built on it, like Andromeda Linux, sometimes wait for a key without saying so. Shut down asks Linux to power itself off. If Linux doesn't respond, lift the ABORT cover and press it: it cuts the capsule's power."),
                  comando: nil)
         ]
     }

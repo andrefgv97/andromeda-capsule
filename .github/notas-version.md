@@ -1,5 +1,7 @@
 ## Instalar
 
+### Mac
+
 1. Descarga **Andromeda-Capsule-mac.zip** (abajo, en Assets) y ábrelo.
 2. Arrastra **Andromeda Capsule** a tu carpeta Aplicaciones.
 3. La primera vez, macOS avisa que no puede comprobar la app porque no está notarizada por Apple. Ciérralo y ve a **Ajustes del Sistema → Privacidad y seguridad**; abajo aparece Andromeda Capsule con el botón **Abrir de todos modos**.
@@ -13,6 +15,29 @@ xattr -dr com.apple.quarantine "/Applications/Andromeda Capsule.app"
 Funciona en Mac con Apple Silicon y con Intel, con macOS 14 Sonoma o más nuevo. En Mac con Intel está todo menos Suspender Linux, porque macOS solo permite guardar el estado de una máquina virtual en Apple Silicon (Windows con QEMU sí se suspende), y el motor GPU, que solo existe para Apple Silicon (con macOS 15 o más nuevo). Las cápsulas de Windows 11 necesitan macOS 15 Sequoia o más nuevo: en Mac con Intel, Windows para PC (x64); en Apple Silicon, Windows 11 para ARM (experimental).
 
 **Andromeda-Capsule-QEMU-x86_64.zip** (Intel) y **Andromeda-Capsule-QEMU-arm64.zip** (Apple Silicon) no hay que bajarlos a mano: la app descarga el de tu Mac (y revisa su huella) la primera vez que lanzas una cápsula de Windows.
+
+### Windows 10 u 11 (x64)
+
+1. Descarga **Andromeda-Capsule-Windows.exe** y ábrelo.
+2. Windows muestra «Windows protegió su PC», porque el instalador no lleva una firma de pago: pulsa **Más información → Ejecutar de todas formas**.
+3. Si la barra lateral dice **Sin aceleración**, sigue lo que indica: normalmente falta activar una función de Windows (un botón lo hace) y reiniciar.
+
+### Linux (x86_64)
+
+- **Ubuntu, Debian y Linux Mint:** `Andromeda-Capsule-Linux.deb`. **Fedora y openSUSE:** `Andromeda-Capsule-Linux.rpm`.
+- **Cualquier otra, o sin instalar nada:** `Andromeda-Capsule-Linux.AppImage`. Márcalo como ejecutable y ábrelo.
+
+Los archivos `latest.yml`, `latest-linux.yml` y `.blockmap` son para que la app se actualice sola: no hay que bajarlos.
+
+## Novedades de la 1.15
+
+- **Andromeda Capsule ya corre en Windows y en Linux.** Es una app hermana de la de Mac: la misma sala de control, los mismos siete temas con fondo animado, en español y en inglés. Las cápsulas corren con QEMU 11.2, que viene dentro, sobre el hipervisor de Windows o sobre KVM.
+- Trae cápsulas Linux desde cualquier ISO x86_64, **Descargar Andromeda Linux** con un botón, instantáneas, duplicar, exportar e importar, cápsulas en discos externos, esclusa de carga, carpeta compartida, copiar y pegar texto, sonido y pantalla completa. Se actualiza sola.
+- **Los archivos ya no piden preparar nada dentro de la cápsula:** la esclusa y la carpeta compartida se abren en su navegador.
+- **En Linux, además:** suspender y continuar, devolver RAM a la computadora (la válvula de oxígeno), aceleración 3D (experimental) y cápsulas de Windows 11 (experimental). En Windows todavía no se puede, por límites de QEMU en ese sistema.
+- **Trae tus cápsulas de una Mac con Intel:** Exportar copia… en la Mac, Importar cápsula… en la PC.
+- **Si Linux se queda quieto al arrancar, haz clic en su pantalla y pulsa Entrar.** Fedora y las distribuciones que salen de ella, como Andromeda Linux, a veces esperan una tecla sin decirlo. No es de la cápsula: es [un error conocido de Fedora](https://bugzilla.redhat.com/show_bug.cgi?id=2439826). Ya lo dice también el manual de vuelo.
+- **Arreglo en Mac con Intel:** el instalador de Windows 11 podía decir que la PC no cumple los requisitos, porque el firmware que traía el paquete QEMU ya no admitía Arranque seguro. El paquete nuevo sí lo admite: la app te lo ofrece la próxima vez que abras una cápsula de Windows.
 
 ## Novedades de la 1.14.3
 

@@ -1,0 +1,135 @@
+Un Linux que nota el hipervisor de Windows (Hyper-V) muda sus interrupciones de procesador sin pausarlas, y escribe cada
+ruta en dos mitades: primero el procesador nuevo y luego el número nuevo. Si una tecla o el botón de encendido llegaban
+justo entre las dos, el aviso iba a dar a un número que nadie atiende, y ese aparato se quedaba mudo hasta reiniciar la
+cápsula. Aquí la ruta vieja sigue sirviendo hasta que llega la segunda mitad, y el «ya la atendí» (EOI) se reconoce
+también por el número con que salió. Además, ese aviso se atiende con el candado de QEMU puesto, como todo lo demás.
+
+--- a/hw/intc/ioapic.c
++++ b/hw/intc/ioapic.c
+@@ -94,6 +94,25 @@
+         (info->delivery_mode << MSI_DATA_DELIVERY_MODE_SHIFT);
+ }
+ 
++/*
++ * A guest writes a redirection entry in two halves. Linux moves interrupts
++ * without masking them when it runs on Hyper-V: first the new destination, then
++ * the new vector. An interrupt raised in between would reach the new CPU with
++ * the old vector, which nobody handles there, and its device would stay silent
++ * for good. So the old route keeps working until the second half arrives, or
++ * for this long if it never does.
++ */
++#define NEW_DEST_MAX_NS NANOSECONDS_PER_SECOND
++
++static void ioapic_apply_new_dest(IOAPICCommonState *s, int pin)
++{
++    if (s->new_dest_since[pin]) {
++        s->new_dest_since[pin] = 0;
++        s->ioredtbl[pin] = (uint32_t)s->ioredtbl[pin] |
++                           (uint64_t)s->new_dest[pin] << 32;
++    }
++}
++
+ static void ioapic_service(IOAPICCommonState *s)
+ {
+     AddressSpace *ioapic_as = X86_MACHINE(qdev_get_machine())->ioapic_as;
+@@ -107,6 +126,11 @@
+         if (s->irr & mask) {
+             int coalesce = 0;
+ 
++            if (s->new_dest_since[i] &&
++                qemu_clock_get_ns(QEMU_CLOCK_REALTIME) - s->new_dest_since[i] >
++                NEW_DEST_MAX_NS) {
++                ioapic_apply_new_dest(s, i);
++            }
+             entry = s->ioredtbl[i];
+             ioapic_entry_parse(entry, &info);
+             if (!info.masked) {
+@@ -124,6 +148,7 @@
+                      * so skip it. */
+                     continue;
+                 }
++                s->sent_vector[i] = info.vector;
+ 
+ #ifdef CONFIG_KVM
+                 if (kvm_irqchip_is_split()) {
+@@ -243,7 +268,12 @@
+         for (n = 0; n < IOAPIC_NUM_PINS; n++) {
+             entry = s->ioredtbl[n];
+ 
+-            if ((entry & IOAPIC_VECTOR_MASK) != vector ||
++            /*
++             * The entry may have a new vector by now: the EOI brings the one
++             * the interrupt was sent with.
++             */
++            if (((entry & IOAPIC_VECTOR_MASK) != vector &&
++                 s->sent_vector[n] != vector) ||
+                 ((entry >> IOAPIC_LVT_TRIGGER_MODE_SHIFT) & 1) != IOAPIC_TRIGGER_LEVEL) {
+                 continue;
+             }
+@@ -329,7 +359,8 @@
+             index = (s->ioregsel - IOAPIC_REG_REDTBL_BASE) >> 1;
+             if (index >= 0 && index < IOAPIC_NUM_PINS) {
+                 if (s->ioregsel & 1) {
+-                    val = s->ioredtbl[index] >> 32;
++                    val = s->new_dest_since[index] ? s->new_dest[index] :
++                          s->ioredtbl[index] >> 32;
+                 } else {
+                     val = s->ioredtbl[index] & 0xffffffff;
+                 }
+@@ -399,7 +430,17 @@
+         default:
+             index = (s->ioregsel - IOAPIC_REG_REDTBL_BASE) >> 1;
+             if (index >= 0 && index < IOAPIC_NUM_PINS) {
+-                uint64_t ro_bits = s->ioredtbl[index] & IOAPIC_RO_BITS;
++                uint64_t ro_bits;
++
++                if ((s->ioregsel & 1) &&
++                    !(s->ioredtbl[index] & IOAPIC_LVT_MASKED)) {
++                    s->new_dest[index] = val;
++                    s->new_dest_since[index] =
++                        qemu_clock_get_ns(QEMU_CLOCK_REALTIME);
++                    break;
++                }
++                ioapic_apply_new_dest(s, index);
++                ro_bits = s->ioredtbl[index] & IOAPIC_RO_BITS;
+                 if (s->ioregsel & 1) {
+                     s->ioredtbl[index] &= 0xffffffff;
+                     s->ioredtbl[index] |= (uint64_t)val << 32;
+--- a/hw/intc/ioapic_common.c
++++ b/hw/intc/ioapic_common.c
+@@ -126,6 +126,8 @@
+     s->irr = 0;
+     for (i = 0; i < IOAPIC_NUM_PINS; i++) {
+         s->ioredtbl[i] = 1 << IOAPIC_LVT_MASKED_SHIFT;
++        s->new_dest_since[i] = 0;
++        s->sent_vector[i] = 0;
+     }
+ }
+ 
+--- a/hw/intc/ioapic_internal.h
++++ b/hw/intc/ioapic_internal.h
+@@ -108,6 +108,11 @@
+     uint64_t irq_count[IOAPIC_NUM_PINS];
+     int irq_level[IOAPIC_NUM_PINS];
+     int irq_eoi[IOAPIC_NUM_PINS];
++    /* A pin that is being moved: its new destination, and since when. */
++    uint32_t new_dest[IOAPIC_NUM_PINS];
++    int64_t new_dest_since[IOAPIC_NUM_PINS];
++    /* The vector the last level interrupt of each pin was sent with. */
++    uint8_t sent_vector[IOAPIC_NUM_PINS];
+     QEMUTimer *delayed_ioapic_service_timer;
+ };
+ 
+--- a/target/i386/whpx/whpx-all.c
++++ b/target/i386/whpx/whpx-all.c
+@@ -2421,7 +2421,10 @@
+ 
+         case WHvRunVpExitReasonX64ApicEoi:
+             assert(whpx_irqchip_in_kernel());
++            bql_lock();
+             ioapic_eoi_broadcast(vcpu->exit_ctx.ApicEoi.InterruptVector);
++            bql_unlock();
++            ret = 0;
+             break;
+ 
+         case WHvRunVpExitReasonX64Halt:

@@ -1,0 +1,20 @@
+/* Letras libres (licencia OFL) parecidas a las que trae macOS: Futura, Avenir, Didot, Menlo, Copperplate e Hiragino. */
+@font-face { font-family: "Sofia Sans Condensed"; font-weight: 600; font-display: block; src: url("@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sofia Sans Condensed"; font-weight: 900; font-display: block; src: url("@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-latin-900-normal.woff2") format("woff2"); }
+@font-face { font-family: "Jost"; font-weight: 500; font-display: block; src: url("@fontsource/jost/files/jost-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bodoni Moda"; font-weight: 700; font-display: block; src: url("@fontsource/bodoni-moda/files/bodoni-moda-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "DejaVu Mono"; font-weight: 400; font-display: block; src: url("@fontsource/dejavu-mono/files/dejavu-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "DejaVu Mono"; font-weight: 700; font-display: block; src: url("@fontsource/dejavu-mono/files/dejavu-mono-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cinzel"; font-weight: 600; font-display: block; src: url("@fontsource/cinzel/files/cinzel-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cinzel"; font-weight: 800; font-display: block; src: url("@fontsource/cinzel/files/cinzel-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Shippori Mincho"; unicode-range: U+0000-2025, U+2027-FFFF; font-weight: 500; font-display: block; src: url("@fontsource/shippori-mincho/files/shippori-mincho-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Shippori Mincho"; unicode-range: U+0000-2025, U+2027-FFFF; font-weight: 800; font-display: block; src: url("@fontsource/shippori-mincho/files/shippori-mincho-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: block; src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: block; src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2") format("woff2"); }
+/* (A Shippori Mincho se le quitan los puntos suspensivos: los dibuja a media altura, como en japonés.) */
+/* El texto y las lecturas, en la familia de IBM: de esa marca eran las computadoras de la sala de control de 1969. */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: block; src: url("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: block; src: url("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: block; src: url("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: block; src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-display: block; src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); }

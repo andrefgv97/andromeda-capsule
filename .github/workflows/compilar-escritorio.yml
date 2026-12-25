@@ -1,0 +1,286 @@
+# Compila Andromeda Capsule para Windows y para Linux (la carpeta escritorio/).
+#
+# - Los motores QEMU (uno por sistema) se arman con las recetas de escritorio/motor y salen de la caché de GitHub
+#   mientras no cambien.
+# - Cada app se empaca con su motor, se instala en esa misma computadora y pasa la prueba grande
+#   (escritorio/pruebas/completa.mjs): descarga Andromeda Linux, la instala en una cápsula y la usa. El registro y las
+#   capturas quedan en las ramas registro-escritorio-linux y registro-escritorio-windows.
+# - La versión es la de Recursos/Info.plist, la misma que la de Mac. En main, si esa versión todavía no tiene los
+#   instaladores en su Release, se suben ahí cuando la prueba sale bien.
+name: Compilar app para Windows y Linux
+
+on:
+  push:
+    branches: [escritorio, main]
+    paths: ['escritorio/**', 'qemu/firmware.py', 'Recursos/Info.plist', 'Recursos/*.wav', '.github/workflows/compilar-escritorio.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: escritorio-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  motor-linux:
+    name: Motor QEMU para Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - name: Recuperar el motor ya armado
+        id: guardado
+        uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+      - name: Armar el motor (solo cuando cambia su receta)
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p motor-trabajo
+          docker run --rm -v "$PWD:/repo" -w /repo ubuntu:22.04 escritorio/motor/construir-motor-linux.sh motor-trabajo
+          sudo chown -R "$(id -u):$(id -g)" motor-trabajo
+          mv motor-trabajo/listo motor-listo
+      - name: Probar el motor con KVM
+        run: |
+          ls -l /dev/kvm || true
+          sudo chmod 666 /dev/kvm || true
+          P=$(mktemp -d); cp motor-listo/motor/firmware/ovmf-linux-variables.fd "$P/vars.fd"
+          export QEMU_MODULE_DIR="$PWD/motor-listo/motor/lib/qemu"
+          timeout 40 motor-listo/motor/bin/qemu-system-x86_64 -L motor-listo/motor/share/qemu -nodefaults -machine q35,accel=kvm,smm=off \
+            -cpu host -m 1024 -display none -device virtio-vga -serial "file:$P/serie.log" \
+            -drive if=pflash,format=raw,unit=0,readonly=on,file=motor-listo/motor/firmware/ovmf-linux-codigo.fd \
+            -drive if=pflash,format=raw,unit=1,file="$P/vars.fd" || echo "salida $?"
+          tr -d '\r' < "$P/serie.log" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | grep -a -v '^\s*$' | tail -15
+      - name: Probar el controlador de interrupciones
+        run: python3 escritorio/motor/probar-interrupciones.py motor-listo/motor
+      - name: Guardar el motor para las próximas compilaciones
+        if: steps.guardado.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: motor-listo
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+
+  motor-windows:
+    name: Motor QEMU para Windows
+    runs-on: windows-2025
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Conservar los finales de línea
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+      - name: Recuperar el motor ya armado
+        id: guardado
+        uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+      - name: Armar el motor (solo cuando cambia su receta)
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          escritorio/motor/construir-motor-windows.sh motor-trabajo
+          mv motor-trabajo/listo motor-listo
+      - name: Probar el motor con el emulador y con el hipervisor de Windows
+        shell: pwsh
+        run: |
+          "Hipervisor presente: $((Get-CimInstance Win32_ComputerSystem).HypervisorPresent)"
+          Get-CimInstance Win32_Processor | Select-Object Name, NumberOfLogicalProcessors, VirtualizationFirmwareEnabled, VMMonitorModeExtensions | Format-List
+          foreach ($f in 'HypervisorPlatform','VirtualMachinePlatform','Microsoft-Hyper-V') { try { Get-WindowsOptionalFeature -Online -FeatureName $f | Select-Object FeatureName, State | Format-Table -HideTableHeaders } catch { "$f : $_" } }
+          try { Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -All -NoRestart | Format-List } catch { "No se pudo activar: $_" }
+          foreach ($acel in 'tcg','whpx') {
+            "=== $acel"
+            Copy-Item motor-listo/motor/firmware/ovmf-linux-variables.fd "$env:TEMP/vars-$acel.fd" -Force
+            $a = @('-L','motor-listo/motor/datos','-nodefaults','-machine',"q35,smm=off",'-accel',$acel,'-m','1024','-display','none','-device','virtio-vga',
+              '-serial',"file:$env:TEMP/serie-$acel.log",'-drive','if=pflash,format=raw,unit=0,readonly=on,file=motor-listo/motor/firmware/ovmf-linux-codigo.fd',
+              '-drive',"if=pflash,format=raw,unit=1,file=$env:TEMP/vars-$acel.fd")
+            $p = Start-Process -FilePath motor-listo/motor/qemu-system-x86_64.exe -ArgumentList $a -PassThru -NoNewWindow -RedirectStandardError "$env:TEMP/error-$acel.log" -RedirectStandardOutput "$env:TEMP/salida-$acel.log"
+            Start-Sleep 45
+            if ($p.HasExited) { "Se cerró con código $($p.ExitCode)" } else { "Sigue corriendo"; Stop-Process -Id $p.Id -Force; Start-Sleep 1 }
+            Get-Content "$env:TEMP/error-$acel.log" -ErrorAction SilentlyContinue | Select-Object -First 15
+            if (Test-Path "$env:TEMP/serie-$acel.log") { (Get-Content "$env:TEMP/serie-$acel.log" -Raw) -replace "`e\[[0-9;?]*[A-Za-z]","" -split "`n" | Where-Object { $_.Trim() } | Select-Object -Last 12 }
+          }
+      - name: Guardar el motor para las próximas compilaciones
+        if: steps.guardado.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: motor-listo
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+
+  app-linux:
+    name: App para Linux
+    needs: motor-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: escritorio
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Recuperar el motor
+        uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          fail-on-cache-miss: true
+      - name: Preparar
+        run: |
+          mv ../motor-listo motor-listo
+          python3 version.py | tee -a "$GITHUB_ENV"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq rpm xvfb pulseaudio pulseaudio-utils p7zip-full > /dev/null
+          npm ci --no-audit --no-fund
+      - name: Revisar el código
+        run: npm run revisar && npm run probar
+      - name: Empacar
+        run: |
+          npm run empacar -- --linux -c.extraMetadata.version="$SEMVER"
+          ls -la paquetes; cat paquetes/latest-linux.yml
+      - name: Instalar el .deb y hacer espacio para la prueba
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo apt-get install -y ./paquetes/Andromeda-Capsule-Linux.deb
+          sudo chmod 666 /dev/kvm
+          # Una tarjeta de video de mentira, para probar la aceleración 3D (dibuja el procesador).
+          sudo modprobe vgem || { sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" > /dev/null && sudo modprobe vgem; } || echo "Sin vgem: no se prueba el 3D"
+          sudo udevadm settle; sudo chmod 666 /dev/dri/render* || true
+          ls -la /dev/dri || true; df -h / /mnt; nproc; free -m
+      - name: Abrir el AppImage
+        run: |
+          PRUEBA_CORTA=1 ANDROMEDA_CAPSULE_DATOS="$RUNNER_TEMP/datos-appimage" xvfb-run -a -s "-screen 0 1920x1080x24" \
+            node pruebas/completa.mjs paquetes/Andromeda-Capsule-Linux.AppImage "$RUNNER_TEMP/registro/appimage"
+      - name: Instalar el .rpm en Fedora y abrirlo
+        run: |
+          docker run --rm --device /dev/kvm --shm-size=1g --security-opt seccomp=unconfined -v "$PWD:/repo" -v "$RUNNER_TEMP/registro:/registro" -w /repo fedora:latest bash -ec '
+            cat /etc/fedora-release
+            # Los espejos de Fedora a veces no contestan: se intenta varias veces.
+            N=0; until dnf install -y -q ./paquetes/Andromeda-Capsule-Linux.rpm nodejs xorg-x11-server-Xvfb xauth > /dev/null; do
+              N=$((N + 1)); [ "$N" -lt 6 ]; sleep 30
+            done
+            PRUEBA_CORTA=1 ANDROMEDA_CAPSULE_ARGUMENTOS=--no-sandbox ANDROMEDA_CAPSULE_DATOS=/tmp/datos xvfb-run -a -s "-screen 0 1920x1080x24" \
+              node pruebas/completa.mjs "/opt/Andromeda Capsule/andromeda-capsule" /registro/rpm'
+      - name: La prueba grande, con Andromeda Linux
+        run: |
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"; sudo mkdir -p "$XDG_RUNTIME_DIR"; sudo chown "$(id -u)" "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1 || true
+          pactl load-module module-null-sink sink_name=prueba && pactl set-default-sink prueba
+          export PRUEBA_SONIDO="parec -d prueba.monitor --format=s16le --rate=48000 --channels=2"
+          # Con espacios, coma y letras de otros alfabetos, como la carpeta personal de mucha gente.
+          ANDROMEDA_CAPSULE_DATOS="$RUNNER_TEMP/datos de José, ñandú 日本" xvfb-run -a -s "-screen 0 1920x1080x24" \
+            node pruebas/completa.mjs "/opt/Andromeda Capsule/andromeda-capsule" "$RUNNER_TEMP/registro"
+      - name: Guardar el registro y las capturas
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/registro" && cd "$RUNNER_TEMP/registro" && sudo chown -R "$(id -u)" .
+          printf 'resultado: %s\ncommit: %s\nfecha: %s\n' "${{ job.status }}" "$GITHUB_SHA" "$(date -u)" > resultado.txt
+          git init -q -b registro-escritorio-linux && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "App para Linux ${GITHUB_SHA::7}: ${{ job.status }}"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:registro-escritorio-linux
+      - name: Publicar en Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./publicar.sh "v$VERSION" paquetes/Andromeda-Capsule-Linux.AppImage paquetes/Andromeda-Capsule-Linux.deb paquetes/Andromeda-Capsule-Linux.rpm paquetes/latest-linux.yml
+
+  app-windows:
+    name: App para Windows
+    needs: motor-windows
+    runs-on: windows-2025
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: escritorio
+    steps:
+      - name: Conservar los finales de línea
+        working-directory: .
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Recuperar el motor
+        uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          fail-on-cache-miss: true
+      - name: Preparar
+        run: |
+          Move-Item ../motor-listo motor-listo
+          python version.py | Tee-Object -Append $env:GITHUB_ENV
+          npm ci --no-audit --no-fund
+      - name: Revisar el código
+        run: npm run revisar; if ($LASTEXITCODE) { exit 1 }; npm run probar; exit $LASTEXITCODE
+      - name: Empacar
+        run: |
+          npm run empacar -- --win "-c.extraMetadata.version=$env:SEMVER"
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem paquetes; Get-Content paquetes/latest.yml
+      - name: Instalar la app
+        run: |
+          try { Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -All -NoRestart | Format-List } catch { "No se pudo activar: $_" }
+          Start-Process paquetes/Andromeda-Capsule-Windows.exe -ArgumentList '/S' -Wait
+          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Andromeda Capsule.exe' | Select-Object -First 1
+          "APP=$($app.FullName)" | Tee-Object -Append $env:GITHUB_ENV
+          $disco = Get-PSDrive -PSProvider FileSystem | Sort-Object Free -Descending | Select-Object -First 1
+          # Con espacios, coma y acentos, como la carpeta personal de mucha gente.
+          "ANDROMEDA_CAPSULE_DATOS=$($disco.Root)datos de José, ñandú" | Tee-Object -Append $env:GITHUB_ENV
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Abrir la app sin tarjeta de sonido y desde carpetas con letras de otros alfabetos
+        run: |
+          $raro = "$env:RUNNER_TEMP/Programas de José 日本"
+          Copy-Item (Split-Path $env:APP) "$raro/app" -Recurse
+          $env:PRUEBA_CORTA = '1'; $env:ANDROMEDA_CAPSULE_DATOS = "$raro/datos"
+          node pruebas/completa.mjs "$raro/app/Andromeda Capsule.exe" "$env:RUNNER_TEMP/registro/carpetas-raras"
+      # Una tarjeta de sonido de mentira, solo con bocinas: como una PC de escritorio sin micrófono.
+      - name: Poner bocinas
+        run: |
+          Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip -OutFile "$env:RUNNER_TEMP/cable.zip"
+          Expand-Archive "$env:RUNNER_TEMP/cable.zip" "$env:RUNNER_TEMP/cable"
+          $firma = (Get-AuthenticodeSignature "$env:RUNNER_TEMP/cable/vbaudio_cable64_win10.cat").SignerCertificate
+          $almacen = [System.Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublisher', 'LocalMachine'); $almacen.Open('ReadWrite'); $almacen.Add($firma); $almacen.Close()
+          Set-Service Audiosrv -StartupType Automatic; Start-Service Audiosrv
+          Start-Process "$env:RUNNER_TEMP/cable/VBCABLE_Setup_x64.exe" -ArgumentList '-i', '-h' -Wait
+          Start-Sleep 5
+          Get-PnpDevice -Class AudioEndpoint | Where-Object FriendlyName -like 'CABLE Output*' | Disable-PnpDevice -Confirm:$false
+          Get-PnpDevice -Class AudioEndpoint | Format-Table Status, FriendlyName
+          pip install -q PyAudioWPatch
+      - name: La prueba grande, con Andromeda Linux
+        run: |
+          $env:PRUEBA_SONIDO = 'python pruebas/escuchar.py'
+          node pruebas/completa.mjs $env:APP "$env:RUNNER_TEMP/registro"
+      - name: Guardar el registro y las capturas
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          R="$(cygpath "$RUNNER_TEMP")/registro"; mkdir -p "$R" && cd "$R"
+          printf 'resultado: %s\ncommit: %s\nfecha: %s\n' "${{ job.status }}" "$GITHUB_SHA" "$(date -u)" > resultado.txt
+          git init -q -b registro-escritorio-windows && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "App para Windows ${GITHUB_SHA::7}: ${{ job.status }}"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:registro-escritorio-windows
+      - name: Publicar en Releases
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./publicar.sh "v$VERSION" paquetes/Andromeda-Capsule-Windows.exe paquetes/Andromeda-Capsule-Windows.exe.blockmap paquetes/latest.yml

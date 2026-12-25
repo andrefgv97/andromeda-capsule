@@ -2,11 +2,21 @@
 
 # Andromeda Capsule
 
-Máquinas virtuales Linux nativas para Mac, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla, que corre sobre el hipervisor de Apple (Virtualization.framework).
+Máquinas virtuales para Mac, Windows y Linux, con la estética de una sala de control de 1969. Cada máquina es una **cápsula**: un Linux completo con su propio disco y su propia pantalla.
 
-**Versión 1.14.3** · macOS 14 Sonoma o más nuevo · Mac con Apple Silicon o con Intel
+**Versión 1.15** · [Descargas](https://github.com/andrefgv97/andromeda-capsule/releases/latest)
 
-## Lo que trae
+| Tu computadora | Archivo |
+|---|---|
+| Mac con macOS 14 o más nuevo, Apple Silicon o Intel | `Andromeda-Capsule-mac.zip` |
+| PC con Windows 10 u 11, de 64 bits (x64) | `Andromeda-Capsule-Windows.exe` |
+| PC con Linux de 64 bits (x86_64), cualquier distribución | `Andromeda-Capsule-Linux.AppImage` |
+| Ubuntu, Debian, Linux Mint | `Andromeda-Capsule-Linux.deb` |
+| Fedora, openSUSE | `Andromeda-Capsule-Linux.rpm` |
+
+Son dos apps hermanas con la misma sala de control: la de Mac es nativa (Swift, sobre el hipervisor de Apple) y su código está en `Fuentes/`; la de Windows y Linux usa QEMU con el hipervisor de cada sistema y está en `escritorio/`. Lo que sigue es de la app de Mac, y más abajo está [la de Windows y Linux](#en-windows-y-en-linux).
+
+## Lo que trae (Mac)
 
 - **Se actualiza sola:** descarga, revisa e instala las versiones nuevas de Releases sin reinstalar a mano.
 - **Windows 11 (macOS 15 o más nuevo):** cápsulas de Windows que corren con [QEMU](https://www.qemu.org) en su propia ventana (con nombre e ícono propios en el Dock), con UEFI compatible con Arranque seguro y TPM 2.0, portapapeles de texto y una carpeta de la Mac por la red. En Mac con Intel, Windows para PC (x64); en Apple Silicon, **Windows 11 para ARM (experimental)**. QEMU se descarga la primera vez que se usa, y los controladores virtio-win con un botón.
@@ -64,7 +74,7 @@ El script firma la app en tu Mac con el permiso `com.apple.security.virtualizati
 
 1. **Consigue una ISO.** En Mac con Apple Silicon, ARM64 (aarch64). En Mac con Intel, x86_64 (amd64). Ubuntu Desktop y Fedora Workstation funcionan bien. O deja que la app descargue **Andromeda Linux** (abajo).
 2. **Nueva cápsula:** nombre, procesadores, RAM, disco e ISO. El tamaño del disco se escribe en GB, con la cantidad exacta. En un Mac Intel la app cuenta hilos y núcleos por separado (por ejemplo, 12 hilos y 6 núcleos): conviene no pasar de los núcleos.
-3. **Lanzar:** instala Linux como en cualquier PC. Haz clic dentro de la pantalla para escribir en ella.
+3. **Lanzar:** instala Linux como en cualquier PC. Haz clic dentro de la pantalla para escribir en ella. Si se queda quieto al arrancar, [pulsa Entrar](#si-linux-se-queda-quieto-al-arrancar).
 4. **Quita la ISO** cuando termine la instalación, para que arranque desde su disco.
 5. **Carpeta compartida** (opcional). Elige una carpeta concreta: si compartes todo el disco o toda tu carpeta personal, la app te avisa, porque Linux podría cambiar o borrar tus archivos. Dentro de Linux:
    ```bash
@@ -128,7 +138,7 @@ En una Mac con Intel y macOS 15 Sequoia o más nuevo, al crear una cápsula apar
 3. La primera vez, la lista de prevuelo ofrece **Descargar QEMU**: se baja una sola vez de Releases (`Andromeda-Capsule-QEMU-x86_64.zip`), se revisa contra la huella SHA-256 que trae la app y se guarda en `~/Library/Application Support/Andromeda Capsule/Motores/`.
 4. Pulsa **Lanzar**. Si el disco está vacío, la app aprieta la tecla de «Press any key to boot from CD or DVD». Instala Windows como en cualquier PC y, al terminar, quita la ISO.
 
-Lo que ve Windows, todo con sus propios controladores: disco NVMe (o SATA, en las cápsulas que se suspenden), red Intel e1000e, sonido HDA, USB 3 con tableta (el puntero entra y sale sin capturarse), video virtio-vga con la resolución elegida y un TPM 2.0 de [swtpm](https://github.com/stefanberger/swtpm). El firmware es el OVMF de Debian, compatible con Arranque seguro (sin llaves cargadas). **Apagar** manda el botón de encendido por QMP; ABORTAR cierra QEMU.
+Lo que ve Windows, todo con sus propios controladores: disco NVMe (o SATA, en las cápsulas que se suspenden), red Intel e1000e, sonido HDA, USB 3 con tableta (el puntero entra y sale sin capturarse), video virtio-vga con la resolución elegida y un TPM 2.0 de [swtpm](https://github.com/stefanberger/swtpm). El firmware es el OVMF de Debian 12, compatible con Arranque seguro (sin llaves cargadas); el de Debian 13 ya no lo es, y con él el instalador de Windows 11 no deja seguir. **Apagar** manda el botón de encendido por QMP; ABORTAR cierra QEMU.
 
 **Controladores:** en la lista de prevuelo, **Descargar controladores** baja el ISO de [virtio-win](https://github.com/virtio-win/virtio-win-pkg-scripts) de Fedora (la versión fijada en `qemu/virtio-win.txt`; la compilación mide su tamaño y su SHA-256 con `qemu/medir-virtio-win.py` y los anota en la app) y lo conecta como un segundo CD. Dentro de Windows, ejecuta `virtio-win-guest-tools` desde esa unidad para poder cambiar la resolución y compartir el portapapeles.
 
@@ -148,7 +158,7 @@ La lista de prevuelo revisa si «Compartir archivos» está encendido (si la Mac
 
 **Esclusa (1.13):** Windows solo ve la Mac por la red, así que su esclusa es la carpeta `Esclusa` dentro de la carpeta compartida (en Windows, `Z:\Esclusa`). Lo que sueltas en la bandeja **Esclusa de carga** (en la lista de prevuelo o con Windows en órbita) se copia ahí; lo que Windows guarda ahí aparece en la bandeja, listo para arrastrarlo al Finder. La ventana de QEMU no recibe archivos: se sueltan en la bandeja. Sin carpeta compartida no hay esclusa.
 
-El paquete se arma en GitHub con `qemu/construir-qemu.sh`: compila QEMU 10.2.1 solo para x86_64 con HVF y Cocoa, junta sus bibliotecas de Homebrew, firma `qemu-system-x86_64` con el permiso `com.apple.security.hypervisor` y arranca OVMF en una prueba. Las licencias van en `LICENCIAS/` y `FUENTES.txt` dice de dónde sale el código de cada pieza.
+El paquete se arma en GitHub con `qemu/construir-qemu.sh`: compila QEMU 10.2.1 solo para x86_64 con HVF y Cocoa, junta sus bibliotecas de Homebrew, firma `qemu-system-x86_64` con el permiso `com.apple.security.hypervisor` y arranca OVMF en una prueba. Las licencias van en `LICENCIAS/` y `FUENTES.txt` dice de dónde sale el código de cada pieza. Desde la 1.15 se parte de ese paquete ya compilado y solo se le cambia el firmware (`qemu/cambiar-firmware.sh`), porque Homebrew ya no da programas hechos para Intel.
 
 ## Windows 11 para ARM (Apple Silicon, experimental)
 
@@ -211,6 +221,78 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 - Una cápsula de Apple Silicon no arranca en un Mac Intel, y al revés.
 - No desconectes el disco externo mientras su cápsula esté en órbita: macOS no deja expulsarlo, y si se desconecta de golpe, la cápsula se detiene.
 
+## En Windows y en Linux
+
+La app para PC hace lo mismo que la de Mac, con los mismos siete temas, en español y en inglés. Las cápsulas corren con [QEMU](https://www.qemu.org) 11.2, que viene dentro de la app, acelerado con el hipervisor del sistema: la **Plataforma del hipervisor de Windows** en Windows y **KVM** en Linux.
+
+### Instalar
+
+**Windows.** Abre `Andromeda-Capsule-Windows.exe`. Se instala solo para tu usuario, sin pedir permisos de administrador. Como el instalador no lleva una firma de pago, Windows muestra «Windows protegió su PC»: pulsa **Más información → Ejecutar de todas formas**. Si falta la Plataforma del hipervisor, la barra lateral lo dice y la activa con un botón (Windows pide permiso y hay que reiniciar).
+
+**Linux.** El `.deb` y el `.rpm` se instalan como cualquier programa. El AppImage no se instala: márcalo como ejecutable (clic derecho → Propiedades) y ábrelo. Si tu usuario no puede usar KVM, la barra lateral da el comando que lo arregla.
+
+En los dos hace falta que la virtualización del procesador (Intel VT-x o AMD-V) esté encendida en el BIOS o UEFI. Sin ella las cápsulas arrancan, pero muy lento.
+
+La app busca versiones nuevas en Releases al abrir y cada seis horas. En Windows y con el AppImage, la baja y la instala sola al cerrarla; el `.deb` y el `.rpm` piden tu contraseña. Se apaga en **Cabina → Actualizar sola**.
+
+### Si Linux se queda quieto al arrancar
+
+Haz clic en la pantalla de la cápsula y pulsa Entrar. Fedora y las distribuciones que salen de ella, como Andromeda Linux, a veces se quedan esperando una tecla sin decirlo ([error 2439826 de Fedora](https://bugzilla.redhat.com/show_bug.cgi?id=2439826)): el programa que muestra el arranque (Plymouth) espera a que alguien teclee, y systemd espera a Plymouth. En las pruebas con Windows pasó en 15 de 534 arranques del instalador, y una tecla lo destrabó siempre.
+
+### Lo que cambia respecto a la Mac
+
+| | Windows | Linux |
+|---|---|---|
+| Cápsulas Linux | Sí | Sí |
+| Cápsulas de Windows 11 | No | Experimental |
+| Suspender y continuar | No | Sí |
+| Válvula de oxígeno (devolver RAM) | No: el medidor marca la que usa la cápsula | Sí |
+| Aceleración 3D | No | Experimental (VirGL) |
+| Instantáneas, duplicar, exportar, importar, discos externos | Sí | Sí |
+
+QEMU no sabe guardar la memoria de una cápsula ni devolver RAM con el hipervisor de Windows, y el TPM 2.0 que pide Windows 11 ([swtpm](https://github.com/stefanberger/swtpm)) no existe para Windows. Por eso faltan ahí.
+
+### Archivos: la esclusa y la carpeta compartida
+
+Suelta archivos sobre la pantalla de la cápsula, o elígelos desde la esclusa. Dentro de la cápsula no hay que instalar nada: la app abre un servidor pequeño y las dos carpetas aparecen en el navegador, en la dirección que muestra el panel de la esclusa (`http://10.0.2.2:…`). Ahí se descarga lo que mandaste y se sube lo que quieras sacar. También es WebDAV: Dolphin, el administrador de archivos de KDE, la abre como `webdav://10.0.2.2:…`.
+
+El servidor escucha solo en tu computadora y solo le contesta al QEMU de esa cápsula: ni otros programas, ni otras cápsulas, ni las páginas del navegador pueden entrar.
+
+### Copiar y pegar
+
+Usa `spice-vdagent` dentro de la cápsula, como en la Mac. En KDE Plasma con Wayland (como en Andromeda Linux), ese agente pega lo que copias en tu computadora, pero no ve lo que copias en la cápsula. Para eso, el panel **Portapapeles** da un comando que se pega una sola vez en la terminal de la cápsula.
+
+### Teclado y pantalla completa
+
+La pantalla de la cápsula recibe todo lo que tecleas; **Ctrl + Alt**, solas, regresan el teclado a la app. A pantalla completa la cápsula recibe también Alt + Tab y la tecla Windows. Para salir, lleva el puntero al borde de arriba o deja Esc apretada.
+
+### Windows 11 en una cápsula (Linux, experimental)
+
+Elige **Windows 11** en «Sistema», conecta la [ISO para x64](https://www.microsoft.com/software-download/windows11) y lánzala: la cápsula trae UEFI, TPM 2.0, disco SATA, red Intel y sonido HDA, que Windows reconoce sin controladores extra. Para cambiar de resolución y compartir el portapapeles, conecta el disco [virtio-win](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/) y ejecuta `virtio-win-guest-tools` dentro de Windows.
+
+### Traer cápsulas de la Mac
+
+En la Mac, **Exportar copia…** y pasa la carpeta `.capsula` a la PC. Ahí, **Importar cápsula…** hace una copia con el disco convertido. Solo sirven las que se hicieron en una Mac con Intel.
+
+### Dónde se guardan
+
+En Windows, `%LOCALAPPDATA%\Andromeda Capsule\`; en Linux, `~/.local/share/andromeda-capsule/`. Cada cápsula es una carpeta con `config.json`, `disco.qcow2` (crece conforme lo llenas; las instantáneas van dentro), `efi-vars.fd` y su `esclusa/`. Desinstalar la app no las borra.
+
+### Compilar
+
+Con Node 24, en la carpeta `escritorio/`:
+
+```bash
+npm ci
+npm run probar      # las pruebas
+npm run abrir       # abre la app (necesita un motor en motor-listo/, abajo)
+npm run empacar     # deja los instaladores en paquetes/
+```
+
+El motor se arma con `motor/construir-motor-linux.sh` (dentro de un contenedor de Ubuntu 22.04) o `motor/construir-motor-windows.sh` (en MSYS2 UCRT64). Los dos bajan QEMU 11.2 y comprueban su huella, le ponen los parches de `motor/parches/` (la pantalla a 60 cuadros por segundo en vez de 30, sonido en computadoras sin micrófono y, en Windows, carpetas con letras de cualquier alfabeto y un teclado que no se queda mudo cuando Linux muda sus interrupciones de procesador), juntan sus bibliotecas y el OVMF de Debian, y dejan las licencias en `LICENCIAS/` y el origen de cada pieza en `FUENTES.txt`, dentro de la app.
+
+GitHub (`.github/workflows/compilar-escritorio.yml`) empaca las dos apps, las instala en una computadora con Windows y en otra con Linux, y corre la prueba grande (`escritorio/pruebas/completa.mjs`): recorre los temas, descarga Andromeda Linux, la instala en una cápsula, la enciende y prueba el teclado, el portapapeles, los archivos y el sonido; en Linux, también el globo de RAM, suspender y la aceleración 3D. Si algo falla, la versión no se publica. El registro y las capturas quedan en las ramas `registro-escritorio-linux` y `registro-escritorio-windows`.
+
 ## Recursos
 
 `herramientas/generar_recursos.py` vuelve a crear el ícono y los sonidos (necesita Pillow y numpy). Las letras del parche del ícono son de Anton (licencia SIL Open Font). Los tonos Quindar y el clic de las palancas se sintetizan en el script.
@@ -219,6 +301,8 @@ Las cápsulas que guardas en otro disco viven en la carpeta que elijas, como `No
 
 ## English
 
-Native Linux virtual machines for the Mac, styled as a 1969 mission control room. Built on Apple's Virtualization.framework, in Swift, with no Xcode needed: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools).
+Virtual machines for Mac, Windows and Linux, styled as a 1969 mission control room. The Mac app is native Swift on Apple's Virtualization.framework: run `./construir.sh --instalar` (requires macOS 14+ and the Command Line Tools). The Windows and Linux app lives in `escritorio/` (Electron, TypeScript and a bundled QEMU 11.2 accelerated by the Windows Hypervisor Platform or KVM): `npm ci && npm run empacar`.
 
-Highlights: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar) and, experimentally, Windows 11 for Arm on Apple silicon (qemu-system-aarch64 with HVF, Debian's AAVMF, NVMe, USB input and sound, virtio-net with NetKVM, TPM 2.0), one-click download of Andromeda Linux (split ISO with per-part SHA-256 checks and resume), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, clipboard, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Linux on Apple silicon; Windows capsules with a SATA disk on Intel too), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux (and Windows, through the shared folder), self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+On Windows and Linux: Linux capsules from any UEFI x86_64 ISO, one-click download of Andromeda Linux, snapshots, duplicate/export/import (including capsules from Intel Macs), external disks, a cargo airlock and shared folder served over HTTP/WebDAV to that capsule only, text clipboard, full screen with system keys, and self-updating. Linux hosts add suspend/resume, returning RAM to the host, experimental VirGL 3D and experimental Windows 11 capsules (UEFI and TPM 2.0).
+
+On the Mac: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar) and, experimentally, Windows 11 for Arm on Apple silicon (qemu-system-aarch64 with HVF, Debian's AAVMF, NVMe, USB input and sound, virtio-net with NetKVM, TPM 2.0), one-click download of Andromeda Linux (split ISO with per-part SHA-256 checks and resume), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, clipboard, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Linux on Apple silicon; Windows capsules with a SATA disk on Intel too), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux (and Windows, through the shared folder), self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
