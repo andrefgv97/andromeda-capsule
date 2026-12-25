@@ -1,0 +1,59 @@
+# Temporal: ¿el instalador de Andromeda Linux se atora de vez en cuando también en Linux con KVM?
+name: Ensayo en bucle
+on:
+  push:
+    branches: [escritorio]
+    paths: ['.github/workflows/ensayo-bucle.yml', '.github/ensayo2/bucle.py']
+permissions:
+  contents: read
+concurrency:
+  group: ensayo-bucle
+  cancel-in-progress: true
+jobs:
+  kvm:
+    name: KVM ${{ matrix.n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-linux-${{ hashFiles('escritorio/motor/construir-motor-linux.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          fail-on-cache-miss: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -m1 "model name" /proc/cpuinfo; uname -r; sudo chmod 666 /dev/kvm; which 7z || sudo apt-get install -y -qq p7zip-full > /dev/null
+          mkdir iso && cd iso && gh release download v0.3 -R andrefgv97/andromeda-linux -p 'andromeda-linux-0.3-x86_64.iso*' && cat $(ls | sort) > ../linux.iso && cd .. && rm -rf iso
+          python3 .github/ensayo2/bucle.py motor-listo/motor linux.iso 35
+  windows:
+    name: Windows ${{ matrix.n }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
+    steps:
+      - run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: motor-listo
+          key: motor-windows-${{ hashFiles('escritorio/motor/construir-motor-windows.sh', 'qemu/firmware.py', 'escritorio/motor/qemu.sha256', 'escritorio/motor/parches/*') }}
+          fail-on-cache-miss: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUTF8: 1
+        run: |
+          powershell -Command '(Get-CimInstance Win32_Processor).Name'
+          mkdir -p /d/iso && cd /d/iso && gh release download v0.3 -R andrefgv97/andromeda-linux -p 'andromeda-linux-0.3-x86_64.iso*' && cat $(ls | sort) > /d/linux.iso && rm -rf /d/iso
+          cd "$(cygpath "$GITHUB_WORKSPACE")" && python .github/ensayo2/bucle.py motor-listo/motor D:/linux.iso 35
