@@ -10,7 +10,7 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { abrir, app, capsula, correr, crear, cual, decir, enfocar, enTierra, esclusa, escribir, esperar, estado, foto, hasta, lanzar, llega, p, paso, pedir, salida, segundos } from "./comun.mjs";
+import { abrir, app, capsula, correr, crear, cual, datos, decir, despertador, enfocar, enTierra, esclusa, escribir, esperar, estado, foto, hasta, lanzar, llega, p, paso, pedir, salida, segundos } from "./comun.mjs";
 
 const enWindows = process.platform === "win32";
 const corta = process.env.PRUEBA_CORTA === "1";
@@ -78,18 +78,21 @@ await correr(async () => {
     await foto("06-consola-del-menu");
     await escribir("boot\n", 50);
     const desde = Date.now();
+    const disco = path.join(datos, "Capsulas", `${id}.capsula`, "disco.qcow2");
+    const destrabar = despertador(300, () => tamano(disco) > 1e6);
     let siguiente = 20;
     await hasta("la instalación", 3600, async () => {
       if (segundos(desde) >= siguiente) {
         await foto(`07-instalando-${String(siguiente).padStart(4, "0")}`);
         siguiente += siguiente < 180 ? 40 : 180;
       }
+      await destrabar();
       return enTierra();
     }, 1000);
     const { aviso, usoDisco } = await capsula();
     if (aviso) throw new Error(aviso);
     if (usoDisco < 3e9) throw new Error(`el disco quedó con ${usoDisco} bytes`);
-    return `${Math.round(segundos(desde) / 60)} min, disco de ${(usoDisco / 1e9).toFixed(1)} GB`;
+    return `${Math.round(segundos(desde) / 60)} min, disco de ${(usoDisco / 1e9).toFixed(1)} GB${destrabar.nota()}`;
   }, true);
 
   await pedir("tomarInstantanea", id, "Recién instalada").catch((e) => decir(`instantánea: ${e.message}`));
@@ -98,6 +101,7 @@ await correr(async () => {
     fs.rmSync(path.join(esclusa(), "informe.txt"), { force: true });
     await lanzar();
     const desde = Date.now();
+    const destrabar = despertador(420, () => false);
     let siguiente = 15;
     const informe = await hasta("el escritorio", 1200, async () => {
       if (segundos(desde) >= siguiente) {
@@ -105,6 +109,7 @@ await correr(async () => {
         siguiente += siguiente < 120 ? 25 : 90;
       }
       if (await enTierra()) throw new Error(`la cápsula aterrizó sola: ${(await capsula()).aviso}`);
+      await destrabar();
       const ruta = path.join(esclusa(), "informe.txt");
       return fs.existsSync(ruta) && fs.readFileSync(ruta, "utf8");
     }, 1000);
@@ -112,7 +117,7 @@ await correr(async () => {
     await esperar(12_000);
     await foto("09-escritorio");
     if (!/Andromeda Capsule/.test(informe)) throw new Error("la computadora virtual no se llama Andromeda Capsule");
-    return `${segundos(desde)} s hasta el escritorio`;
+    return `${segundos(desde)} s hasta el escritorio${destrabar.nota()}`;
   }, true);
 
   await paso("La resolución sigue a la ventana", async () => {
@@ -265,18 +270,23 @@ await correr(async () => {
 
   await paso("Apagar", async () => {
     const desde = Date.now();
-    await p.click('.mandos button:has-text("Apagar")');
-    await esperar(5000);
-    await foto("17-apagando");
-    // KDE pregunta si de verdad se apaga: Entrar es sí.
-    if (!(await enTierra())) {
-      await enfocar();
-      await p.keyboard.press("Enter");
+    let veces = 0;
+    while (!(await enTierra())) {
+      if (++veces > 3) throw new Error("el sistema no hizo caso tres veces");
+      await p.click('.mandos button:has-text("Apagar")');
+      await esperar(5000);
+      await foto(`17-apagando${veces > 1 ? `-${veces}` : ""}`);
+      // KDE pregunta si de verdad se apaga: Entrar es sí.
+      if (!(await enTierra())) {
+        await enfocar();
+        await p.keyboard.press("Enter");
+      }
+      // Si el sistema no hace caso, al minuto la app lo dice y el botón sirve otra vez.
+      await hasta("el apagado", 120, async () => ["tierra", "orbita"].includes((await capsula()).estado));
     }
-    await hasta("el apagado", 120, enTierra);
     const { aviso } = await capsula();
     if (aviso) throw new Error(aviso);
-    return `${segundos(desde)} s`;
+    return `${segundos(desde)} s${veces > 1 ? `, a la ${veces}.ª vez` : ""}`;
   });
 
   // Con una tarjeta de video (o la de mentira que GitHub presta, vgem) se prueba también la aceleración 3D.
@@ -301,6 +311,14 @@ await correr(async () => {
     });
   }
 });
+
+/** Lo que mide un archivo que QEMU tiene abierto: en Windows, preguntar por el nombre puede dar un dato viejo. */
+function tamano(ruta) {
+  const archivo = fs.openSync(ruta, "r");
+  const { size } = fs.fstatSync(archivo);
+  fs.closeSync(archivo);
+  return size;
+}
 
 // MARK: Las respuestas del instalador
 

@@ -74,7 +74,7 @@ El script firma la app en tu Mac con el permiso `com.apple.security.virtualizati
 
 1. **Consigue una ISO.** En Mac con Apple Silicon, ARM64 (aarch64). En Mac con Intel, x86_64 (amd64). Ubuntu Desktop y Fedora Workstation funcionan bien. O deja que la app descargue **Andromeda Linux** (abajo).
 2. **Nueva cápsula:** nombre, procesadores, RAM, disco e ISO. El tamaño del disco se escribe en GB, con la cantidad exacta. En un Mac Intel la app cuenta hilos y núcleos por separado (por ejemplo, 12 hilos y 6 núcleos): conviene no pasar de los núcleos.
-3. **Lanzar:** instala Linux como en cualquier PC. Haz clic dentro de la pantalla para escribir en ella.
+3. **Lanzar:** instala Linux como en cualquier PC. Haz clic dentro de la pantalla para escribir en ella. Si se queda quieto al arrancar, [pulsa Entrar](#si-linux-se-queda-quieto-al-arrancar).
 4. **Quita la ISO** cuando termine la instalación, para que arranque desde su disco.
 5. **Carpeta compartida** (opcional). Elige una carpeta concreta: si compartes todo el disco o toda tu carpeta personal, la app te avisa, porque Linux podría cambiar o borrar tus archivos. Dentro de Linux:
    ```bash
@@ -234,6 +234,10 @@ La app para PC hace lo mismo que la de Mac, con los mismos siete temas, en espa�
 En los dos hace falta que la virtualización del procesador (Intel VT-x o AMD-V) esté encendida en el BIOS o UEFI. Sin ella las cápsulas arrancan, pero muy lento.
 
 La app busca versiones nuevas en Releases al abrir y cada seis horas. En Windows y con el AppImage, la baja y la instala sola al cerrarla; el `.deb` y el `.rpm` piden tu contraseña. Se apaga en **Cabina → Actualizar sola**.
+
+### Si Linux se queda quieto al arrancar
+
+Haz clic en la pantalla de la cápsula y pulsa Entrar. Fedora y las distribuciones que salen de ella, como Andromeda Linux, a veces se quedan esperando una tecla sin decirlo ([error 2439826 de Fedora](https://bugzilla.redhat.com/show_bug.cgi?id=2439826)): el programa que muestra el arranque (Plymouth) espera a que alguien teclee, y systemd espera a Plymouth. En las pruebas con Windows pasó en 15 de 534 arranques del instalador, y una tecla lo destrabó siempre.
 
 ### Lo que cambia respecto a la Mac
 

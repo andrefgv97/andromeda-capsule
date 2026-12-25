@@ -70,7 +70,8 @@ export function Manual() {
     },
     {
       titulo: t("Si algo se traba", "If something gets stuck"),
-      texto: t("Apagar le pide a la cápsula que se apague sola. Si no responde, levanta la tapa de Abortar y púlsalo: corta la corriente de la cápsula.", "Shut down asks the capsule to power itself off. If it doesn't respond, lift the Abort cover and press it: it cuts the capsule's power."),
+      texto: t("Si Linux se queda quieto al arrancar, haz clic en su pantalla y pulsa Entrar: Fedora y las distribuciones que salen de ella, como Andromeda Linux, a veces esperan una tecla sin decirlo. Apagar le pide a la cápsula que se apague sola. Si no responde, levanta la tapa de Abortar y púlsalo: corta la corriente de la cápsula.",
+        "If Linux stands still while booting, click its screen and press Enter: Fedora and the distributions built on it, like Andromeda Linux, sometimes wait for a key without saying so. Shut down asks the capsule to power itself off. If it doesn't respond, lift the Abort cover and press it: it cuts the capsule's power."),
     },
   ];
   return (

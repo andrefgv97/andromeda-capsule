@@ -36,6 +36,7 @@ Los archivos `latest.yml`, `latest-linux.yml` y `.blockmap` son para que la app 
 - **Los archivos ya no piden preparar nada dentro de la cápsula:** la esclusa y la carpeta compartida se abren en su navegador.
 - **En Linux, además:** suspender y continuar, devolver RAM a la computadora (la válvula de oxígeno), aceleración 3D (experimental) y cápsulas de Windows 11 (experimental). En Windows todavía no se puede, por límites de QEMU en ese sistema.
 - **Trae tus cápsulas de una Mac con Intel:** Exportar copia… en la Mac, Importar cápsula… en la PC.
+- **Si Linux se queda quieto al arrancar, haz clic en su pantalla y pulsa Entrar.** Fedora y las distribuciones que salen de ella, como Andromeda Linux, a veces esperan una tecla sin decirlo. No es de la cápsula: es [un error conocido de Fedora](https://bugzilla.redhat.com/show_bug.cgi?id=2439826). Ya lo dice también el manual de vuelo.
 - **Arreglo en Mac con Intel:** el instalador de Windows 11 podía decir que la PC no cumple los requisitos, porque el firmware que traía el paquete QEMU ya no admitía Arranque seguro. El paquete nuevo sí lo admite: la app te lo ofrece la próxima vez que abras una cápsula de Windows.
 
 ## Novedades de la 1.14.3

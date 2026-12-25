@@ -98,6 +98,25 @@ export async function lanzar() {
   });
 }
 
+/**
+ * Fedora, y las distribuciones que salen de ella, a veces se quedan a medio arranque hasta que alguien pulsa una tecla,
+ * sin decirlo (bugzilla.redhat.com/2439826). Si pasa la espera sin señales de vida, esto pulsa Entrar, hasta tres veces.
+ */
+export function despertador(espera, conVida) {
+  const desde = Date.now();
+  let veces = 0;
+  const destrabar = async () => {
+    if (veces === 3 || segundos(desde) < espera + veces * 60 || conVida()) return;
+    veces++;
+    await foto(`quieta-${veces}`);
+    decir("la cápsula no da señales de vida: se pulsa Entrar");
+    await enfocar();
+    await p.keyboard.press("Enter");
+  };
+  destrabar.nota = () => (veces ? `; hubo que pulsar Entrar (${veces})` : "");
+  return destrabar;
+}
+
 /** Los dos primeros pasos de todas las pruebas. */
 export async function abrir() {
   await paso("Abrir la app", async () => {
@@ -160,14 +179,17 @@ for (const [codigo, normal, mayus] of [["Minus", "-", "_"], ["Equal", "=", "+"],
 TECLAS[" "] = ["Space", false];
 TECLAS["\n"] = ["Enter", false];
 
-/** Teclea en la cápsula, con los códigos físicos de un teclado de Estados Unidos. */
-export async function escribir(texto, ritmo = 20) {
+/**
+ * Teclea en la cápsula, con los códigos físicos de un teclado de Estados Unidos. A unas 20 letras por segundo: más
+ * rápido, KDE a veces deja Mayús puesta donde no va, aunque a la cápsula le lleguen todas las teclas.
+ */
+export async function escribir(texto, ritmo = 45) {
   for (const c of texto) {
     const [codigo, mayus] = TECLAS[c];
     if (mayus) await p.keyboard.down("ShiftLeft");
     await p.keyboard.press(codigo, { delay: ritmo });
     if (mayus) await p.keyboard.up("ShiftLeft");
-    if (ritmo > 20) await esperar(ritmo);
+    if (ritmo > 45) await esperar(ritmo);
   }
 }
 
