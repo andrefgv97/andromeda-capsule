@@ -6,7 +6,7 @@
   "author": "Andromeda Phantom",
   "homepage": "https://github.com/andrefgv97/andromeda-capsule",
   "repository": "github:andrefgv97/andromeda-capsule",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "main": "salida/principal.js",
   "scripts": {

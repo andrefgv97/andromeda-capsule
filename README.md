@@ -297,6 +297,12 @@ GitHub (`.github/workflows/compilar-escritorio.yml`) empaca las dos apps, las in
 
 `herramientas/generar_recursos.py` vuelve a crear el ícono y los sonidos (necesita Pillow y numpy). Las letras del parche del ícono son de Anton (licencia SIL Open Font). Los tonos Quindar y el clic de las palancas se sintetizan en el script.
 
+## Licencia
+
+MIT: puedes usar, copiar, modificar y redistribuir el código, también con fines comerciales, siempre que conserves el aviso de copyright. Se ofrece sin garantía. El texto completo está en [LICENSE](LICENSE).
+
+Lo de terceros conserva su licencia: QEMU (en conjunto, GPL 2.0) y las bibliotecas que lo acompañan, libkrun, gvproxy y MoltenVK (Apache 2.0), virglrenderer (MIT) y las letras (SIL Open Font y las que indica `escritorio/recursos/letras.txt`). Sus textos van en las carpetas `LICENCIAS` de cada motor. Los parches de `escritorio/motor/parches/` llevan la licencia de los archivos de QEMU que cambian.
+
 ---
 
 ## English
@@ -306,3 +312,5 @@ Virtual machines for Mac, Windows and Linux, styled as a 1969 mission control ro
 On Windows and Linux: Linux capsules from any UEFI x86_64 ISO, one-click download of Andromeda Linux, snapshots, duplicate/export/import (including capsules from Intel Macs), external disks, a cargo airlock and shared folder served over HTTP/WebDAV to that capsule only, text clipboard, full screen with system keys, and self-updating. Linux hosts add suspend/resume, returning RAM to the host, experimental VirGL 3D and experimental Windows 11 capsules (UEFI and TPM 2.0).
 
 On the Mac: Windows 11 capsules on Intel Macs (QEMU with HVF in its own named window, UEFI with Secure Boot support and a TPM 2.0; QEMU downloads on first use, virtio-win drivers with one button, text clipboard via qemu-vdagent, a Mac folder over SMB, F1–F12 on the Touch Bar) and, experimentally, Windows 11 for Arm on Apple silicon (qemu-system-aarch64 with HVF, Debian's AAVMF, NVMe, USB input and sound, virtio-net with NetKVM, TPM 2.0), one-click download of Andromeda Linux (split ISO with per-part SHA-256 checks and resume), an experimental GPU engine on Apple silicon (libkrun with virtio-gpu and Venus in its own window, with gvproxy networking, clipboard, shared folder and airlock; selectable per capsule), one-click capsule duplication, EFI boot from an ISO, sparse disks, NAT networking, sound, shared clipboard and folder, a memory-balloon "oxygen gauge" with an automatic valve that hands RAM back to macOS under memory pressure, suspend/resume (Linux on Apple silicon; Windows capsules with a SATA disk on Intel too), APFS-clone snapshots, capsules stored on external disks, a cargo airlock to drag files between the Mac and Linux (and Windows, through the shared folder), self-updating from GitHub Releases, export/import, seven animated themes with adjustable panel transparency, and a Spanish/English interface.
+
+**License:** the code in this repository is [MIT](LICENSE). Third-party components (QEMU, libkrun, gvproxy, MoltenVK, virglrenderer, fonts) keep their own licenses, and the QEMU patches follow the license of the files they change.
